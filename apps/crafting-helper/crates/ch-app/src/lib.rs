@@ -36,10 +36,11 @@
 //! - [`app`]: [`App`], its commands (`get_view`, `grab_text`,
 //!   `open_settings`, `get_app_settings`, `update_settings`, `set_hotkey`,
 //!   `get_catalogue`, `check_for_updates`, `install_update`,
-//!   `cancel_update`, and the craft window's `set_targets`,
+//!   `cancel_update`, and the craft window's `plan_base`, `set_targets`,
 //!   `set_craft_blocked`, `choose_route`, `accept_craft`, `switch_route`,
-//!   `keep_route`, `end_craft` and `open_craft_of_exile`, the trade panel's `set_trade_search` and
-//!   `open_trade_search`, and the Settings window's
+//!   `keep_route`, `end_craft` and `open_craft_of_exile`, the trade panel's
+//!   `set_trade_search`, `open_trade_search` and `open_trade_base`, and the
+//!   Settings window's
 //!   `refresh_trade_leagues`), the hotkey press, the overlay's visibility and
 //!   placement from the watch thread's reports, a hit or a miss the watch
 //!   read from the screen kept as a grab's would be, and the watch line
@@ -59,7 +60,8 @@
 //!   on ([`ch_watch`]) and reports a change read twice alike, at least
 //!   [`CONFIRM_AFTER`] apart. No copy, crop or OCR line leaves the read.
 //! - [`craft`]: the craft window's state (none, refused, planning,
-//!   guiding; in memory only), what a grab does to it, its commands' rules
+//!   guiding; in memory only), what a grab does to it, the item nobody
+//!   holds that `plan_base` builds from a base type, its commands' rules
 //!   and its view, built from the shipped engine's plan, guide and
 //!   outcomes, with the copy the design marks Rust's (odds, fallbacks,
 //!   floors, branches, history summaries).
@@ -90,9 +92,9 @@
 //!   list and `get_catalogue` read its catalogue.
 //!
 //! - [`trade`]: the *Find a base on trade* panel's selection (in memory
-//!   only), its view ([`TradeView`]) and the trade site's search link built
-//!   from [`TRADE_SEARCH_URL`], the league and `ch-data`'s query, each
-//!   percent-encoded.
+//!   only), its view ([`TradeView`]) and the trade site's search links, one
+//!   per chosen base type or one for any, built from [`TRADE_SEARCH_URL`],
+//!   the league and `ch-data`'s query, each percent-encoded.
 //! - [`league`]: the `trade_league` setting's rules and the league list the
 //!   Settings window offers ([`SHIPPED_TRADE_LEAGUES`], and the names a
 //!   refresh read from GGG's exchange data added to it), and that answer's
@@ -106,7 +108,9 @@
 //! The app opens two addresses, each from a command that takes no address:
 //! [`CRAFT_OF_EXILE_URL`], from `open_craft_of_exile`, and the trade search
 //! link, [`TRADE_SEARCH_URL`] with the league and the query, from
-//! `open_trade_search`, which builds it from the app's own state. Its one
+//! `open_trade_search` or, for one of several base types, `open_trade_base`,
+//! which takes the base type's name: both build it from the app's own state,
+//! and a name that is not among its searches opens nothing. Its one
 //! request of its own besides the update check is one ended hour of GGG's
 //! Currency Exchange feed, through [`Shell::fetch_exchange_hour`]: once at
 //! start with `show_cost` on (the prices), and from the
@@ -148,8 +152,10 @@ pub use screen::{
 pub use settings::{CatalogueEntry, CatalogueGroup, MAX_ID_CHARS};
 pub use store::{default_dir, resolve_dir, DiagLog, Store, StoreError, DIR_ENV};
 pub use trade::{
-    percent_encode, trade_link, CraftTargets, TradeModView, CRAFT_MODS_FRACTURED_HELP, ESSENCE_ONLY_NO_SEARCH_ID, TradePickChoice, TradeSelection,
-    TradeUnsearchableView, TradeView, TradeWeightSource, MAX_TRADE_ITEM_LEVEL,
+    percent_encode, trade_link, trade_link_light, CraftPlan, CraftTargets, StartStrength,
+    TradeBaseView, TradeModView, TradePickChoice, TradeSearchFor, TradeSelection,
+    TradeUnsearchableView, TradeView, TradeWeightSource, CRAFT_MODS_FRACTURED_HELP,
+    ALLOY_ONLY_NO_SEARCH_ID, CRAFT_START_CHECK, ESSENCE_ONLY_NO_SEARCH_ID, MAX_TRADE_BASES, MAX_TRADE_ITEM_LEVEL,
     MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
 };
 pub use updates::{Clock, SteadyClock, UpdateSetup, TICK_EVERY};
@@ -158,8 +164,8 @@ pub use view::{
     CraftBlockedView, CraftItemView, CraftMode, CraftView, CurrentStepView, FloorOption,
     ForgeStepView, FractureOfferView, FractureRouteView, FractureTargetView,
     FracturedBaseEntry, FracturedBaseView, GrabSource, GrabView, GuideStatusView, GuidingView,
-    HistoryEntry, ItemModView, LastResortOfferView, LastResortStepView, MarkCostView, MarkOfferView, MarkRiskView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
-    OverlayGuide, OverlayPosition, OverlayView, PlanningView, PreviewView, PricesState,
+    HistoryEntry, ImaginaryView, ItemModView, LastResortOfferView, LastResortStepView, MarkCostView, MarkOfferView, MarkRiskView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord,
+    OverlayGuide, OverlayPosition, OverlayView, PlanBaseView, PlanningView, PreviewView, PricesState,
     PricesView, ProposalAlternativeView, ProposalColumnView, ProposalGainedView, ProposalKind,
     ProposalCostLineView, ProposalUseView, RecommendationView, RejectedLine, RouteProposalView, RelaxationView, RouteChoice, RouteCostView, RouteView, SettingsView, StatusKind, StatusLine, StepLineView, TargetChoice, TargetChoices, Theme, View,
     WatchLineView,

@@ -365,7 +365,7 @@
     },
     {
       "id": "rare-one-target",
-      "about": "Issue #28: a rare whose prefixes are a target and a junk and whose suffixes are two junk, the lowest-level modifier a junk suffix; missing two prefixes and a suffix. The prefix side is blocked, the suffix side reserved.",
+      "about": "Issue #28: a rare whose prefixes are a target and a junk and whose suffixes are two junk, the lowest-level modifier a junk suffix; missing two prefixes and a suffix. The prefix side is blocked, the suffix side reserved. Since 2026-12-24 the prefix goes by a whittle with Omen of Sinistral Erasure: the junk prefix is the lowest of its side, where an annulment may take the target.",
       "class": "Rings",
       "rarity": "rare",
       "prefixes": [
@@ -390,7 +390,7 @@
         "essence-desecrate-double-slam": {
           "complete": true,
           "steps": [
-            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": false},
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling", "omen-of-sinistral-erasure"], "certain": true},
             {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
             {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
             {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-greater-exaltation"]}
@@ -400,7 +400,7 @@
         "rare-clean-then-slam": {
           "complete": true,
           "steps": [
-            {"goal": "remove-unwanted", "side": "prefix", "currency": "orb-of-annulment", "omens": [], "certain": false},
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling", "omen-of-sinistral-erasure"], "certain": true},
             {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-greater-exaltation", "omen-of-sinistral-exaltation"]},
             {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
             {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
@@ -678,7 +678,7 @@
     },
     {
       "id": "rare-uncertain-removal-keeps-order",
-      "about": "The control of rare-certain-removal-first: the same item with the prefix target not fractured, so the removal may take it and is not certain. In essence-desecrate-double-slam the reveal keeps its file-order place before the removal.",
+      "about": "The control of rare-certain-removal-first: the same item with the prefix target not fractured, so the removal may take it and is not certain. In essence-desecrate-double-slam the reveal keeps its file-order place before the removal. Omen of Sinistral Erasure is blocked, which would make a whittle of that side certain (whittle-erasure-certain).",
       "class": "Rings",
       "rarity": "rare",
       "prefixes": [
@@ -696,7 +696,7 @@
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
         {"alias": "s2", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "s2",
       "expect": {
         "close-a-side": {
@@ -866,7 +866,7 @@
     },
     {
       "id": "sword-rare-clean-last-desecration",
-      "about": "1.0.2 (jawbone-new-weapons): the owner's 2P/1S craft on a One Hand Sword, a third prefix target missing. The rules are the ring's: no step reads the class but the lord omen (a sword is no lord class, and the missing target is an ordinary one) and the jewel grades, so the last-target desecration on the prefix side and its reveal finish each route that names the class; the engine's desecration resolves to a jawbone.",
+      "about": "1.0.2 (jawbone-new-weapons): the owner's 2P/1S craft on a One Hand Sword, a third prefix target missing. The rules are the ring's: no step reads the class but the lord omen (a sword is a lord class, but the missing target is an ordinary one) and the jewel grades, so the last-target desecration on the prefix side and its reveal finish each route that names the class; the engine's desecration resolves to a jawbone.",
       "class": "One Hand Swords",
       "rarity": "rare",
       "prefixes": [
@@ -904,6 +904,96 @@
           "complete": true,
           "steps": [
             {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "dagger-rare-clean-lord-target",
+      "about": "The game's patch 1.0.1 (lord-omen-classes, jawbone-new-weapons): a rare dagger with two target prefixes and one target suffix, Ulaman's desecrated prefix missing. Daggers are a lord class since that patch, so the last-target desecration on the prefix side names Omen of the Sovereign after Sinistral Necromancy; the engine's desecration resolves to a jawbone.",
+      "class": "Daggers",
+      "rarity": "rare",
+      "prefixes": [
+        {"alias": "p1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 60},
+        {"alias": "p2", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 54}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 44}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "desecrated", "essence": null, "lord": "ulaman"},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy", "omen-of-the-sovereign"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "belt-rare-clean-lord-target",
+      "about": "The control of dagger-rare-clean-lord-target: a rare belt with two target prefixes and one target suffix, Ulaman's desecrated suffix missing. Whether a belt takes a lord's omen is not stated (lord-omen-classes), so the last-target desecration on the suffix side names Dextral Necromancy alone.",
+      "class": "Belts",
+      "rarity": "rare",
+      "prefixes": [
+        {"alias": "p1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 60},
+        {"alias": "p2", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 54}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 60}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "s2", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
+      ],
+      "blocked": [],
+      "hardest": "s2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
             {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
           ]
         }
@@ -1159,6 +1249,191 @@
           "complete": true,
           "steps": [
             {"goal": "add-wanted", "side": null, "currency": "perfect-chaos-orb", "omens": []},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "whittle-erasure-certain",
+      "about": "rare-uncertain-removal-keeps-order with no omen blocked (2026-12-24, the spec's \"Removals\"): an unrevealed suffix keeps the plain whittle uncertain, and an annulment may take the target prefix, so the Chaos Orb goes with Omen of Whittling and Omen of Sinistral Erasure, which is certain to take the prefixes' lowest level.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {"alias": "p1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 60},
+        {"alias": "junk-p1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 50},
+        {"alias": "junk-p2", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 45}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 40},
+        {"alias": "unrevealed-s", "role": "junk", "fractured": false, "desecrated": true, "unrevealed": true, "level": null}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
+        {"alias": "s2", "side": "suffix", "pool": "desecrated", "essence": null, "lord": "ulaman"}
+      ],
+      "blocked": [],
+      "hardest": "s2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling", "omen-of-sinistral-erasure"], "certain": true},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-sinistral-exaltation"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling", "omen-of-sinistral-erasure"], "certain": true},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-sinistral-exaltation"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling", "omen-of-sinistral-erasure"], "certain": true},
+            {"goal": "add-wanted", "side": "prefix", "currency": "perfect-exalted-orb", "omens": ["omen-of-sinistral-exaltation"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "whittle-over-fractured-lowest",
+      "about": "The lowest level on the item is a fractured target's (2026-12-24, the spec's \"Removals\"): Whittling passes over it to the next lowest, a junk prefix, so the plain whittle is certain, with no Erasure omen.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {"alias": "p1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 60},
+        {"alias": "junk-p1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 20},
+        {"alias": "junk-p2", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 50}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "fractured": true, "desecrated": false, "unrevealed": false, "level": 12}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p2",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
+      "id": "alloy-only-target",
+      "about": "The missing suffix is a modifier only an alloy adds (2026-12-24, the spec's \"A target only an essence or alloy adds\"): the swap places it, with the Crystallisation omen of its own side, where the one suffix is a throwaway.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {"alias": "p1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 60},
+        {"alias": "junk-p1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 50}
+      ],
+      "suffixes": [
+        {"alias": "junk-s1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "e1", "side": "suffix", "pool": "essence", "essence": null, "swap": "swift-alloy", "swap_kind": "alloy", "family": "fam-e1"}
+      ],
+      "blocked": [],
+      "hardest": null,
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "swift-alloy", "omens": ["omen-of-dextral-crystallisation"], "certain": true, "placed": "certain"}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "swift-alloy", "omens": ["omen-of-dextral-crystallisation"], "certain": true, "placed": "certain"}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "swift-alloy", "omens": ["omen-of-dextral-crystallisation"], "certain": true, "placed": "certain"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "alloy-only-target-keeps-the-crafted-place",
+      "about": "The same ring with an ordinary target Essence of Hysteria adds listed before it: the crafted place is the alloy's, so the swap brings the alloy's modifier and the ordinary target comes as any other does.",
+      "class": "Rings",
+      "rarity": "rare",
+      "prefixes": [
+        {"alias": "p1", "role": "target", "fractured": false, "desecrated": false, "unrevealed": false, "level": 60},
+        {"alias": "junk-p1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 50}
+      ],
+      "suffixes": [
+        {"alias": "junk-s1", "role": "junk", "fractured": false, "desecrated": false, "unrevealed": false, "level": 40}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null, "swap": "essence-of-hysteria", "swap_kind": "corrupted-essence", "family": "fam-s1"},
+        {"alias": "e1", "side": "suffix", "pool": "essence", "essence": null, "swap": "swift-alloy", "swap_kind": "alloy", "family": "fam-e1"}
+      ],
+      "blocked": [],
+      "hardest": "s1",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "swift-alloy", "omens": ["omen-of-dextral-crystallisation"], "certain": true, "placed": "certain"},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "swift-alloy", "omens": ["omen-of-dextral-crystallisation"], "certain": true, "placed": "certain"},
+            {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "add-wanted", "side": "suffix", "currency": "swift-alloy", "omens": ["omen-of-dextral-crystallisation"], "certain": true, "placed": "certain"},
             {"goal": "desecrate", "side": "suffix", "currency": "desecrate", "omens": ["omen-of-dextral-necromancy"]},
             {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
           ]

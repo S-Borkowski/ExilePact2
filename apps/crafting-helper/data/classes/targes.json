@@ -7,16 +7,19 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Targes",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 15,
+        "Idol": 3,
+        "Rune": 64,
+        "SoulCore": 6,
+        "UniqueRune": 22,
+        "bonded": 82,
         "corrupted": 7,
-        "corruption_upgrade": 7,
-        "socketable": 16
+        "corruption_upgrade": 7
       },
       "unused_bases": 1,
       "placeholders": {
@@ -4136,5 +4139,102 @@
     }
   ],
   "liquid": [],
-  "bloodforged": []
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-increased-cooldown-recovery-rate",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "CooldownRecovery"
+      ],
+      "lines": [
+        "#% increased Cooldown Recovery Rate"
+      ],
+      "values": [
+        [
+          20,
+          30
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-to-maximum-number-of-summoned-totems",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "AdditionalTotems"
+      ],
+      "lines": [
+        "+# to maximum number of Summoned Totems"
+      ],
+      "values": [
+        [
+          1,
+          1
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-to-maximum-block-chance",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "MaximumBlockChance"
+      ],
+      "lines": [
+        "+#% to maximum Block chance"
+      ],
+      "values": [
+        [
+          2,
+          4
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-hits-against-you-have-reduced-critical-damage-bonus",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "EnemyCriticalMultiplier"
+      ],
+      "lines": [
+        "Hits against you have #% reduced Critical Damage Bonus"
+      ],
+      "values": [
+        [
+          75,
+          100
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

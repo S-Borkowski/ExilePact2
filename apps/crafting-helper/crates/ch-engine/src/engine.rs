@@ -37,9 +37,9 @@ impl Resolved {
 /// Checks that every essence, alloy and liquid emotion id the blueprint
 /// names exists in the data of at least one of its classes, and that a step
 /// with `bind = "essence"` has one that adds a modifier a target can name on
-/// one of them: an essence may add a line that rolls in no other way, which
-/// no target can be, and a step with only such essences never binds. Every
-/// failure names the id's line and column.
+/// one of them: the data matches some essences and alloys to no modifier
+/// (`ch_data::essence_only`), and a step with only such ones never binds.
+/// Every failure names the id's line and column.
 pub fn resolve(checked: Checked) -> Result<Resolved, Vec<Diagnostic>> {
     let blueprint = &checked.blueprint;
     let classes: Vec<_> = blueprint

@@ -7,7 +7,7 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Amulets",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
@@ -246,6 +246,42 @@
             [
               1,
               1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Enriched Bloodstone Amulet",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "#% increased maximum Life"
+          ],
+          "values": [
+            [
+              5,
+              7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Enriched Crimson Amulet",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Regenerate #% of maximum Life per second"
+          ],
+          "values": [
+            [
+              1.5,
+              3
             ]
           ]
         }
@@ -1185,6 +1221,9 @@
       "lines": [
         "#% increased Armour"
       ],
+      "tags": [
+        "defences"
+      ],
       "tiers": {
         "all": [
           {
@@ -1283,6 +1322,9 @@
       ],
       "lines": [
         "#% increased Evasion Rating"
+      ],
+      "tags": [
+        "defences"
       ],
       "tiers": {
         "all": [
@@ -1383,6 +1425,9 @@
       "lines": [
         "#% increased maximum Energy Shield"
       ],
+      "tags": [
+        "defences"
+      ],
       "tiers": {
         "all": [
           {
@@ -1482,6 +1527,9 @@
       "lines": [
         "#% increased maximum Life"
       ],
+      "tags": [
+        "life"
+      ],
       "tiers": {
         "all": [
           {
@@ -1532,6 +1580,9 @@
       ],
       "lines": [
         "#% increased maximum Mana"
+      ],
+      "tags": [
+        "mana"
       ],
       "tiers": {
         "all": [
@@ -1584,6 +1635,7 @@
       "lines": [
         "#% increased Rarity of Items found"
       ],
+      "tags": [],
       "tiers": {
         "all": [
           {
@@ -1635,6 +1687,9 @@
       "lines": [
         "#% increased Spell Damage"
       ],
+      "tags": [
+        "caster"
+      ],
       "tiers": {
         "all": [
           {
@@ -1644,8 +1699,8 @@
             "weight": 1000,
             "values": [
               [
-                39,
-                45
+                42,
+                48
               ]
             ]
           },
@@ -1656,8 +1711,8 @@
             "weight": 1000,
             "values": [
               [
-                33,
-                38
+                35,
+                41
               ]
             ]
           },
@@ -1668,8 +1723,8 @@
             "weight": 1000,
             "values": [
               [
-                27,
-                32
+                29,
+                34
               ]
             ]
           },
@@ -1680,8 +1735,8 @@
             "weight": 1000,
             "values": [
               [
-                21,
-                26
+                24,
+                28
               ]
             ]
           },
@@ -1692,8 +1747,8 @@
             "weight": 1000,
             "values": [
               [
-                15,
-                20
+                19,
+                23
               ]
             ]
           },
@@ -1704,8 +1759,8 @@
             "weight": 1000,
             "values": [
               [
-                9,
-                14
+                14,
+                18
               ]
             ]
           }
@@ -1721,6 +1776,9 @@
       ],
       "lines": [
         "+# to Accuracy Rating"
+      ],
+      "tags": [
+        "attack"
       ],
       "tiers": {
         "all": [
@@ -1832,6 +1890,9 @@
       ],
       "lines": [
         "+# to maximum Energy Shield"
+      ],
+      "tags": [
+        "defences"
       ],
       "tiers": {
         "all": [
@@ -1968,6 +2029,9 @@
       "lines": [
         "+# to maximum Life"
       ],
+      "tags": [
+        "life"
+      ],
       "tiers": {
         "all": [
           {
@@ -2090,6 +2154,9 @@
       ],
       "lines": [
         "+# to maximum Mana"
+      ],
+      "tags": [
+        "mana"
       ],
       "tiers": {
         "all": [
@@ -2262,6 +2329,7 @@
       "lines": [
         "+# to Spirit"
       ],
+      "tags": [],
       "tiers": {
         "all": [
           {
@@ -2336,6 +2404,9 @@
       ],
       "lines": [
         "# Life Regeneration per second"
+      ],
+      "tags": [
+        "life"
       ],
       "tiers": {
         "all": [
@@ -2472,6 +2543,10 @@
       "lines": [
         "#% increased Cast Speed"
       ],
+      "tags": [
+        "caster",
+        "speed"
+      ],
       "tiers": {
         "all": [
           {
@@ -2559,6 +2634,7 @@
       "lines": [
         "#% increased Critical Damage Bonus"
       ],
+      "tags": [],
       "tiers": {
         "all": [
           {
@@ -2646,6 +2722,7 @@
       "lines": [
         "#% increased Critical Hit Chance"
       ],
+      "tags": [],
       "tiers": {
         "all": [
           {
@@ -2732,6 +2809,9 @@
       ],
       "lines": [
         "#% increased Mana Regeneration Rate"
+      ],
+      "tags": [
+        "mana"
       ],
       "tiers": {
         "all": [
@@ -2820,6 +2900,7 @@
       "lines": [
         "#% increased Rarity of Items found"
       ],
+      "tags": [],
       "tiers": {
         "all": [
           {
@@ -2870,6 +2951,9 @@
       ],
       "lines": [
         "#% of Damage taken Recouped as Life"
+      ],
+      "tags": [
+        "life"
       ],
       "tiers": {
         "all": [
@@ -2946,6 +3030,10 @@
       "lines": [
         "#% of Damage taken Recouped as Mana"
       ],
+      "tags": [
+        "life",
+        "mana"
+      ],
       "tiers": {
         "all": [
           {
@@ -3020,6 +3108,9 @@
       ],
       "lines": [
         "+# to all Attributes"
+      ],
+      "tags": [
+        "attribute"
       ],
       "tiers": {
         "all": [
@@ -3144,6 +3235,9 @@
       "lines": [
         "+# to Dexterity"
       ],
+      "tags": [
+        "attribute"
+      ],
       "tiers": {
         "all": [
           {
@@ -3254,6 +3348,9 @@
       ],
       "lines": [
         "+# to Intelligence"
+      ],
+      "tags": [
+        "attribute"
       ],
       "tiers": {
         "all": [
@@ -3366,6 +3463,9 @@
       "lines": [
         "+# to Level of all Melee Skills"
       ],
+      "tags": [
+        "attack"
+      ],
       "tiers": {
         "all": [
           {
@@ -3416,6 +3516,9 @@
       ],
       "lines": [
         "+# to Level of all Minion Skills"
+      ],
+      "tags": [
+        "minion"
       ],
       "tiers": {
         "all": [
@@ -3468,6 +3571,7 @@
       "lines": [
         "+# to Level of all Projectile Skills"
       ],
+      "tags": [],
       "tiers": {
         "all": [
           {
@@ -3518,6 +3622,9 @@
       ],
       "lines": [
         "+# to Level of all Spell Skills"
+      ],
+      "tags": [
+        "caster"
       ],
       "tiers": {
         "all": [
@@ -3570,6 +3677,7 @@
       "lines": [
         "+# to Level of all Trap Skills"
       ],
+      "tags": [],
       "tiers": {
         "all": [
           {
@@ -3620,6 +3728,9 @@
       ],
       "lines": [
         "+# to Strength"
+      ],
+      "tags": [
+        "attribute"
       ],
       "tiers": {
         "all": [
@@ -3732,6 +3843,11 @@
       "lines": [
         "+#% to all Elemental Resistances"
       ],
+      "tags": [
+        "cold",
+        "fire",
+        "lightning"
+      ],
       "tiers": {
         "all": [
           {
@@ -3819,6 +3935,9 @@
       "lines": [
         "+#% to Chaos Resistance"
       ],
+      "tags": [
+        "chaos"
+      ],
       "tiers": {
         "all": [
           {
@@ -3905,6 +4024,9 @@
       ],
       "lines": [
         "+#% to Cold Resistance"
+      ],
+      "tags": [
+        "cold"
       ],
       "tiers": {
         "all": [
@@ -4017,6 +4139,9 @@
       "lines": [
         "+#% to Fire Resistance"
       ],
+      "tags": [
+        "fire"
+      ],
       "tiers": {
         "all": [
           {
@@ -4127,6 +4252,9 @@
       ],
       "lines": [
         "+#% to Lightning Resistance"
+      ],
+      "tags": [
+        "lightning"
       ],
       "tiers": {
         "all": [
@@ -6334,7 +6462,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Impurity"
       ],
@@ -6352,7 +6482,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Sigil of Power"
       ],
@@ -6369,7 +6501,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Spellslinger"
       ],
@@ -6386,7 +6520,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Unleash"
       ],

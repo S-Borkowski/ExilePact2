@@ -23,11 +23,11 @@
             "desecrated": false,
             "fractured": false,
             "lines": [
-              "+90(80-107) to Evasion Rating"
+              "+150(142-174) to Evasion Rating"
             ],
             "meets_target": false,
             "side": "prefix",
-            "tier": 5,
+            "tier": 3,
             "unrevealed": false
           },
           {
@@ -66,13 +66,13 @@
           "blocker": null,
           "fallback": "Eternal Gold instead of a desecration: no alternative fits (`desecrate`: no free slot on its side)",
           "id": "mark-last-resort",
-          "instruction": "Eternal Gold on +90(80-107) to Evasion Rating (prefix), which becomes a Perfect Forgemark for +# to Accuracy Rating; then grab the item",
+          "instruction": "Eternal Gold on +150(142-174) to Evasion Rating (prefix), which becomes a Perfect Forgemark for +# to Accuracy Rating; then grab the item",
           "last_resort": {
-            "chance": "~7.4% that the forge turns it into +# to Accuracy Rating at tier 3 or better.",
-            "chance_detail": "1200 of 16200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, the pool an Exalted Orb of minimum modifier level 50 draws from on the prefix side (forgemark-ordinary-pool: simulator (Craft of Exile 2), not measured in game); whether a modifier whose every tier is below the minimum level stays in it, as it does for the orb, is not established for a Forgemark; given as if forged alone: how marks forged together exclude each other is not established; the words a Greater and a Perfect Forgemark are told by on the item are assumed (forgemark-grade-wording: not established)",
+            "chance": "~6.6% that the forge turns it into +# to Accuracy Rating at tier 3 or better.",
+            "chance_detail": "1200 of 18200 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 8 of 30 tier weights from Craft of Exile 2 read 2026-12-24, the pool an Exalted Orb of minimum modifier level 50 draws from on the prefix side (forgemark-ordinary-pool: simulator (Craft of Exile 2), not measured in game); whether a modifier whose every tier is below the minimum level stays in it, as it does for the orb, is not established for a Forgemark; given as if forged alone: how marks forged together exclude each other is not established; the words a Greater and a Perfect Forgemark are told by on the item are assumed (forgemark-grade-wording: not established)",
             "miss": "Any other result is fractured and holds the prefix slot for good, and the craft has failed."
           },
-          "mark_warning": "`+90(80-107) to Evasion Rating` is gone the moment it is marked. The Perfect Forgemark becomes a random prefix at the forge, `+# to Accuracy Rating` at tier 3 or better 7.4% of the time. Forging finishes every mark on the item at once, each result is fractured, and after it nothing on the item can be marked again.",
+          "mark_warning": "`+150(142-174) to Evasion Rating` is gone the moment it is marked. The Perfect Forgemark becomes a random prefix at the forge, `+# to Accuracy Rating` at tier 3 or better 6.6% of the time. Forging finishes every mark on the item at once, each result is fractured, and after it nothing on the item can be marked again.",
           "note": null,
           "number": 1,
           "odds": "certain",
@@ -97,6 +97,7 @@
       }
     },
     "mode": "guiding",
+    "plan_base": null,
     "planning": null,
     "refusal": null
   },
@@ -104,12 +105,12 @@
     "line_count": 15,
     "looks_like_item": true,
     "source": "paste",
-    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 82\n--------\n{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+13(11-15)% to Fire Resistance"
+    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nItem Level: 82\n--------\n{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n{ Prefix Modifier \"Vaporous\" (Tier: 3) — Evasion }\n+150(142-174) to Evasion Rating\n{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+13(11-15)% to Fire Resistance"
   },
   "hotkey": "Ctrl+Alt+X",
   "overlay": {
     "guide": {
-      "instruction": "Eternal Gold on +90(80-107) to Evasion Rating (prefix), which becomes a Perfect Forgemark for +# to Accuracy Rating; then grab the item",
+      "instruction": "Eternal Gold on +150(142-174) to Evasion Rating (prefix), which becomes a Perfect Forgemark for +# to Accuracy Rating; then grab the item",
       "last": null,
       "odds": "certain",
       "odds_warning": false,
@@ -137,7 +138,9 @@
   },
   "theme": "exile",
   "trade": {
+    "base_limit": null,
     "bases": [],
+    "can_add_base": true,
     "can_pick": true,
     "can_search": false,
     "classes": [],
@@ -150,15 +153,20 @@
     "not_searchable": [],
     "pick_limit": null,
     "prefixes": [],
+    "search_notes": [],
+    "searches": [],
     "selection": {
-      "base": null,
+      "any_base": false,
+      "bases": [],
       "both_slots": true,
       "class": null,
-      "fractured": false,
       "item_level": null,
       "open": false,
-      "picks": []
+      "picks": [],
+      "search_for": "magic",
+      "strength": "as_good_as_hardest"
     },
+    "skip_line": null,
     "suffixes": [],
     "suggested_item_level": null,
     "why_not": null

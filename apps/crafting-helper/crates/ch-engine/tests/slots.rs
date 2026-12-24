@@ -17,7 +17,10 @@ mod common;
 use ch_engine::ch_blueprint::Side;
 use ch_engine::ch_data::Section;
 use ch_engine::ch_item::Forgemark;
-use ch_engine::{Engine, Odds, Plan, Rejection, Route, StepMiss, StepView, Switches, Target};
+use ch_engine::{
+    catalyst_count, cheapest, Engine, ExaltGrade, Odds, Plan, Rejection, Route, StepMiss, StepView,
+    Switches, Target,
+};
 use common::{crate_dir, engine, item, items_path, parse, shipped};
 use serde_json::Value;
 
@@ -47,6 +50,7 @@ const COLD: &str = "suffix-to-cold-resistance";
 const LIGHTNING: &str = "suffix-to-lightning-resistance";
 const CHAOS: &str = "suffix-to-chaos-resistance";
 const SKILL_SPEED: &str = "desecrated-suffix-increased-skill-speed";
+const SWIFT: &str = "essence-suffix-swift-alloy";
 
 /// One case's half of the table: its item text under `tests/items/slots/`,
 /// and each target alias's data modifier id and floor.
@@ -255,6 +259,43 @@ fn fixture(case: &str) -> Option<Fixture> {
                 ("s2", SKILL_SPEED, Some(1)),
             ],
         },
+        // The same ring again, with no omen blocked: Accuracy Rating T3 is
+        // the prefixes' lowest level.
+        "whittle-erasure-certain" => Fixture {
+            item: "slots/rare-uncertain-removal-keeps-order.txt",
+            targets: &[
+                ("p1", MANA, Some(4)),
+                ("p2", LIFE, Some(4)),
+                ("s1", FIRE, Some(5)),
+                ("s2", SKILL_SPEED, Some(1)),
+            ],
+        },
+        // Mana T5, Rarity of Items T2 and Accuracy Rating T3 (prefixes); a
+        // fractured Fire Resistance T6, the lowest level; Life missing.
+        "whittle-over-fractured-lowest" => Fixture {
+            item: "slots/rare-whittle-fractured-lowest.txt",
+            targets: &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("s1", FIRE, Some(6)),
+            ],
+        },
+        // Mana T4 and Accuracy Rating T3 (prefixes), Cold Resistance T5
+        // (suffix); Swift Alloy's own modifier missing.
+        "alloy-only-target" => Fixture {
+            item: "slots/reroll-swap-lowest-loss.txt",
+            targets: &[("p1", MANA, Some(4)), ("e1", SWIFT, None)],
+        },
+        // The same ring, and Mana Regeneration Rate T2, Essence of
+        // Hysteria's modifier, missing too.
+        "alloy-only-target-keeps-the-crafted-place" => Fixture {
+            item: "slots/reroll-swap-lowest-loss.txt",
+            targets: &[
+                ("p1", MANA, Some(4)),
+                ("s1", "suffix-increased-mana-regeneration-rate", Some(2)),
+                ("e1", SWIFT, None),
+            ],
+        },
         // Mana T4, Life T1 and Accuracy Rating T4 (prefixes, full, Accuracy
         // the lowest level), Fire Resistance T4 (suffix). Cold Resistance T2
         // (one tier a Perfect Exalted Orb reaches) is harder than Lightning
@@ -292,6 +333,34 @@ fn fixture(case: &str) -> Option<Fixture> {
                 ("p2", "prefix-adds-to-physical-damage", Some(4)),
                 ("p3", "prefix-to-accuracy-rating", Some(3)),
                 ("s1", "suffix-increased-attack-speed", Some(3)),
+            ],
+        },
+        // A Cinquedea: increased Physical Damage T3 and Adds Physical
+        // Damage T4 (prefixes), Critical Hit Chance T3 (suffix); increased
+        // Damage with Ambushing Skills, Ulaman's desecrated prefix, missing.
+        "dagger-rare-clean-lord-target" => Fixture {
+            item: "limits/dagger-desecrated-target-missing.txt",
+            targets: &[
+                ("p1", "prefix-increased-physical-damage", Some(3)),
+                ("p2", "prefix-adds-to-physical-damage", Some(4)),
+                (
+                    "p3",
+                    "desecrated-prefix-increased-damage-with-ambushing-skills",
+                    None,
+                ),
+                ("s1", "suffix-increased-critical-hit-chance", Some(3)),
+            ],
+        },
+        // Its control, a class that is no lord class: a Heavy Belt, Life T2
+        // and Mana T2 (prefixes), Fire Resistance T3 (suffix); Strength and
+        // Dexterity, Ulaman's desecrated suffix, missing.
+        "belt-rare-clean-lord-target" => Fixture {
+            item: "lord-omen/belt-2p1s.txt",
+            targets: &[
+                ("p1", LIFE, Some(2)),
+                ("p2", MANA, Some(2)),
+                ("s1", FIRE, Some(3)),
+                ("s2", "desecrated-suffix-to-strength-and-dexterity", Some(1)),
             ],
         },
         // A rare Sapphire at two and two: maximum Energy Shield (prefix),
@@ -642,6 +711,7 @@ fn last_resort_fixture(case: &str) -> Option<(MarksFixture, &'static [&'static s
     let of = |mods, targets| (MarksFixture { mods, targets }, &[][..]);
     Some(match case {
         "last-resort-removal-could-take-target"
+        | "last-resort-erasure-whittle-first"
         | "last-resort-removals-blocked"
         | "last-resort-switch-off" => of(FULL, LAST_RESORT_TARGETS),
         "last-resort-certain-removal-first" | "last-resort-switch-off-no-offer" => {
@@ -1099,6 +1169,7 @@ fn targets_of(
             let pool = match text(&t["pool"]) {
                 "desecrated" => Some(Section::Desecrated),
                 "bloodforged" => None,
+                "essence" => Some(Section::Essence),
                 _ => Some(Section::Normal),
             };
             if format!("{:?}", info.side) != side || info.section != pool {
@@ -1259,6 +1330,86 @@ fn every_case_projects_as_the_model_records() {
     );
 }
 
+/// `catalysing-cases.json` (the spec's "Catalysing Exaltation in state
+/// order"): each case on the item and floors of the case of `cases.json` it
+/// names, with the craft's switch as it has it, for the six blueprints with a
+/// side slam; and the catalyst counts and the choice between the four plans.
+/// Every slam with the omen carries its catalyst, and no other step does.
+#[test]
+fn catalysing_cases_match_the_model() {
+    let engine = shipped();
+    let mut out: Vec<String> = Vec::new();
+    let path = items_path("slots/catalysing-cases.json");
+    let file: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let grade = |v: &Value| -> Option<ExaltGrade> {
+        (!v.is_null()).then(|| serde_json::from_value(v.clone()).unwrap())
+    };
+    let mut slams = 0;
+    for case in file["cases"].as_array().expect("`cases` is a list") {
+        let id = text(&case["id"]);
+        let fx = fixture(text(&case["item"])).expect("the item of a case of cases.json");
+        let it = item(fx.item);
+        item_shape(case, &it, &mut out);
+        let level = it.item_level.as_ref().map(|l| u64::from(l.value));
+        assert_eq!(level, case["item_level"].as_u64(), "{id}: item level");
+        let list = targets_of(case, fx.targets, None, &mut out);
+        let blocked: Vec<String> = case["blocked"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|b| text(b).to_string())
+            .collect();
+        let switches = Switches {
+            catalysing: grade(&case["catalysing"]),
+            ..Switches::default()
+        };
+        let plan = engine
+            .plan_with(&it, &list, &blocked, switches)
+            .unwrap_or_else(|e| panic!("{id}: the engine refuses the item: {e}"));
+        targets_of(case, fx.targets, Some(&plan), &mut out);
+        for (bp, e) in case["expect"].as_object().expect("`expect` is a table") {
+            compare(id, bp, &plan, e, &mut out);
+            let (Some(want), Ok(route)) = (e["steps"].as_array(), route(&plan, bp)) else {
+                continue;
+            };
+            for (step, w) in route.steps.iter().zip(want) {
+                let used = step.action.as_ref().and_then(|a| a.catalyst.as_ref());
+                let got = used.map(|c| (c.id, c.count));
+                let said = w.get("catalyst").map(|c| (text(c), w["catalysts"].as_f64().unwrap()));
+                if got != said {
+                    out.push(format!(
+                        "{id} / {bp}: {} uses {got:?}, the case says {said:?}",
+                        step.id
+                    ));
+                }
+                slams += usize::from(got.is_some());
+            }
+        }
+    }
+    for c in file["counts"].as_array().expect("`counts` is a list") {
+        let level = c["item_level"].as_u64().unwrap() as u32;
+        let (count, counted) = catalyst_count(level);
+        let said = (c["count"].as_f64().unwrap(), c["counted_level"].as_u64().unwrap() as u32);
+        if (count, counted) != said {
+            out.push(format!("level {level}: {count} of {counted}, the case says {said:?}"));
+        }
+    }
+    for c in file["choices"].as_array().expect("`choices` is a list") {
+        let grades: Vec<(ExaltGrade, Option<f64>)> = c["grades"]
+            .as_object()
+            .expect("`grades` is a table")
+            .iter()
+            .map(|(g, cost)| (grade(&Value::from(g.as_str())).unwrap(), cost.as_f64()))
+            .collect();
+        let got = cheapest(c["off"].as_f64(), &grades);
+        if got != grade(&c["expect"]) {
+            out.push(format!("{}: {got:?}, the case says {}", c["id"], c["expect"]));
+        }
+    }
+    assert!(slams > 0, "no case has a Catalysing slam");
+    assert!(out.is_empty(), "{} difference(s):\n{}", out.len(), out.join("\n"));
+}
+
 /// `marks-cases.json` ("Marks as recovery"): each case on its item, with the
 /// craft's marks switch as the case has it, for the four and `chaos-reroll`.
 /// Every step that may take a mark, and no other, carries the chance.
@@ -1366,7 +1517,7 @@ fn last_resort_cases_match_the_engine() {
     let mut out: Vec<String> = Vec::new();
     let all = read_cases("slots/last-resort-cases.json");
     let bloodforged = all.iter().filter(|c| text(&c["id"]).starts_with("bloodforged-")).count();
-    assert_eq!((all.len(), bloodforged), (33, 15));
+    assert_eq!((all.len(), bloodforged), (34, 15));
     let (mut steps, mut offers, mut none) = (0, 0, 0);
     for case in &all {
         let id = text(&case["id"]);
@@ -1391,6 +1542,7 @@ fn last_resort_cases_match_the_engine() {
         let switches = Switches {
             marks: on("marks"),
             last_resort: on("last_resort"),
+            ..Switches::default()
         };
         let not_chosen = NOT_CHOSEN.iter().find(|(case, _)| *case == id);
         let plan = match engine.plan_with(&it, &list, &blocked, switches) {

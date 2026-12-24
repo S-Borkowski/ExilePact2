@@ -810,6 +810,15 @@ pub fn slots_item(name: &str) -> String {
     read_item(&path)
 }
 
+/// One of `ch-engine`'s whittle items
+/// (`crates/ch-engine/tests/items/whittle-erasure/`, constructed).
+pub fn whittle_item(name: &str) -> String {
+    let path = app_root()
+        .join("crates/ch-engine/tests/items/whittle-erasure")
+        .join(format!("{name}.txt"));
+    read_item(&path)
+}
+
 /// One of `ch-engine`'s swap conflict items
 /// (`crates/ch-engine/tests/items/conflicts/`, constructed): `ring-regen-t4`
 /// holds a Mana Regeneration Rate, Essence of Hysteria's family.
@@ -873,6 +882,19 @@ pub fn lines(v: &[&str]) -> Vec<String> {
 /// (`ch-engine/tests/limits_flux.rs`); a test whose subject is another
 /// step blocks them for its craft, and plans as a player with no flux.
 pub const FLUXES: [&str; 4] = ["blazing-flux", "chilling-flux", "crackling-flux", "void-flux"];
+
+/// Issue #28's ring with its Accuracy Rating at tier 2, a higher modifier
+/// level than the Mana's: the prefixes' lowest is then a target, so no
+/// whittle is certain, with an Erasure omen (1.0.7) or without, and the
+/// prefix side is annulled.
+pub fn one_target_ring_to_annul() -> String {
+    let text = slots_item("rare-one-target");
+    let above = text
+        .replace("\"Consistent\" (Tier: 4)", "\"Hunter's\" (Tier: 2)")
+        .replace("+150(124-167) to Accuracy Rating", "+300(237-346) to Accuracy Rating");
+    assert_ne!(above, text);
+    above
+}
 
 // ---------------------------------------------------------------------------
 // The update harness.

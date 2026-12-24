@@ -11,10 +11,11 @@
 
 use ch_blueprint::catalogue::{self, Effect, MarkKind, OmenChange};
 use ch_blueprint::{Goal, Rarity as BpRarity};
-use ch_data::{Kind, Odds, Removal, Section, WeightBasis, WeightSources};
+use ch_data::{Kind, Odds, Pool, Removal, Section, WeightBasis, WeightSources};
 
 use crate::bloodforged;
 use crate::catalogue::data_entries;
+use crate::catalysing::{self, CatalystUse, CATALYST_FAVOUR};
 use crate::conflict;
 use crate::context::{item_rarity, kind_of, side_of, side_word, Ctx, ModInfo, Role, State};
 use crate::flux::flux_odds;
@@ -22,7 +23,8 @@ use crate::fracture::fracture_odds;
 use crate::route::{desecration_bone, BenchMark, ChosenAction, MarkLoss};
 use crate::slots::{at_risk, Takes, SIDES};
 
-/// The odds basis note of a slam with Omen of Catalysing Exaltation.
+/// The odds basis note of a slam with Omen of Catalysing Exaltation whose
+/// favour is not counted; why comes after it.
 pub const CATALYST_NOTE: &str =
     "the catalyst's favour is not counted (Omen of Catalysing Exaltation)";
 
@@ -422,6 +424,23 @@ pub(crate) const ESSENCE_ONLY: &str = "a Perfect or special essence works on a r
      modifier: essence-magic-to-rare, documented; its modifier is crafted, and an item holds one: \
      one-crafted-one-desecrated, documented";
 
+/// The same for a target only an alloy adds.
+const ALLOY_ONLY: &str = "an alloy replaces a modifier with its own, which is crafted, and an item \
+     holds one: alloy-counts-as-crafted and one-crafted-one-desecrated, documented";
+
+/// What the basis adds where `action` adds a target nothing else does, one
+/// only an essence or an alloy adds; empty for any other target.
+pub(crate) fn only_way_added(ctx: &Ctx, action: &ChosenAction, t: usize) -> String {
+    if ctx.targets[t].section != Some(ch_data::Section::Essence) {
+        return String::new();
+    }
+    let facts = match catalogue::SwapKind::of(&action.uses) {
+        Some(catalogue::SwapKind::Alloy) => ALLOY_ONLY,
+        _ => ESSENCE_ONLY,
+    };
+    format!(", the only way it is added ({facts})")
+}
+
 /// The basis note of an essence swap whose removal may take a target, from
 /// either side: the route chance follows the miss (docs/models/crafting-slots-spec.md,
 /// "The side-only recovery loop").
@@ -457,6 +476,31 @@ pub(crate) fn is_essence_swap(action: &ChosenAction) -> bool {
             .is_some_and(|d| d.kind == catalogue::Kind::Essence)
 }
 
+/// The basis note of a single-tier essence (Hysteria and the other special
+/// ones) used with a Crystallisation omen, whose own text names Perfect
+/// essences and alloys only.
+const CRYSTALLISED_SPECIAL: &str = "its removal kept to the omen's side \
+     (crystallisation-special-essences: simulator (Craft of Exile 2), not measured in game)";
+
+/// The same for an essence no try used ([`catalogue::UNTRIED_ESSENCES`]).
+const CRYSTALLISED_UNTRIED: &str = "its removal kept to the omen's side \
+     (crystallisation-special-essences: not established for this essence; the simulator (Craft of \
+     Exile 2) tried the older ones, and poe2db words this one the same)";
+
+/// `odds`, a swap's removal, with [`CRYSTALLISED_SPECIAL`] or
+/// [`CRYSTALLISED_UNTRIED`] where it rests on that fact.
+pub(crate) fn with_crystallisation_note(odds: Odds, action: &ChosenAction) -> Odds {
+    let special = catalogue::data_backed(&action.uses)
+        .is_some_and(|d| d.tier == Some(catalogue::EssenceTier::Special));
+    if !special || action.side.is_none() {
+        odds
+    } else if catalogue::UNTRIED_ESSENCES.contains(&action.uses.as_str()) {
+        with_basis_note(odds, CRYSTALLISED_UNTRIED)
+    } else {
+        with_basis_note(odds, CRYSTALLISED_SPECIAL)
+    }
+}
+
 /// The side an essence swap that adds target `t` removes from: its
 /// Crystallisation omen's; with none, `t`'s side when that side is full
 /// (simulator: `essence-full-side-removal`); otherwise either side
@@ -474,10 +518,41 @@ pub(crate) fn swap_removal_side(
     (st.free(side) == 0).then_some(side)
 }
 
-/// The chance the modifier the action removes is not a wanted one.
+/// The chance the modifier the action removes is not a wanted one. A whittle
+/// whose answer rests on an Erasure omen, or on Whittling passing over a
+/// fractured modifier at or below the level it takes, says so.
 pub(crate) fn removal_chance(st: &State, action: &ChosenAction) -> Odds {
-    removal_odds(st, action.side.map(kind_of), removal_rule(action))
+    let side = action.side.map(kind_of);
+    let rule = removal_rule(action);
+    let mut odds = removal_odds(st, side, rule);
+    if rule != Removal::Whittle || odds.percent().is_none() {
+        return odds;
+    }
+    if side.is_some() {
+        odds = with_basis_note(odds, WHITTLE_KEPT_TO_SIDE);
+    }
+    let on_side = |fractured: bool| {
+        st.mods
+            .iter()
+            .filter(move |m| m.fractured == fractured && side.is_none_or(|s| m.side == s))
+    };
+    let lowest = on_side(false).filter_map(|m| m.level).min();
+    if on_side(true).any(|m| m.level.is_none() || m.level <= lowest) {
+        odds = with_basis_note(odds, WHITTLE_SKIPS_FRACTURED);
+    }
+    odds
 }
+
+/// The basis notes of a whittle ([`removal_chance`]). The simulator tried
+/// Whittling beside each Erasure omen, on items whose lowest modifier of the
+/// omen's side was not their lowest: beside the Sinistral one the lowest
+/// prefix went in 200 of 200 tries, beside the Dextral one the lowest suffix
+/// in 200 of 200, and with Whittling alone the lowest of both sides in 200 of
+/// 200 (Craft of Exile 2, its 1.0.1.1 data, reviewed 2026-12-24).
+const WHITTLE_KEPT_TO_SIDE: &str = "the lowest on the Erasure omen's side \
+     (whittling-with-erasure: simulator (Craft of Exile 2), not measured in game)";
+const WHITTLE_SKIPS_FRACTURED: &str = "a fractured modifier is passed over \
+     (whittling-skips-fractured: simulator (Craft of Exile 2), not measured in game)";
 
 /// The chance a random removal from `side` (either side, with none) takes a
 /// modifier that is not wanted.
@@ -722,22 +797,15 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
                 (m.mod_id == target.mod_id && m.tier <= target.floor).then_some(m.tier)
             });
             if let Some(tier) = tier {
-                // An essence-only target (1.0.2): its essence is the only
-                // thing that adds it, crafted, one per item.
-                let add = if target.section == Some(ch_data::Section::Essence) {
-                    Odds::certain(
-                        true,
-                        format!(
-                            "{} adds {} at T{tier}, the only way it is added ({ESSENCE_ONLY})",
-                            action.name, target.mod_id
-                        ),
-                    )
-                } else {
-                    Odds::certain(
-                        true,
-                        format!("{} adds {} at T{tier}", action.name, target.mod_id),
-                    )
-                };
+                let add = Odds::certain(
+                    true,
+                    format!(
+                        "{} adds {} at T{tier}{}",
+                        action.name,
+                        target.mod_id,
+                        only_way_added(ctx, action, t)
+                    ),
+                );
                 if let Some(i) = conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
                     let wanted = matches!(st.mods[i].role, Role::Wanted(_));
                     let basis = conflict::forced_basis(ctx, st, &action.uses, i);
@@ -745,7 +813,8 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
                 }
                 return if is_essence_swap(action) {
                     let side = swap_removal_side(ctx, st, action, t);
-                    let removal = removal_odds(st, side, Removal::Random);
+                    let removal =
+                        with_crystallisation_note(removal_odds(st, side, Removal::Random), action);
                     // A removal that may take a target: the route chance
                     // follows that miss (the side-only recovery loop).
                     let removal = match removal.percent() {
@@ -781,20 +850,24 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
     match action.effect {
         Effect::Add | Effect::Augment | Effect::Transmute | Effect::Upgrade | Effect::Swap => {
             let sides = add_sides(ctx, st, action);
-            let add = add_chance(ctx, st, aims, &sides, action.min_modifier_level);
+            // The catalyst's favour (docs/models/crafting-slots-spec.md,
+            // "Catalysing Exaltation in state order"), where it is known.
+            let favour = catalysing::favour(ctx, st, action, aims);
+            let tag = match &favour {
+                Some(Ok(c)) => Some(c.tag),
+                _ => None,
+            };
+            let level = action.min_modifier_level;
+            let add = add_chance_favoured(ctx, st, aims, &sides, level, tag);
             let add = if has_omen_change(action, OmenChange::AddTwo) {
                 with_basis_note(add, "for each of the two modifiers added")
             } else {
                 add
             };
-            // The catalyst's favour has no established size, and the
-            // helper cannot read the item's quality: the odds are the
-            // plain slam's (docs/models/crafting-slots-spec.md,
-            // `catalysing-with-side-omen`).
-            let add = if has_omen_change(action, OmenChange::Catalysing) {
-                with_basis_note(add, CATALYST_NOTE)
-            } else {
-                add
+            let add = match &favour {
+                Some(Ok(c)) => with_basis_note(add, &favour_note(c)),
+                Some(Err(why)) => with_note(add, &format!("{CATALYST_NOTE}: {}", why.words())),
+                None => add,
             };
             if action.effect != Effect::Swap {
                 add
@@ -808,6 +881,30 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
         }
         Effect::Alchemy => Odds::unknown(ALCHEMY_UNKNOWN),
         other => Odds::unknown(format!("{other:?} adds no random modifier")),
+    }
+}
+
+/// The odds basis note of a slam whose catalyst's favour is counted.
+fn favour_note(c: &CatalystUse) -> String {
+    let elsewhere = c
+        .counted_elsewhere()
+        .map_or(String::new(), |note| format!(" ({note})"));
+    format!(
+        "{} to {}% quality, {}{elsewhere}, every modifier of its `{}` tag weighing \
+         {CATALYST_FAVOUR} times (Omen of Catalysing Exaltation; catalysing-favour and \
+         catalyst-quality-per-use, simulator (Craft of Exile 2), not measured in game)",
+        c.name,
+        c.quality,
+        c.average(),
+        c.tag
+    )
+}
+
+/// [`with_basis_note`], and after the reason of unknown odds too.
+fn with_note(odds: Odds, note: &str) -> Odds {
+    match odds {
+        Odds::Unknown { reason } => Odds::unknown(format!("{reason}; {note}")),
+        known => with_basis_note(known, note),
     }
 }
 
@@ -846,12 +943,39 @@ pub(crate) fn add_chance(
     sides: &[Kind],
     min_modifier_level: Option<u32>,
 ) -> Odds {
-    let odds = pool_chance(ctx, st, aims, sides, min_modifier_level);
+    add_chance_favoured(ctx, st, aims, sides, min_modifier_level, None)
+}
+
+/// [`add_chance`] with a catalyst's favour: every modifier in the pool with
+/// `favoured`, its tag, weighs [`CATALYST_FAVOUR`] times. What the pool's
+/// shape alone settles stays certain.
+pub(crate) fn add_chance_favoured(
+    ctx: &Ctx,
+    st: &State,
+    aims: &[usize],
+    sides: &[Kind],
+    min_modifier_level: Option<u32>,
+    favoured: Option<&str>,
+) -> Odds {
+    let odds = pool_chance(ctx, st, aims, sides, min_modifier_level, favoured);
     if st.mods.iter().any(|m| m.mark.is_some()) {
         with_basis_note(odds, MARK_NO_FAMILY)
     } else {
         odds
     }
+}
+
+/// `pool` with the modifiers of the tag `favoured` weighing
+/// [`CATALYST_FAVOUR`] times.
+fn favour_tag<'p>(ctx: &Ctx, pool: Pool<'p>, favoured: Option<&str>) -> Pool<'p> {
+    let Some(tag) = favoured else {
+        return pool;
+    };
+    let has = |id: &str| {
+        let m = ctx.data.find_mod(id);
+        m.is_some_and(|m| m.tags.iter().any(|t| t == tag))
+    };
+    pool.favouring(CATALYST_FAVOUR, has)
 }
 
 fn pool_chance(
@@ -860,6 +984,7 @@ fn pool_chance(
     aims: &[usize],
     sides: &[Kind],
     min_modifier_level: Option<u32>,
+    favoured: Option<&str>,
 ) -> Odds {
     let spawn = matches!(
         ctx.data.page(ctx.variant).map(|p| p.weights.normal),
@@ -911,6 +1036,7 @@ fn pool_chance(
         &families,
         min_modifier_level,
     );
+    let pool = favour_tag(ctx, pool, favoured);
     let floor_of = |id: &str| {
         aims.iter()
             .map(|&t| &ctx.targets[t])
@@ -941,10 +1067,7 @@ fn pool_chance(
     let hits = pool
         .entries
         .iter()
-        .filter_map(|entry| floor_of(entry.id).map(|floor| (entry, floor)))
-        .flat_map(|(entry, floor)| entry.tiers.iter().filter(move |t| t.tier <= floor))
-        .filter_map(|t| t.weight)
-        .map(u64::from)
+        .filter_map(|entry| floor_of(entry.id).map(|floor| entry.weight(Some(floor))))
         .sum();
     pool.share(hits)
 }
@@ -953,8 +1076,8 @@ fn pool_chance(
 /// `aims` at its floor or better, and, per side, anything else there (the
 /// route chain's filler; docs/models/crafting-slots-spec.md, "Route chance
 /// and expected uses"). The pool, the weights and the certainties are
-/// [`add_chance`]'s, split by target and by side: the targets' chances sum
-/// to its chance. `Err` with why when the split is not known: its chance is
+/// [`add_chance_favoured`]'s, split by target and by side: the targets'
+/// chances sum to its chance. `Err` with why when the split is not known: its chance is
 /// unknown, or the pool has no weights where they decide which target or
 /// which side.
 pub(crate) struct Draw {
@@ -968,8 +1091,9 @@ pub(crate) fn add_draw(
     aims: &[usize],
     sides: &[Kind],
     min_modifier_level: Option<u32>,
+    favoured: Option<&str>,
 ) -> Result<Draw, String> {
-    let chance = match add_chance(ctx, st, aims, sides, min_modifier_level) {
+    let chance = match add_chance_favoured(ctx, st, aims, sides, min_modifier_level, favoured) {
         Odds::Unknown { reason } => return Err(reason),
         known => known.percent().unwrap_or(0.0) / 100.0,
     };
@@ -1008,21 +1132,13 @@ pub(crate) fn add_draw(
         &families,
         min_modifier_level,
     );
+    let pool = favour_tag(ctx, pool, favoured);
     if let Some(reason) = pool.unweighed() {
         return Err(format!(
             "{reason}, and the weights decide which target or which side an add lands on"
         ));
     }
-    let weight = |entry: &ch_data::PoolEntry, floor: Option<u32>| -> u64 {
-        entry
-            .tiers
-            .iter()
-            .filter(|t| floor.is_none_or(|f| t.tier <= f))
-            .filter_map(|t| t.weight)
-            .map(u64::from)
-            .sum()
-    };
-    let total: u64 = pool.entries.iter().map(|e| weight(e, None)).sum();
+    let total: u64 = pool.entries.iter().map(|e| e.weight(None)).sum();
     if total == 0 {
         return Err("the add's pool has no weight".to_string());
     }
@@ -1034,7 +1150,7 @@ pub(crate) fn add_draw(
             .entries
             .iter()
             .filter(|e| e.id == target.mod_id)
-            .map(|e| weight(e, Some(target.floor)))
+            .map(|e| e.weight(Some(target.floor)))
             .sum();
         if w > 0 {
             hits.push((t, w as f64 / total as f64));
@@ -1047,7 +1163,7 @@ pub(crate) fn add_draw(
             .entries
             .iter()
             .filter(|e| e.kind == side)
-            .map(|e| weight(e, None))
+            .map(|e| e.weight(None))
             .sum();
         let aimed: u64 = side_hits
             .iter()
@@ -1132,6 +1248,63 @@ mod tests {
             without.contains("pre-1.0 weights from poe2db fetched 20"),
             "{without}"
         );
+    }
+
+    /// The simulator tried Whittling beside each Erasure omen: a whittle kept
+    /// to the prefixes and one kept to the suffixes rest on the same result
+    /// and say so in the same words.
+    #[test]
+    fn a_whittle_kept_to_either_side_names_the_simulator_result() {
+        let first = |text: &str, targets: [(&str, u32); 3]| {
+            let item = ch_item::parse(text).unwrap();
+            let targets = targets.map(|(id, tier)| Target::new(id, Some(tier)));
+            let plan = Engine::shipped().unwrap().plan(&item, &targets, &[]).unwrap();
+            let route = plan
+                .routes
+                .iter()
+                .find(|r| r.blueprint == "rare-clean-then-slam")
+                .unwrap_or_else(|| panic!("no route: {:?}", plan.rejected));
+            let step = &route.steps[0];
+            match &step.odds {
+                Some(Odds::Known { basis, .. }) => {
+                    (step.action.as_ref().unwrap().omens.clone(), basis.clone())
+                }
+                other => panic!("expected known odds, got {other:?}"),
+            }
+        };
+        let read = |rel| std::fs::read_to_string(items_path(rel)).unwrap().replace("\r\n", "\n");
+        let (omens, says) = first(
+            &read("whittle-erasure/ring-suffix-lowest.txt"),
+            [
+                ("prefix-to-maximum-mana", 5),
+                ("prefix-to-maximum-life", 4),
+                ("suffix-to-fire-resistance", 8),
+            ],
+        );
+        assert_eq!(omens, ["omen-of-whittling", "omen-of-sinistral-erasure"]);
+        assert!(says.contains(super::WHITTLE_KEPT_TO_SIDE), "{says}");
+        // The other side: throwaways on the full suffixes, one of them that
+        // side's lowest, and a lower prefix.
+        let mut ring = read("limits/ring-swap-safe.txt");
+        for (was, now) in [
+            ("\"Chalybeous\" (Tier: 4) — Mana", "\"Hale\" (Tier: 8) — Life"),
+            ("+110(105-124) to maximum Mana", "+14(10-19) to maximum Life"),
+            ("\"of the Thunderhead\" (Tier: 5)", "\"of the Maelstrom\" (Tier: 3)"),
+            ("+23(21-25)% to Lightning", "+33(31-35)% to Lightning"),
+        ] {
+            assert!(ring.contains(was), "{was}: {ring}");
+            ring = ring.replace(was, now);
+        }
+        let (omens, says) = first(
+            &ring,
+            [
+                ("prefix-to-maximum-life", 8),
+                ("suffix-to-fire-resistance", 4),
+                ("suffix-to-chaos-resistance", 5),
+            ],
+        );
+        assert_eq!(omens, ["omen-of-whittling", "omen-of-dextral-erasure"]);
+        assert!(says.contains(super::WHITTLE_KEPT_TO_SIDE), "{says}");
     }
 
     /// With only an exclusive target no spawn weight is counted, so none is

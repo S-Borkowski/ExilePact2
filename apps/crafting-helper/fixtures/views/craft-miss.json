@@ -56,8 +56,8 @@
           "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
           "note": null,
           "number": 1,
-          "odds": "~2.9%",
-          "odds_detail": "(4000 of 138350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 179 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted)",
+          "odds": "~2.8%",
+          "odds_detail": "(4000 of 142950 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 36 of 179 tier weights from Craft of Exile 2 read 2026-12-24) times (2 of 2 removable modifiers are not wanted)",
           "outcomes": [],
           "reach": null,
           "risk": null,
@@ -80,6 +80,7 @@
       }
     },
     "mode": "guiding",
+    "plan_base": null,
     "planning": null,
     "refusal": null
   },
@@ -101,7 +102,7 @@
         "step": "chaos",
         "summary": "+#% to Fire Resistance (T5) below its floor T3"
       },
-      "odds": "~2.9%",
+      "odds": "~2.8%",
       "odds_warning": false,
       "on_hit": "On a hit: Chaos Orb with Omen of Whittling for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
       "on_miss": "On a miss: this step again",
@@ -127,7 +128,9 @@
   },
   "theme": "exile",
   "trade": {
+    "base_limit": null,
     "bases": [],
+    "can_add_base": true,
     "can_pick": true,
     "can_search": false,
     "classes": [],
@@ -140,15 +143,20 @@
     "not_searchable": [],
     "pick_limit": null,
     "prefixes": [],
+    "search_notes": [],
+    "searches": [],
     "selection": {
-      "base": null,
+      "any_base": false,
+      "bases": [],
       "both_slots": true,
       "class": null,
-      "fractured": false,
       "item_level": null,
       "open": false,
-      "picks": []
+      "picks": [],
+      "search_for": "magic",
+      "strength": "as_good_as_hardest"
     },
+    "skip_line": null,
     "suffixes": [],
     "suggested_item_level": null,
     "why_not": null

@@ -96,7 +96,7 @@ fn trade_leagues_are_not_requested_at_startup_or_by_default_baseline() {
         ..TradeSelection::default()
     };
     h.app.set_trade_search(&sel);
-    sel.base = Some("Sapphire Ring".to_string());
+    sel.bases = vec!["Sapphire Ring".to_string()];
     h.app.set_trade_search(&sel);
     sel.picks = vec![ch_app::TradePickChoice {
         mod_id: "prefix-to-maximum-life".to_string(),

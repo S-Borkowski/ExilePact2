@@ -23,6 +23,7 @@ of pages that extracts, and clean files the check passes.
 
 `Baseline` keeps what the tool did with Path of Exile 2 1.0's pages before it
 knew them, each against the old constant; `Release10` holds what it does now,
+`BlankRows` the one row patch 1.0.1's pages show without its text,
 `Catalogue` the item names read from the list pages, and `Diff` the report
 that compares two data folders.
 """
@@ -42,7 +43,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tools.crafting_helper import poe2db  # noqa: E402
+from tools.crafting_helper import poe2db, weight_overrides  # noqa: E402
 from tools.quest_tracker import poe2db as quest_poe2db  # noqa: E402
 from tools.waystone_roller import poe2db as waystone_poe2db  # noqa: E402
 
@@ -468,6 +469,19 @@ class Extract(Poe2dbTestCase):
         hollowed = self.mod(self.jewels, "Lanterns in Radius also grant # Glimmer per Second")
         self.assertIsNone(hollowed["tiers"]["ruby"][0]["weight"])
 
+    def test_catalyst_tags_are_written_on_ordinary_modifiers(self):
+        # The thirteen catalyst tags only, sorted; every other tag of the row is left out, and a row
+        # with none of them says so with an empty list.
+        self.assertEqual({m["lines"][0]: m["tags"] for m in self.rings["mods"]},
+                         {"#% increased Lantern Glow": ["fire", "lightning"], "+#% to Dusk Resistance": []})
+        self.assertEqual([list(m) for m in self.rings["mods"]], [poe2db.TAGGED_MOD_KEYS] * 2)
+        self.assertEqual({t for m in self.jewels["mods"] if m["section"] == "normal" for t in m["tags"]}, {"fire"})
+        # A desecrated modifier, and every modifier of a class no catalyst fits, carries no such key.
+        for data in (self.gloves, self.jewels):
+            for mod in data["mods"]:
+                if data is self.gloves or mod["section"] != "normal":
+                    self.assertEqual(list(mod), poe2db.MOD_KEYS)
+
     def test_ignored_groups_are_counted_per_page(self):
         self.assertEqual([p["ignored"] for p in self.gloves["pages"]],
                          [{"corrupted": 2, "socketable": 1}, {"bonded": 1}])
@@ -651,6 +665,28 @@ class Surprises(Poe2dbTestCase):
         code, _, err, out_dir = self.extract_pages({"Rings": html}, "no-drop-chance")
         self.assertEqual(code, 0, err)
 
+    def test_rows_of_one_modifier_that_disagree_on_tags(self):
+        # `Bright` and `Radiant` are two tiers of one modifier.
+        html = edit_view(fixture_text("Rings"), lambda v: v["normal"][1].__setitem__("fossil_no", ["fire"]))
+        self.assert_refused("Rings", html, "Lantern Glow", "tags")
+        # Control: a difference no catalyst names is no disagreement.
+        html = edit_view(fixture_text("Rings"),
+                         lambda v: v["normal"][1].__setitem__("fossil_no", ["drop", "lightning", "fire"]))
+        code, _, err, _ = self.extract_pages({"Rings": html}, "other-tags")
+        self.assertEqual(code, 0, err)
+
+    def test_an_ordinary_row_without_its_tag_list(self):
+        for n, change in enumerate((lambda row: row.pop("fossil_no"),
+                                    lambda row: row.__setitem__("fossil_no", None),
+                                    lambda row: row.__setitem__("fossil_no", ["fire", 3]))):
+            with self.subTest(n):
+                html = edit_view(fixture_text("Rings"), lambda v: change(v["normal"][2]))
+                self.assert_refused("Rings", html, "normal row 3", "fossil_no")
+        # Control: on a class no catalyst fits, the list is not read.
+        html = edit_view(fixture_text("Gloves_str"), lambda v: v["normal"][0].__setitem__("fossil_no", None))
+        code, _, err, _ = self.extract_pages({"Gloves_str": html}, "gloves-no-tags")
+        self.assertEqual(code, 0, err)
+
     def test_generation_type_other_than_prefix_or_suffix(self):
         html = edit_view(fixture_text("Ruby"), lambda v: v["liquid"][0].__setitem__("ModGenerationTypeID", "3"))
         self.assert_refused("Ruby", html, "liquid row 1", "generation type")
@@ -676,6 +712,22 @@ class Surprises(Poe2dbTestCase):
         html = edit_view(fixture_text("Gloves_str"), lambda v: v.__setitem__("harbinger", []))
         self.assertEqual(self.extract_pages({"Gloves_str": html}, "empty-group")[0], 0)
 
+    def test_the_split_socketable_groups_are_ignored(self):
+        groups = ("Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye", "CongealedMist")
+
+        def split(view):
+            view.pop("socketable", None)
+            for n, group in enumerate(groups, 1):
+                view[group] = [{"Name": "x", "ModGenerationTypeID": "0"}] * n
+        html = edit_view(fixture_text("Gloves_str"), split)
+        code, _, err, out_dir = self.extract_pages({"Gloves_str": html}, "split")
+        self.assertEqual(code, 0, err)
+        page = json.loads((out_dir / "classes" / "gloves.json").read_text(encoding="utf-8"))["pages"][0]
+        self.assertEqual(page["ignored"], dict({g: n for n, g in enumerate(groups, 1)}, corrupted=2))
+        # Control: a seventh nobody named still stops the run.
+        html = edit_view(html, lambda v: v.__setitem__("Talisman", [{"Name": "x", "ModGenerationTypeID": "0"}]))
+        self.assert_refused("Gloves_str", html, "'Talisman'", "neither kept nor known")
+
     def test_jewel_page_for_another_jewel(self):
         html = edit_view(fixture_text("Ruby"), lambda v: v["baseitem"].__setitem__("Code", "Emerald"))
         self.assert_refused("Ruby", html, "Emerald")
@@ -687,6 +739,101 @@ class Surprises(Poe2dbTestCase):
         self.assertEqual(code, 1)
         self.assertIn("fetch", err)
         self.assertFalse((self.tmp / "x").exists())
+
+
+# --------------------------------------------------------------------------
+# BlankRows: the listed row a page shows without its text
+
+RADIUS = TABLE[:2] + (poe2db._jewels("Jewels", "Jewel", ("Time-Lost_Emerald", "Time-Lost_Diamond", "Time-Lost_Ruby")),)
+RELOAD_TEXT = "Lanterns in Radius also grant <span class='mod-value'>(5\u20147)</span>% increased Winding speed"
+
+
+def reload_row(text=RELOAD_TEXT, **changes):
+    return dict({"Name": "of Reloading", "Level": "1", "ModGenerationTypeID": "2",
+                 "ModFamilyList": ["CrossbowReloadSpeed"], "DropChance": 1, "str": text,
+                 "fossil_no": ["attack", "speed"], "spawn_no": ["dex_radius_jewel", "default"],
+                 "hover": "?s=invented"}, **changes)
+
+
+class BlankRows(Poe2dbTestCase):
+    def extract_jewels(self, name, emerald=(), diamond=(), ruby=()):
+        """Three radius jewels, each the Ruby fixture with the rows given added to `normal`."""
+        pages = {}
+        for slug, rows in (("Time-Lost_Emerald", emerald), ("Time-Lost_Diamond", diamond), ("Time-Lost_Ruby", ruby)):
+            def change(view, slug=slug, rows=rows):
+                view["baseitem"]["Code"] = slug.replace("_", " ")
+                view["normal"] += rows
+            pages[slug] = edit_view(fixture_text("Ruby"), change)
+        cache = make_cache(self.tmp / ("cache-" + name), pages)
+        out_dir = self.tmp / name
+        code, out, err = run(["extract", "--cache", str(cache), "--out", str(out_dir)], table=RADIUS)
+        return code, out, err, out_dir
+
+    def reload(self, out_dir):
+        data = json.loads((out_dir / "classes" / "jewels.json").read_text(encoding="utf-8"))
+        return next(m for m in data["mods"] if m["family"] == ["CrossbowReloadSpeed"])
+
+    def assert_stops(self, name, *words, **pages):
+        code, _, err, out_dir = self.extract_jewels(name, **pages)
+        self.assertEqual(code, 1, name)
+        for word in words:
+            self.assertIn(word, err)
+        self.assertFalse(out_dir.exists())
+
+    def test_a_blank_line_is_borrowed_only_for_its_named_row(self):
+        code, out, err, out_dir = self.extract_jewels("borrowed", [reload_row("")], [reload_row()])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Time-Lost_Emerald normal row 3: no displayed line; its text is taken from the same row on "
+                      "Time-Lost_Diamond", out)
+        got = self.reload(out_dir)
+        self.assertEqual(got["lines"], ["Lanterns in Radius also grant #% increased Winding speed"])
+        self.assertEqual(sorted(got["tiers"]), ["time-lost-diamond", "time-lost-emerald"])
+        self.assertEqual(got["tiers"]["time-lost-emerald"], got["tiers"]["time-lost-diamond"])
+        # The same data as when the page shows the row itself.
+        code, _, err, whole = self.extract_jewels("whole", [reload_row()], [reload_row()])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(tree(whole), tree(out_dir))
+        # Two sisters with one text are one answer.
+        code, _, err, _ = self.extract_jewels("two-alike", [reload_row("")], [reload_row()], [reload_row()])
+        self.assertEqual(code, 0, err)
+
+    def test_the_text_back_is_said(self):
+        code, out, err, _ = self.extract_jewels("back", [reload_row()], [reload_row()])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Time-Lost_Emerald normal row 3: the text is back", out)
+        self.assertNotIn("is taken from", out)
+
+    def test_no_sister_row_stops_the_run(self):
+        words = ("Time-Lost_Emerald normal row 3", "no displayed line", "no other Jewels page")
+        self.assert_stops("alone", *words, emerald=[reload_row("")])
+        # A sister as blank as the row gives no text.
+        self.assert_stops("both-blank", *words, emerald=[reload_row("")], diamond=[reload_row("")])
+
+    def test_two_sister_texts_stop_the_run(self):
+        self.assert_stops("two-texts", "Time-Lost_Emerald normal row 3", "2 different texts",
+                          emerald=[reload_row("")], diamond=[reload_row()],
+                          ruby=[reload_row(RELOAD_TEXT.replace("(5", "(6"))])
+
+    def test_a_sister_that_differs_in_one_field_is_no_sister(self):
+        for n, change in enumerate(({"Name": "of Winding"}, {"Level": "2"}, {"ModGenerationTypeID": "1"},
+                                    {"ModFamilyList": ["WindingSpeed"]}, {"DropChance": 2}, {"fossil_no": ["attack"]},
+                                    {"spawn_no": ["dexjewel", "default"]}, {"hover": "?s=other"}, {"extra": 1})):
+            with self.subTest(change):
+                self.assert_stops("differs%d" % n, "no other Jewels page",
+                                  emerald=[reload_row("")], diamond=[reload_row(**change)])
+
+    def test_any_other_blank_line_still_stops(self):
+        # On another page, and on the listed page under another name, level or family.
+        self.assert_stops("page", "Time-Lost_Diamond normal row 3: no displayed line",
+                          emerald=[reload_row()], diamond=[reload_row("")])
+        for n, change in enumerate(({"Name": "of Winding"}, {"Level": "2"}, {"ModFamilyList": ["WindingSpeed"]})):
+            with self.subTest(change):
+                self.assert_stops("unlisted%d" % n, "Time-Lost_Emerald normal row 3: no displayed line",
+                                  emerald=[reload_row("", **change)], diamond=[reload_row(**change)])
+
+    def test_the_list_is_the_one_row(self):
+        self.assertEqual([tuple(row) for row in poe2db.BLANK_ROWS],
+                         [("Time-Lost_Emerald", "normal", "of Reloading", 1, ("CrossbowReloadSpeed",))])
 
 
 # --------------------------------------------------------------------------
@@ -751,6 +898,17 @@ class CheckData(Poe2dbTestCase):
         self.assertTrue(any("whose values are not the entry's" in p for p in problems), problems)
         # Control: the shipped files, the Celestial Alloy's included, pass.
         self.assertEqual(poe2db.check(poe2db.DEFAULT_DATA, out=io.StringIO()), [])
+
+    def test_check_holds_the_catalyst_tags(self):
+        rings = self.files["classes/rings.json"]
+        self.assertEqual(poe2db.check_data(rings, TABLE[1]), [])
+        for value in (["lightning", "fire"], ["fire", "fire"], ["damage"], "fire", None, [3]):
+            with self.subTest(value):
+                problems = self.broken(lambda d: d["mods"][0].__setitem__("tags", value), rings)
+                self.assertTrue(any("tags" in p for p in problems), problems)
+        # A missing key, and a key where none belongs.
+        self.assertTrue(self.broken(lambda d: d["mods"][0].pop("tags"), rings))
+        self.assertTrue(self.broken(lambda d: d["mods"][0].__setitem__("tags", ["fire"])))
 
     def test_other_breaks_are_refused(self):
         self.assertTrue(self.broken(lambda d: d["pages"][0].__setitem__("fetched", "yesterday")))
@@ -1169,6 +1327,22 @@ class Catalogue(Poe2dbTestCase):
             with self.subTest(data):
                 overrides.write_text(poe2db.dumps(data), encoding="utf-8", newline="\n")
                 self.assertEqual(check()[0], code)
+        # A row over a real weight is held to the reviewed patch table and the class files as well.
+        rings = json.loads((out_dir / "classes" / "rings.json").read_text(encoding="utf-8"))
+        ring = next(m for m in rings["mods"] if m["section"] == "normal" and m["tiers"]["all"][0]["weight"] == 400)
+        table = [{"patch": "9.1", "source": "invented notes", "url": None, "read": "2026-12-24",
+                  "changes": [{"class": "Rings", "mods": [ring["id"]], "percent": 150}]}]
+        real = dict(row, mod=ring["id"], weight=600, poe2db=400, patch="9.1")
+        patched = {"schema": 1, "source_note": "a note", "patches": table, "rows": [real]}
+        with mock.patch.object(weight_overrides, "PATCHES", table):
+            for data, code in ((patched, 0), (dict(patched, rows=[dict(real, weight=601)]), 1),
+                               (dict(patched, rows=[dict(real, tier=2)]), 1),
+                               (dict(empty, rows=[dict(row, mod=ring["id"], weight=600, poe2db=400)]), 1)):
+                with self.subTest(data):
+                    overrides.write_text(poe2db.dumps(data), encoding="utf-8", newline="\n")
+                    self.assertEqual(check()[0], code)
+        overrides.write_text(poe2db.dumps(patched), encoding="utf-8", newline="\n")
+        self.assertIn("'9.1' is not in the reviewed table", check()[1])
         for text, code in ((json.dumps(empty), 1), ("{", 1)):
             with self.subTest(text):
                 overrides.write_text(text, encoding="utf-8")

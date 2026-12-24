@@ -3329,6 +3329,15 @@
         "searchable": false,
         "reason": "no trade stat"
       },
+      "suffix-surpassing-chance-to-gain-a-puppet-master-stack-whenever-you-use-a-command-skill": {
+        "text": "#% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill",
+        "ids": [
+          "explicit.stat_2840930496"
+        ],
+        "fractured": [
+          "fractured.stat_2840930496"
+        ]
+      },
       "suffix-to-intelligence": {
         "text": "# to Intelligence",
         "ids": [

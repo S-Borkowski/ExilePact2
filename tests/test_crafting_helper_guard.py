@@ -74,7 +74,9 @@ copied, with these differences:
   names `tauri_plugin_opener`, once, registers it with
   `open_js_links_on_click(false)` (no link handler in the pages) and never
   with `init`, and calls `.opener()` once; the `open_craft_of_exile` and
-  `open_trade_search` commands each take nothing but the app state, and no
+  `open_trade_search` commands each take nothing but the app state,
+  `open_trade_base` that and a base type's name alone (`ch-app` looks it up
+  among the links it built and opens nothing for any other value), and no
   command takes a URL or path argument;
 - the one request beside GitHub's is one hour of GGG's documented Currency
   Exchange feed (the prices at an open with *Show average cost* on, and the
@@ -92,7 +94,8 @@ copied, with these differences:
   `.assign` or `.replace`, `target="_blank"`, `plugin:opener` or
   `@tauri-apps/plugin-opener`, and the bridge declares
   `open_craft_of_exile`, `open_trade_search` and `refresh_trade_leagues`
-  once each, taking `Record<string, never>`;
+  once each, taking `Record<string, never>`, and `open_trade_base` once,
+  taking `{ base: string }`;
 - the windows' CSP is the pinned string; the capabilities are three, the
   `main` window's (`core:event:default`, `core:window:default`), the
   `settings` window's and the `overlay` window's (`core:event:default`
@@ -267,7 +270,11 @@ COMMAND = re.compile(
 # The commands that take the app state alone: the two that open an address
 # and the one that asks GGG's exchange data for league names.
 STATE_ONLY_COMMANDS = ("open_craft_of_exile", "open_trade_search", "refresh_trade_leagues")
-# The app state, the one parameter each of those takes.
+# The command that opens one of several base types' searches: the app state
+# and the base type's name, nothing else.
+BASE_COMMAND = "open_trade_base"
+BASE_PARAM = ("base", "String")
+# The app state, the one parameter each state-only command takes.
 STATE_TYPE = re.compile(r"^(?:Shared<'_>|(?:tauri\s*::\s*)?State<'_,\s*Arc<App>>)$")
 # A parameter that would carry an address or a file: by its name or its type.
 ADDRESS_PARAM_NAME = re.compile(r"url|uri|href|link|address|path|file|dir|location", re.IGNORECASE)
@@ -275,8 +282,8 @@ ADDRESS_PARAM_TYPE = re.compile(r"\b(?:PathBuf|Path|Url|OsString|Uri)\b")
 # What a page could open a page or a browser with, which no UI source
 # outside the tests names (comments blanked): any web address, `window.open`,
 # a change of `location`, a link to a new window, or the opener plugin's own
-# commands or package. The pages send `open_craft_of_exile` or
-# `open_trade_search` instead.
+# commands or package. The pages send `open_craft_of_exile`,
+# `open_trade_search` or `open_trade_base` instead.
 UI_OPEN_NAMES = [
     ("http(s):// literal", re.compile(r"\bhttps?://", re.IGNORECASE)),
     ("window.open", re.compile(r"\bwindow\s*\??\.\s*open\b")),
@@ -292,6 +299,7 @@ UI_COMMENT_SUFFIXES = {".ts", ".js", ".mjs", ".svelte", ".html", ".css"}
 # `SettingsCommandArgs`); each state-only command's must be the empty record.
 BRIDGE = APP / "src" / "bridge.ts"
 UI_OPEN_COMMAND_ARGS = "Record<string, never>"
+UI_BASE_COMMAND_ARGS = "{ base: string }"
 # The workspace pins the quest tracker's workspace lacks: `ch-blueprint`'s
 # TOML reader, a package already in its lock (through the Tauri build).
 PINS_OUTSIDE_THE_QUEST_TRACKER = {"toml"}
@@ -526,13 +534,14 @@ def ui_open_offences(name: str, text: str) -> list[str]:
     return wr.text_offences(name, blank_ui_comments(text), UI_OPEN_NAMES)
 
 
-def ui_command_offences(name: str, text: str, command: str) -> list[str]:
-    """The bridge declares `command` once, taking the empty record."""
-    found = re.findall(rf"\b{command}\s*:\s*([^;]*);", blank_ui_comments(text))
+def ui_command_offences(name: str, text: str, command: str, want: str = UI_OPEN_COMMAND_ARGS) -> list[str]:
+    """The bridge declares `command` once, taking `want`, the empty record
+    unless said otherwise."""
+    found = re.findall(rf"\b{command}\s*:\s*(\{{[^}}]*\}}|[^;]*);", blank_ui_comments(text))
     if len(found) != 1:
         return [f"{name}: {command} declared {len(found)} times"]
     args = re.sub(r"\s+", " ", found[0]).strip()
-    return [] if args == UI_OPEN_COMMAND_ARGS else [f"{name}: {command} takes {args}, not {UI_OPEN_COMMAND_ARGS}"]
+    return [] if args == want else [f"{name}: {command} takes {args}, not {want}"]
 
 
 def is_rust_test(path: Path) -> bool:
@@ -579,6 +588,17 @@ def state_only_offences(found: dict[str, list[tuple[str, str]]], command: str) -
         return [f"{command}: no such command"]
     if len(params) != 1 or not STATE_TYPE.match(params[0][1]):
         return [f"{command}: takes {params}, not the app state alone"]
+    return []
+
+
+def base_command_offences(found: dict[str, list[tuple[str, str]]]) -> list[str]:
+    """Where `open_trade_base` is missing or takes anything but the app state
+    and the base type's name."""
+    params = found.get(BASE_COMMAND)
+    if params is None:
+        return [f"{BASE_COMMAND}: no such command"]
+    if len(params) != 2 or not STATE_TYPE.match(params[0][1]) or params[1] != BASE_PARAM:
+        return [f"{BASE_COMMAND}: takes {params}, not the app state and a base type's name alone"]
     return []
 
 
@@ -1004,6 +1024,17 @@ class NoInputNoWatchingNoNetworkNoGame(unittest.TestCase):
                 "b.ts: refresh_trade_leagues declared 2 times",
             ],
         )
+        # One base type's search: its name alone, whatever is added to it.
+        for args, want in (
+            ("{ base: string; url: string }", ["takes { base: string; url: string }, not { base: string }"]),
+            ("{ link: string }", ["takes { link: string }, not { base: string }"]),
+            ("Record<string, never>", ["takes Record<string, never>, not { base: string }"]),
+            ("{ base: string }", []),
+        ):
+            self.assertEqual(
+                ui_command_offences("b.ts", f"  {BASE_COMMAND}: {args};\n", BASE_COMMAND, UI_BASE_COMMAND_ARGS),
+                [f"b.ts: {BASE_COMMAND} {o}" for o in want],
+            )
 
         files = [p for p in wr.walk(APP / "src", UI_COMMENT_SUFFIXES) if not wr.is_ui_test(p)]
         pages = sorted(APP.glob("*.html"))
@@ -1018,6 +1049,7 @@ class NoInputNoWatchingNoNetworkNoGame(unittest.TestCase):
         self.assertEqual(offences, [])
         bridge = wr.read(BRIDGE)
         self.assertEqual([o for c in STATE_ONLY_COMMANDS for o in ui_command_offences(wr.rel(BRIDGE), bridge, c)], [])
+        self.assertEqual(ui_command_offences(wr.rel(BRIDGE), bridge, BASE_COMMAND, UI_BASE_COMMAND_ARGS), [])
 
     def test_no_manifest_depends_on_network_input_or_process_crates(self):
         offender = {
@@ -1159,6 +1191,26 @@ class NoInputNoWatchingNoNetworkNoGame(unittest.TestCase):
         )
         self.assertEqual(state_only_offences({}, "open_trade_search"), ["open_trade_search: no such command"])
         self.assertEqual(state_only_offences({"open_trade_search": [("app", "Shared<'_>")]}, "open_trade_search"), [])
+        # `open_trade_base` takes the base type's name and nothing more: a
+        # link in its place or beside it, a second parameter that does not
+        # read as an address, another type, or no state are all caught.
+        for params in (
+            "app: Shared<'_>, link: String",
+            "app: Shared<'_>, base: String, link: String",
+            "app: Shared<'_>, base: String, league: String",
+            "app: Shared<'_>, base: Vec<String>",
+            "base: String, app: Shared<'_>",
+            "app: Shared<'_>",
+        ):
+            sample = commands(f"#[tauri::command(async)]\nfn {BASE_COMMAND}({params}) -> View {{ todo!() }}\n")
+            self.assertEqual(len(base_command_offences(sample)), 1, params)
+        self.assertEqual(base_command_offences({}), ["open_trade_base: no such command"])
+        self.assertEqual(
+            base_command_offences(
+                commands("#[tauri::command(async)]\nfn open_trade_base(app: Shared<'_>, base: String) -> View { todo!() }\n")
+            ),
+            [],
+        )
 
         sources = [p for p in self.rust_sources() if not is_rust_test(p)]
         self.assertIn(CH_APP / "src" / "craft.rs", sources)
@@ -1193,14 +1245,15 @@ class NoInputNoWatchingNoNetworkNoGame(unittest.TestCase):
         self.assertEqual(len(NO_LINK_HANDLER.findall(glue)), 1)
         self.assertEqual(len(ANY_LINK_HANDLER.findall(glue)), 1)
         # The commands: the walk sees them, the two open commands and the
-        # league refresh take the state alone, and none takes an address or
-        # a path.
+        # league refresh take the state alone, the base type's search the
+        # state and a name, and none takes an address or a path.
         self.assertIn("grab_text", found)
         self.assertIn("set_trade_search", found)
         # The base price (crafting-helper-1-0-cost): a number of Exalted Orbs
         # or none, and nothing else.
         self.assertEqual(found.get("set_base_price"), [("app", "Shared<'_>"), ("price", "Option<f64>")])
         self.assertEqual([o for c in STATE_ONLY_COMMANDS for o in state_only_offences(found, c)], [])
+        self.assertEqual(base_command_offences(found), [])
         self.assertEqual(address_parameter_offences("glue", found), [])
 
     def test_the_exchange_feed_is_the_one_request_beside_github(self):

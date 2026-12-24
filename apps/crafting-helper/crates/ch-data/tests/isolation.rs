@@ -7,7 +7,7 @@
 mod common;
 
 use ch_data::{class_data_by_name, ClassData, Kind, Odds, Pool, PoolEntry, Tier};
-use common::{bare_class, hits, raw_rows, raw_tier, total, weight_basis};
+use common::{bare_class, counted_basis, counted_rows, hits, raw_tier, total};
 
 fn class(name: &str) -> &'static ClassData {
     class_data_by_name(name).unwrap_or_else(|| panic!("no data for {name}"))
@@ -23,6 +23,7 @@ fn jewel_entry<'a>(jewels: &'a ClassData, id: &'a str) -> PoolEntry<'a> {
         id: &m.id,
         kind: m.kind,
         tiers: m.tiers_on("ruby").iter().collect(),
+        factor: 1,
     }
 }
 
@@ -75,6 +76,7 @@ fn a_pool_of_one_is_certain_without_weights() {
             id: &life.id,
             kind: life.kind,
             tiers,
+            factor: 1,
         }],
     };
     assert_eq!(percent(&life_alone.odds(&life.id, worst)), Some(100.0));
@@ -155,14 +157,14 @@ fn isolation_stays_certain_in_a_mixed_pool() {
 fn a_weighed_pool_keeps_its_percent_baseline() {
     let rings = class("Rings");
     let pool = rings.add_pool("all", 82, &[Kind::Prefix], &[], None);
-    let rows = raw_rows("Rings", "all", 82, "prefix");
+    let rows = counted_rows("Rings", "all", 82, "prefix");
     let (want, whole) = (hits(&rows, "prefix-to-maximum-life", 1), total(&rows));
     match pool.odds("prefix-to-maximum-life", 1) {
         Odds::Known {
             hits, total, basis, ..
         } => {
             assert_eq!((hits, total), (want, whole));
-            assert_eq!(basis, weight_basis(want, whole, pool.fetched));
+            assert_eq!(basis, counted_basis(want, &rows, pool.fetched));
         }
         other => panic!("expected known odds, got {other:?}"),
     }

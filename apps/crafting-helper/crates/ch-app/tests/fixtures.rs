@@ -18,7 +18,7 @@ use std::sync::atomic::Ordering;
 use ch_app::{
     CatalogueGroup, CraftMode, GameWindow, GuideStatusView, InstallState, OcrReadiness,
     OutcomeSource, OutcomeWord, OverlayPosition, PricesState, SettingsView, StatusKind,
-    TradePickChoice, SHOW_COST_NOTE,
+    TradePickChoice, TradeSearchFor, SHOW_COST_NOTE,
     TradeSelection, TradeWeightSource, Version, View, DEFAULT_TRADE_LEAGUE, SHIPPED_TRADE_LEAGUES,
 };
 use common::*;
@@ -219,7 +219,7 @@ fn trade_selection(
         ..TradeSelection::default()
     };
     let with_base = TradeSelection {
-        base: Some(base.to_string()),
+        bases: vec![base.to_string()],
         item_level,
         ..class_only.clone()
     };
@@ -292,6 +292,16 @@ fn main_views() -> Vec<(&'static str, View)> {
         .map(|id| ch_app::ch_engine::Target::new(*id, None))
         .collect();
     out.push(("craft-flexible", app.set_targets(&flexible)));
+    app.shutdown();
+    // Planning without an item: a Sapphire Ring at the default level, then
+    // the ring's three targets on it.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("imaginary"), &shell);
+    out.push((
+        "craft-imaginary",
+        app.plan_base("Rings", Some("Sapphire Ring"), None),
+    ));
+    out.push(("craft-imaginary-targets", app.set_targets(&ring_targets())));
     app.shutdown();
     // Right after the grab of the ring's start, before any target is
     // changed: its own two modifiers ticked, each at its tier.
@@ -520,7 +530,8 @@ fn main_views() -> Vec<(&'static str, View)> {
     ));
     // A better route while guiding (since 1.0.2): the quiver's slam on the
     // Chaos reroll landed Accuracy, the harder of its two aims, and a route
-    // from the quiver now is more likely than finishing the reroll.
+    // from the quiver now is more likely than finishing the reroll. One omen
+    // is blocked: with it the reroll swaps rather than slams there.
     let shell = FakeShell::default();
     let app = start(&tmp.path().join("better-route"), &shell);
     app.grab_text(Some(&better_route_quiver()));
@@ -529,6 +540,7 @@ fn main_views() -> Vec<(&'static str, View)> {
         .map(|(id, floor)| ch_app::ch_engine::Target::new(*id, Some(*floor)))
         .collect();
     app.set_targets(&list);
+    app.set_craft_blocked(&lines(&NO_SAFE_SWAP));
     app.choose_route("chaos-reroll");
     app.accept_craft();
     out.push((
@@ -756,7 +768,7 @@ fn main_views() -> Vec<(&'static str, View)> {
     out.push(("trade-picking", view));
     // A base the class does not have: refused, the selection kept.
     let mut wrong = picking[2].clone();
-    wrong.base = Some("Iron Mitts".to_string());
+    wrong.bases = vec!["Iron Mitts".to_string()];
     out.push(("trade-refused", app.set_trade_search(&wrong)));
     app.shutdown();
     let (app, view) = trade(
@@ -801,12 +813,74 @@ fn main_views() -> Vec<(&'static str, View)> {
     // stays in the list with its reason, for the page to disable.
     let (app, view) = trade("trade-fractured", &jewel);
     let mut sel = jewel[2].clone();
-    sel.fractured = true;
+    sel.search_for = TradeSearchFor::Fractured;
     sel.picks = vec![TradePickChoice {
         mod_id: first(&view.trade.prefixes),
         floor: None,
     }];
     out.push(("trade-fractured", app.set_trade_search(&sel)));
+    app.shutdown();
+    // The panel opened over a craft planned on an item nobody holds: its
+    // targets, in the search for a base to finish it. The four have no route
+    // from every magic base with one of them, so rare ones are asked for.
+    let shell = FakeShell::default();
+    let app = start(&tmp.path().join("trade-craft-start"), &shell);
+    app.plan_base("Rings", Some("Sapphire Ring"), None);
+    let four: Vec<_> = [
+        "prefix-to-maximum-life",
+        "prefix-adds-to-physical-damage-to-attacks",
+        "suffix-to-chaos-resistance",
+        "suffix-to-fire-resistance",
+    ]
+    .iter()
+    .map(|id| ch_app::ch_engine::Target::new(*id, Some(3)))
+    .collect();
+    app.set_targets(&four);
+    out.push((
+        "trade-craft-start",
+        app.set_trade_search(&TradeSelection {
+            open: true,
+            ..TradeSelection::default()
+        }),
+    ));
+    app.shutdown();
+    // Several base types: a link for each, but for the one that cannot roll
+    // a pick.
+    let mut several = trade_selection(
+        "Gloves",
+        "Ancient Mitts",
+        None,
+        &["prefix-to-maximum-life", "prefix-increased-armour"],
+    );
+    for sel in &mut several[1..] {
+        sel.bases = ["Ancient Mitts", "Bolstered Mitts", "Barbed Bracers"]
+            .map(str::to_string)
+            .to_vec();
+    }
+    let (app, view) = trade("trade-several-bases", &several);
+    out.push(("trade-several-bases", view));
+    app.shutdown();
+    // Any base type: one link by the class, the kinds to skip named; then
+    // two picks no kind can take together.
+    let any = |picks: &[&str]| {
+        let mut sels = trade_selection("Gloves", "", None, picks);
+        for sel in &mut sels[1..] {
+            sel.bases.clear();
+            sel.any_base = true;
+        }
+        sels
+    };
+    let (app, view) = trade(
+        "trade-any-base",
+        &any(&["prefix-to-maximum-life", "prefix-increased-armour"]),
+    );
+    out.push(("trade-any-base", view));
+    app.shutdown();
+    let (app, view) = trade(
+        "trade-any-none-fits",
+        &any(&["prefix-increased-armour", "prefix-increased-evasion-rating"]),
+    );
+    out.push(("trade-any-none-fits", view));
     app.shutdown();
 
     // The prices with *Show average cost* on: being asked for (the request
@@ -978,6 +1052,7 @@ fn main_views() -> Vec<(&'static str, View)> {
         &BETTER_ROUTE_TARGETS,
         "chaos-reroll",
     );
+    app.set_craft_blocked(&lines(&NO_SAFE_SWAP));
     app.accept_craft();
     out.push((
         "cost-better-route",
@@ -1106,6 +1181,11 @@ fn destructive_boots_targets() -> Vec<ch_app::ch_engine::Target> {
     ]
 }
 
+/// Blocked for the quiver's craft: since 1.0.7 the Chaos reroll would use
+/// Essence of Hysteria with this omen there, in place of the slam that lands
+/// Accuracy (`tests/better_route.rs`).
+const NO_SAFE_SWAP: [&str; 1] = ["omen-of-sinistral-crystallisation"];
+
 /// The quiver the better-route views guide the Chaos reroll on
 /// (`tests/items/quiver-better-route.txt`, constructed): `ch-engine`'s
 /// `essence-swap/quiver-swap.txt` without its Accuracy.
@@ -1215,7 +1295,7 @@ fn last_resort_ring(state: &str) -> String {
     const LIFE: &str = "{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n";
     let prefixes = match state {
         "before" => String::new(),
-        "full" => format!("{{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }}\n+90(80-107) to Evasion Rating\n{LIFE}"),
+        "full" => format!("{{ Prefix Modifier \"Vaporous\" (Tier: 3) — Evasion }}\n+150(142-174) to Evasion Rating\n{LIFE}"),
         "marked" => format!("{{ Prefix Modifier \"\" (Tier: 1) }}\nPerfect Forgemark — Unscalable Value\n{LIFE}"),
         other => panic!("no ring `{other}`"),
     };
@@ -1424,6 +1504,33 @@ fn fixtures_are_current() {
 
     // Each main view shows what it is named for.
     let view = |n: &str| &views.iter().find(|(name, _)| *name == n).unwrap().1;
+    // Planning without an item: the two views and the trade panel's over
+    // such a craft alone are marked, with a route to see and none to start; the picker holds their base, and is
+    // there in every view but a guiding one.
+    for (name, v) in &views {
+        let imaginary = name.starts_with("craft-imaginary") || *name == "trade-craft-start";
+        let planning = v.craft.planning.as_ref();
+        assert_eq!(
+            planning.is_some_and(|p| p.imaginary.is_some()),
+            imaginary,
+            "{name}"
+        );
+        assert_eq!(
+            v.craft.plan_base.is_none(),
+            v.craft.mode == CraftMode::Guiding,
+            "{name}"
+        );
+        if let Some(pick) = &v.craft.plan_base {
+            assert_eq!(pick.base.is_some(), imaginary, "{name}");
+        }
+    }
+    let imagined = view("craft-imaginary").craft.planning.as_ref().unwrap();
+    assert!(imagined.targets.is_empty() && imagined.preview.is_none());
+    let imagined = view("craft-imaginary-targets");
+    let imagined = imagined.craft.planning.as_ref().unwrap();
+    assert_eq!(imagined.targets.len(), 3);
+    assert!(imagined.preview.as_ref().unwrap().route.is_some());
+    assert!(!imagined.can_accept);
     // The prices: in their three states alone; every other view, made
     // with the switch off, carries no field of them.
     for (name, state) in [
@@ -2032,6 +2139,10 @@ fn fixtures_are_current() {
         "trade-refused",
         "trade-floor",
         "trade-fractured",
+        "trade-craft-start",
+        "trade-several-bases",
+        "trade-any-base",
+        "trade-any-none-fits",
     ] {
         assert_eq!(view(n).craft.mode, CraftMode::Planning, "{n}");
     }
@@ -2039,7 +2150,7 @@ fn fixtures_are_current() {
     // targets at their floors, its targets as their own list.
     let filled = trade("trade-from-craft");
     assert_eq!(filled.selection.class.as_deref(), Some("Rings"));
-    assert_eq!(filled.selection.base.as_deref(), Some("Amethyst Ring"));
+    assert_eq!(filled.selection.bases, ["Amethyst Ring"]);
     let picks: Vec<(&str, Option<u32>)> = filled
         .selection
         .picks
@@ -2107,14 +2218,15 @@ fn fixtures_are_current() {
     // The fill picks every target at its floor, so it suggests a level too.
     assert_eq!(trade("trade-from-craft").suggested_item_level, Some(60));
     for (name, v) in &views {
-        if *name != "trade-floor" && *name != "trade-from-craft" {
+        if !["trade-floor", "trade-from-craft", "trade-craft-start"].contains(name) {
             assert_eq!(v.trade.suggested_item_level, None, "{name}");
         }
     }
     // Only the fractured view searches for a rare base with its one pick
     // fractured; a row with no fractured stat says why.
     let fractured = trade("trade-fractured");
-    assert!(fractured.selection.fractured && fractured.can_search && fractured.link.is_some());
+    assert_eq!(fractured.selection.search_for, TradeSearchFor::Fractured);
+    assert!(fractured.can_search && fractured.link.is_some());
     assert_eq!(fractured.selection.picks.len(), 1);
     assert!(
         fractured
@@ -2131,10 +2243,42 @@ fn fixtures_are_current() {
         .any(|r| r.fractured_reason.as_deref()
             == Some("no fractured stat for this modifier on the trade site")));
     for (name, v) in &views {
-        if *name != "trade-fractured" {
-            assert!(!v.trade.selection.fractured, "{name}");
-        }
+        let want = match *name {
+            "trade-fractured" => TradeSearchFor::Fractured,
+            "trade-craft-start" => TradeSearchFor::CraftStart,
+            _ => TradeSearchFor::Magic,
+        };
+        assert_eq!(v.trade.selection.search_for, want, "{name}");
     }
+    // The search for a base to finish a craft, filled from one nobody holds:
+    // rare bases, the level the hardest target needs, and what to know.
+    let craft_start = trade("trade-craft-start");
+    assert_eq!(craft_start.selection.bases, ["Sapphire Ring"]);
+    assert_eq!(craft_start.selection.picks.len(), 4);
+    assert_eq!(craft_start.suggested_item_level, Some(60));
+    assert!(craft_start.can_search && craft_start.link.is_some());
+    assert_eq!(craft_start.search_notes.len(), 2);
+    assert!(craft_start.searches[0]
+        .asks
+        .as_deref()
+        .is_some_and(|a| a.starts_with("Rare only, a sum of ")));
+    // Several base types: a link each and no one link; the one that lacks a
+    // pick says so.
+    let several = trade("trade-several-bases");
+    let linked: Vec<bool> = several.searches.iter().map(|s| s.link.is_some()).collect();
+    assert_eq!(linked, [true, true, false]);
+    assert!(several.searches[2].why_not.is_some());
+    assert!(several.link.is_none() && !several.can_search && several.why_not.is_none());
+    // Any base type: one link and what to skip; or none, and why.
+    let any_base = trade("trade-any-base");
+    assert!(any_base.selection.any_base && any_base.searches.is_empty());
+    assert!(any_base.can_search && any_base.skip_line.is_some());
+    let none_fits = trade("trade-any-none-fits");
+    assert!(none_fits.selection.any_base && !none_fits.can_search);
+    assert_eq!(
+        none_fits.why_not.as_ref().unwrap().text,
+        "No Gloves base can roll all 2 modifiers together: remove one."
+    );
     let refused_trade = trade("trade-refused");
     assert_eq!(refused_trade.selection, picking.selection);
     assert_eq!(refused_trade.link, picking.link);
@@ -2195,7 +2339,7 @@ fn fixtures_are_current() {
         .map(|(n, v)| (*n, serde_json::to_value(v).unwrap()))
         .collect();
     assert_eq!(settings.len(), 20);
-    assert_eq!(views.len(), 65);
+    assert_eq!(views.len(), 71);
     let mut stale = compare(&fixture_dir("app-settings"), &settings);
     stale.extend(compare(&fixture_dir("views"), &views));
     assert!(

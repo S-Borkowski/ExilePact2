@@ -2,15 +2,27 @@
 //! modifier and tier it is.
 //!
 //! 1. Candidates are the class's modifiers of the same side whose `lines`
-//!    equal the modifier's line templates, in order, in either section (a
-//!    revealed desecrated modifier on a real item joins a `normal` one).
+//!    equal the modifier's line templates ([`same_lines`]: letter case
+//!    aside), in order, in either section (a revealed desecrated modifier on
+//!    a real item joins a `normal` one).
 //! 2. Only candidates with tiers on the item's variant stay.
 //! 3. The tier is the one whose name equals the header's affix name; when
 //!    no name or several match, the one whose every range holds the
 //!    modifier's values. Which rule decided is kept.
-//! 4. A fractured modifier with no candidate in 1 joins the Bloodforged
-//!    modifier with its lines and name ([`ClassData::bloodforged_of`]), its
-//!    own kind of result: it has no tier and is in no pool.
+//! 4. A fractured modifier may be a Bloodforged one instead
+//!    ([`ClassData::bloodforged_of`]), its own kind of result: it has no tier
+//!    and is in no pool. It is, when no candidate has its lines or the header
+//!    shows the Bloodforged affix name. With no name shown and the lines
+//!    shared on the variant, a desecrated candidate is out (a fractured
+//!    modifier is never desecrated, `desecrated-unfracturable`), and between
+//!    an ordinary one and the Bloodforged one the value ranges decide; when
+//!    both or neither hold the values it is ambiguous. A modifier that is
+//!    not fractured is never Bloodforged.
+//!
+//! An item rolled before a patch changed a tier's range keeps its old value.
+//! With the affix name shown (an advanced copy) it still joins its tier, by
+//! 3's name rule. Without it only the values are left, so such a roll fits
+//! no tier, or reads as the tier whose range holds it now.
 //!
 //! An unrevealed modifier and a mark not yet forged (a Bloodmark, a
 //! Forgemark, or a mark in a wording the item reader does not know) are never
@@ -22,7 +34,7 @@ use ch_item::{Item, Modifier};
 use serde::Serialize;
 
 use crate::lookup::{same_lines, variant_of, VariantUnknown};
-use crate::model::{low_high, ClassData, DataMod, Kind, Section, Tier};
+use crate::model::{low_high, BloodforgedMod, ClassData, DataMod, Kind, Section, Tier};
 
 /// Slack for comparing a decimal value against a range bound.
 const VALUE_EPSILON: f64 = 1e-6;
@@ -178,40 +190,60 @@ pub fn join_one(data: &ClassData, variant: &str, kind: Kind, m: &Modifier) -> Jo
     let candidates: Vec<&DataMod> = data
         .mods
         .iter()
-        .filter(|d| d.kind == kind && same_lines(&d.lines, m))
+        .filter(|d| d.kind == kind && same_lines(&d.lines, m.lines.iter().map(|l| &l.template)))
         .collect();
-    if candidates.is_empty() {
-        return match data.bloodforged_of(m) {
-            Some(b) if b.variants.iter().any(|v| v == variant) => {
-                JoinResult::Bloodforged(BloodforgedMatch {
-                    mod_id: b.id.clone(),
-                    family: b.family.clone(),
-                    ilvl: b.ilvl,
-                })
-            }
-            Some(b) => unmatched(Unmatched::NotOnVariant {
-                candidates: vec![b.id.clone()],
-            }),
-            None => unmatched(Unmatched::NoCandidate),
-        };
-    }
-    let ids = |list: &[&DataMod]| list.iter().map(|d| d.id.clone()).collect::<Vec<_>>();
-    let on_variant: Vec<&DataMod> = candidates
+    let mut on_variant: Vec<&DataMod> = candidates
         .iter()
         .copied()
         .filter(|d| !d.tiers_on(variant).is_empty())
         .collect();
-    if on_variant.is_empty() {
-        return unmatched(Unmatched::NotOnVariant {
-            candidates: ids(&candidates),
-        });
-    }
-
     let values: Vec<f64> = m
         .lines
         .iter()
         .flat_map(|l| l.values.iter().map(|v| v.value))
         .collect();
+
+    if let Some(b) = data.bloodforged_of(m) {
+        let listed = b.variants.iter().any(|v| v == variant);
+        // With a name shown it is the Bloodforged one's: `bloodforged_of`
+        // compared it.
+        if m.affix_name.is_some() || candidates.is_empty() {
+            return if listed {
+                forged(b)
+            } else {
+                unmatched(Unmatched::NotOnVariant {
+                    candidates: vec![b.id.clone()],
+                })
+            };
+        }
+        if listed {
+            on_variant.retain(|d| d.section != Section::Desecrated);
+            let fitting = fitting_tiers(&on_variant, variant, &values);
+            match (fitting.is_empty(), holds(&b.values, &values)) {
+                _ if on_variant.is_empty() => return forged(b),
+                (true, true) => return forged(b),
+                // The ordinary one's: its tier is found below.
+                (false, false) => {}
+                (none_fits, _) => {
+                    let mut names = if none_fits {
+                        ids(&on_variant)
+                    } else {
+                        tier_names(&fitting)
+                    };
+                    names.push(b.id.clone());
+                    return unmatched(Unmatched::Ambiguous { candidates: names });
+                }
+            }
+        }
+    }
+    if candidates.is_empty() {
+        return unmatched(Unmatched::NoCandidate);
+    }
+    if on_variant.is_empty() {
+        return unmatched(Unmatched::NotOnVariant {
+            candidates: ids(&candidates),
+        });
+    }
 
     // By affix name: one tier named so, across every candidate; when several
     // are, the one of them whose ranges hold the values.
@@ -228,37 +260,59 @@ pub fn join_one(data: &ClassData, variant: &str, kind: Kind, m: &Modifier) -> Jo
         if let [(d, t)] = named.as_slice() {
             return matched(d, t, TierRule::AffixName);
         }
-        let named_fitting: Vec<&(&DataMod, &Tier)> =
-            named.iter().filter(|(_, t)| holds(t, &values)).collect();
+        let named_fitting: Vec<&(&DataMod, &Tier)> = named
+            .iter()
+            .filter(|(_, t)| holds(&t.values, &values))
+            .collect();
         if let [(d, t)] = named_fitting.as_slice() {
             return matched(d, t, TierRule::Values);
         }
     }
 
     // By values: the tier whose every range holds the modifier's values.
-    let fitting: Vec<(&DataMod, &Tier)> = on_variant
-        .iter()
-        .flat_map(|d| {
-            d.tiers_on(variant)
-                .iter()
-                .filter(|t| holds(t, &values))
-                .map(move |t| (*d, t))
-        })
-        .collect();
+    let fitting = fitting_tiers(&on_variant, variant, &values);
     match fitting.as_slice() {
         [(d, t)] => matched(d, t, TierRule::Values),
         [] => unmatched(Unmatched::NoTier {
             candidates: ids(&on_variant),
         }),
-        several => {
-            let mut names: Vec<String> = several
-                .iter()
-                .map(|(d, t)| format!("{} T{}", d.id, t.tier))
-                .collect();
-            names.dedup();
-            unmatched(Unmatched::Ambiguous { candidates: names })
-        }
+        several => unmatched(Unmatched::Ambiguous {
+            candidates: tier_names(several),
+        }),
     }
+}
+
+fn ids(mods: &[&DataMod]) -> Vec<String> {
+    mods.iter().map(|d| d.id.clone()).collect()
+}
+
+fn tier_names(tiers: &[(&DataMod, &Tier)]) -> Vec<String> {
+    let mut names: Vec<String> = tiers
+        .iter()
+        .map(|(d, t)| format!("{} T{}", d.id, t.tier))
+        .collect();
+    names.dedup();
+    names
+}
+
+/// The tiers of `mods` on `variant` whose every range holds the values.
+fn fitting_tiers<'a>(
+    mods: &[&'a DataMod],
+    variant: &str,
+    values: &[f64],
+) -> Vec<(&'a DataMod, &'a Tier)> {
+    mods.iter()
+        .flat_map(|d| d.tiers_on(variant).iter().map(move |t| (*d, t)))
+        .filter(|(_, t)| holds(&t.values, values))
+        .collect()
+}
+
+fn forged(b: &BloodforgedMod) -> JoinResult {
+    JoinResult::Bloodforged(BloodforgedMatch {
+        mod_id: b.id.clone(),
+        family: b.family.clone(),
+        ilvl: b.ilvl,
+    })
 }
 
 fn matched(d: &DataMod, t: &Tier, rule: TierRule) -> JoinResult {
@@ -272,10 +326,10 @@ fn matched(d: &DataMod, t: &Tier, rule: TierRule) -> JoinResult {
     })
 }
 
-/// Every value lies within its tier range (in either bound order).
-fn holds(t: &Tier, values: &[f64]) -> bool {
-    t.values.len() == values.len()
-        && t.values.iter().zip(values).all(|(pair, v)| {
+/// Every value lies within its range (in either bound order).
+fn holds(ranges: &[[f64; 2]], values: &[f64]) -> bool {
+    ranges.len() == values.len()
+        && ranges.iter().zip(values).all(|(pair, v)| {
             let (lo, hi) = low_high(*pair);
             *v >= lo - VALUE_EPSILON && *v <= hi + VALUE_EPSILON
         })

@@ -26,10 +26,12 @@ use common::{blocked, engine, next_step, observe, parse, real_text, shipped, tar
 const ON: Switches = Switches {
     marks: false,
     last_resort: true,
+    catalysing: None,
 };
 const OFF: Switches = Switches {
     marks: false,
     last_resort: false,
+    catalysing: None,
 };
 
 const RITHVA: &str = "bloodvial-of-rithva";
@@ -375,7 +377,7 @@ fn the_bloodforged_target_is_marked_last_then_forged() {
     let list = targets(&[(MANA, Some(5)), (RESERVATION, None), (FIRE, Some(4)), (SKILL_SPEED, None)]);
     let miss = ring(82, &[R_MANA, S_FIRE, S_WRONG]);
     let golds = blocked(&["vermilion-gold", "auric-gold", "eternal-gold"]);
-    let both = Switches { marks: true, last_resort: true };
+    let both = Switches { marks: true, ..ON };
     let first = |list: &[Target]| {
         let planned = engine.plan_with(&miss, list, &golds, both).unwrap();
         let step = route(&planned, CLEAN).steps[0].clone();
@@ -424,7 +426,7 @@ fn a_bloodforged_forge_has_unknown_odds_and_says_why() {
     // names both.
     let full = [
         R_MANA,
-        "{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n",
+        "{ Prefix Modifier \"Vaporous\" (Tier: 3) — Evasion }\n+150(142-174) to Evasion Rating\n",
         "{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n",
         S_COLD,
     ];
@@ -598,4 +600,97 @@ fn a_bloodforged_target_with_no_suffix_to_mark_says_why() {
     let planned = plan(&open, &list, &blocked(&["omen-of-dextral-exaltation"]));
     assert!(planned.routes.is_empty());
     assert!(why(&planned, CLEAN).contains("fill-to-mark"), "{}", why(&planned, CLEAN));
+}
+
+/// The Bloodforged modifiers that grant a skill share the family
+/// `GrantedSkill`, which no other modifier has: beside one an item may hold
+/// anything else, and only a second Bloodforged target is refused.
+#[test]
+fn a_granted_skill_excludes_no_other_modifier() {
+    let mut granted = 0;
+    for class in &ch_engine::ch_data::index().classes {
+        let data = class_data_by_name(&class.class).unwrap();
+        let has = |family: &[String]| family.iter().any(|f| f == "GrantedSkill");
+        granted += data.bloodforged.iter().filter(|m| has(&m.family)).count();
+        let others: Vec<&str> = data.mods.iter().filter(|m| has(&m.family)).map(|m| m.id.as_str()).collect();
+        assert!(others.is_empty(), "{}: {others:?}", class.class);
+    }
+    assert!(granted >= 10, "{granted}");
+
+    // Every ordinary, desecrated or essence suffix of an amulet can be a
+    // target beside it.
+    let it = ready_amulet();
+    let data = class_data_by_name("Amulets").unwrap();
+    let mut beside = 0;
+    for m in data.mods.iter().filter(|m| m.kind == Kind::Suffix && !m.tiers_on("all").is_empty()) {
+        assert_eq!(picker(&it, &targets(&[(&m.id, None)]), UNLEASH), None, "{}", m.id);
+        beside += 1;
+    }
+    assert!(beside > 20, "{beside}");
+    let said = picker(&it, &targets(&[(UNLEASH, None)]), IMPURITY).unwrap();
+    assert!(said.contains("one Bloodmark") && !said.contains("family"), "{said}");
+}
+
+/// Shields, bucklers, foci and sceptres have Bloodforged modifiers since the
+/// game's patch 1.0.1: one is a target there, marked with the class's one
+/// vial and forged.
+#[test]
+fn a_shield_a_focus_and_a_sceptre_take_a_bloodforged_target() {
+    const LIFE_T11: &str = "{ Prefix Modifier \"Hale\" (Tier: 11) — Life }\n+15(10-19) to maximum Life\n";
+    const MANA_T11: &str = "{ Prefix Modifier \"Beryl\" (Tier: 11) — Mana }\n+12(10-14) to maximum Mana\n";
+    const STR: &str = "{ Suffix Modifier \"of the Brute\" (Tier: 8) — Attribute }\n+6(5-8) to Strength\n";
+    const INT: &str = "{ Suffix Modifier \"of the Pupil\" (Tier: 8) — Attribute }\n+6(5-8) to Intelligence\n";
+    const TOTEMS: &str = "bloodforged-suffix-to-maximum-number-of-summoned-totems";
+    const PUPPET: &str = "bloodforged-suffix-increased-effect-of-puppet-master";
+    for (class, base, mods, kept, target, rows, uses) in [
+        ("Targes", "Aureate Targe", [LIFE_T11, STR], LIFE, TOTEMS, 4, "bloodvial-of-eldra"),
+        ("Foci", "Antler Focus", [MANA_T11, INT], MANA, TOTEMS, 3, "bloodvial-of-eldra"),
+        ("Sceptres", "Aromatic Sceptre", [MANA_T11, INT], MANA, PUPPET, 2, "bloodvial-of-komaki"),
+    ] {
+        let it = text(class, base, &at(82), &mods);
+        let list = targets(&[(kept, Some(11)), (target, None)]);
+        assert_eq!(bloodforged_choices(&it, &list[..1]).len(), rows, "{class}");
+        assert_eq!(picker(&it, &list[..1], target), None, "{class}");
+        let planned = plan(&it, &list, &[]);
+        let clean = route(&planned, CLEAN);
+        assert_eq!(goals(clean), [Goal::LastResort, Goal::Forge], "{class}");
+        assert_eq!(vial(clean).0, uses, "{class}");
+        // The class's one vial blocked, nothing gives it.
+        let planned = plan(&it, &list, &blocked(&[uses]));
+        assert!(!planned.routes.iter().any(|r| r.order == Order::State), "{class}");
+    }
+}
+
+/// The Bloodforged maximum Block chance and Ulaman's desecrated one share a
+/// family, so one shield never has both: chosen together they are refused,
+/// and an Ulaman suffix on the item is the one to mark.
+#[test]
+fn a_forged_block_chance_is_refused_beside_ulamans() {
+    const FORGED: &str = "bloodforged-suffix-to-maximum-block-chance";
+    const ULAMANS: &str = "desecrated-suffix-to-maximum-block-chance";
+    const LIFE_T11: &str = "{ Prefix Modifier \"Hale\" (Tier: 11) — Life }\n+15(10-19) to maximum Life\n";
+    const STR: &str = "{ Suffix Modifier \"of the Brute\" (Tier: 8) — Attribute }\n+6(5-8) to Strength\n";
+    const S_ULAMAN: &str =
+        "{ Desecrated Suffix Modifier \"of Ulaman\" (Tier: 1) — Block }\n+2(1-2)% to maximum Block chance\n";
+    for (class, base) in [
+        ("Tower Shields", "Aged Tower Shield"),
+        ("Crest Shields", "Blacksteel Crest Shield"),
+        ("Targes", "Aureate Targe"),
+        ("Bucklers", "Aegis Buckler"),
+    ] {
+        let it = text(class, base, &at(82), &[LIFE_T11, STR]);
+        let said = picker(&it, &targets(&[(ULAMANS, None)]), FORGED).unwrap();
+        assert!(said.contains("family-excludes") && said.contains(ULAMANS), "{class}: {said}");
+        let said = refused(&it, &targets(&[(FORGED, None), (ULAMANS, None)]));
+        assert!(said.contains(FORGED) && said.contains("family"), "{class}: {said}");
+        // Controls: without Ulaman's, and beside another Bloodforged family.
+        assert_eq!(picker(&it, &[], FORGED), None, "{class}");
+        let totems = "bloodforged-suffix-to-maximum-number-of-summoned-totems";
+        assert_eq!(picker(&it, &targets(&[(ULAMANS, None)]), totems), None, "{class}");
+
+        let it = text(class, base, &at(82), &[LIFE_T11, STR, S_ULAMAN]);
+        let planned = plan(&it, &targets(&[(LIFE, Some(11)), (FORGED, None)]), &[]);
+        let mark = route(&planned, CLEAN).steps[0].last_resort.as_ref().unwrap();
+        assert_eq!(mark.lines, ["+2(1-2)% to maximum Block chance"], "{class}");
+    }
 }

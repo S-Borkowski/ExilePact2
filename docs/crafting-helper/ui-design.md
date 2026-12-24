@@ -14,8 +14,10 @@ window (the screen watch, `screen_watch`) and advance the guide by itself,
 and a click-through overlay over the game shows the current step. A button
 in every state opens Craft of Exile in the default browser, and another
 opens the *Find a base on trade* panel, which builds a trade site search
-for a magic base to start a craft from and opens it in the browser. This
-document is the direction the components follow.
+for a base to start or finish a craft from (magic, rare with a fractured
+modifier, or a base to finish this craft) and opens it in the browser. A
+craft can also be planned without an item, from a class, a base type and an
+item level. This document is the direction the components follow.
 
 What each window does, and every command and event, is in the guide's
 Command reference ([`README.md`](README.md)). The direction was critiqued
@@ -311,13 +313,13 @@ the panel never grows past 168):
    them.
 3. **Uses**: the label "Uses" (small caps, secondary), the currency and omen
    names, then the odds as Rust sends them, in `--color-text-primary` at
-   500 weight since 1.0.2 (`~12% (8000 of 69500
-   weight, pre-1.0 weights from poe2db fetched 2026-12-17)`, a reveal's
+   500 weight since 1.0.2 (`~14% (9000 of 63700
+   weight, pre-1.0 weights from poe2db fetched 2026-12-24)`, a reveal's
    estimate `~12% (an estimate: …)` since 0.3.0, `odds unknown: <reason>`);
    the odds lead with the percent, so an ellipsis keeps the number. No
    fallback line: it is in the main window. Since 1.0.1, on a step the
    route repeats, Rust puts the average tries right after the percent and
-   before the basis (`~12%, on average 8.3 tries (8000 of 69500 weight,
+   before the basis (`~14%, on average 7.1 tries (9000 of 63700 weight,
    …)`), so the ellipsis cuts the basis and keeps both numbers. On a
    removal or swap that may take a target, the risk is read where the
    player acts: Rust leads the odds with its short form, `takes a target 1
@@ -398,14 +400,15 @@ scrolls as a whole, in the order the columns list them, left first.
 
 | Mode | Left column | Right column |
 |---|---|---|
-| none | The grab prompt, across both columns | |
-| refused | The refusal and the grab prompt, across both columns | |
-| planning | Item, then Targets | Blocked for this craft (a disclosure), then Route preview; the Start bar fixed at the column's foot |
+| none | The grab prompt, then *Plan without an item*, across both columns | |
+| refused | The refusal, the grab prompt, *Plan without an item* and the grabbed text, across both columns | |
+| planning | Item, *Plan without an item* folded away, then Targets | Blocked for this craft (a disclosure), then Route preview; the Start bar fixed at the column's foot |
 | guiding | Current step (with its End bar at the foot) | Item now, then History |
 
-At the minimum size (600 × 480, one column) planning reads Item, Targets,
-Blocked for this craft, Route preview, and the Start bar stays fixed at the
-window's foot above the status line, so the action is never scrolled away.
+At the minimum size (600 × 480, one column) planning reads Item, *Plan without
+an item* (folded away), Targets, Blocked for this craft, Route preview, and the
+Start bar stays fixed at the window's foot above the status line, so the action
+is never scrolled away.
 Guiding reads Current step, Item now, History, with the End bar fixed the
 same way.
 
@@ -439,14 +442,45 @@ at 960 × 680 and 600 × 480.
 "Nothing grabbed yet. To grab an item:" and two numbered steps, "In the
 game, hover the item and press `Ctrl+Alt+C`" and "Press `<hotkey>`, or press
 `Ctrl+V` in this window", the hotkey taken from the view. This is M3's empty
-state, unchanged.
+state. Under it stands the picker below.
+
+**Plan without an item** (`craft/PlanBase.svelte`,
+`crafting-helper-imaginary-base`): a craft on an item the player does not
+hold yet, chosen here rather than grabbed. A section headed "Plan without an
+item", the help line "Choose a base type to plan a craft on an item you do
+not hold yet, then look for that base on trade.", then:
+
+- **Item class**, a native select: "Choose a class", then the view's classes
+  (`craft.plan_base.classes`). Choosing one sends `plan_base { class, base:
+  null, level }`, because Rust then lists that class's base types; nothing is
+  planned yet. The select shows the view's class until the next view.
+- **Base type**, once a class is chosen: a filter field "Filter base types"
+  over a list of native radios in a box that scrolls past 168 px, since a
+  class can have over a hundred names. The chosen name is also written above
+  the filter, "Chosen: Sapphire Ring", where neither the filter nor the
+  scroll hides it. With no match: "No base type matches “<text>”."
+- **Item level**, a number field holding the view's level (82, the level at
+  which every tier can roll), with the help line "From 1 to 100. At 82 every
+  tier can roll." Empty is the default, shown as the placeholder.
+- **Plan this base**, the primary button here, which sends `plan_base {
+  class, base, level }`. Disabled, it says why beside it: "Choose an item
+  class first.", "Choose a base type first." or "The item level is a whole
+  number."
+
+The base type and the level are the page's own until that press, which sends
+one command. So an arrow key moving through the radios plans nothing on its
+way, and a view that changes neither (the prices arriving, a status) leaves
+both as the player set them. A level out of range is Rust's to refuse, in the
+status line. Planning moves the focus to the planned item's title, as any
+change of mode does.
 
 ### Mode refused: the grab cannot be planned
 
 The heading "Can't plan this item", the reason as Rust sent it (a parse
 failure, a text that is not `Ctrl+Alt+C`'s, or the engine's refusal, in
 words), then the two grab steps of mode none headed "Grab another item:",
-and the **Grabbed text** disclosure open (since 1.0.5 a mark in a wording the
+*Plan without an item* as mode none has it, and the **Grabbed text**
+disclosure open (since 1.0.5 a mark in a wording the
 helper does not know ends here: the reason quotes the line, says nothing is
 planned on the item, and asks the player to report the line at the
 repository's issues page, named in words, not as a link; the text below it
@@ -473,6 +507,21 @@ random suffix, fractured.`): the copied line alone (`Forgemark — Unscalable
 Value`) does not. An item with no explicit modifier says "No explicit modifiers."
 Under the lists, the **Grabbed text** disclosure, closed.
 
+**An item nobody holds** (planned by *Plan without an item*; the view's
+`planning.imaginary`) is marked in words under its facts: the tag "Planned
+base", then Rust's `routes_note` ("You do not hold this item. These routes
+start from a white one: a base you buy gets its own routes when you grab
+it."). It has no grabbed text. The rest of planning is a grabbed item's:
+targets, blocked currencies, the route, its chance and cost.
+
+**Changing what is planned** (left, between the item and the targets). The
+picker of § "Mode none" folded into a disclosure, closed. On a grabbed item
+its summary is "Plan without an item" and its help line "Planning a base
+replaces the item above. Targets that still fit are kept."; on an item nobody
+holds, "Change the base or item level" and "Targets that still fit are
+kept.", with the planned base and level filled in. *Plan this base* is a
+secondary button there. While guiding there is none: the app refuses it.
+
 **Targets** (left, under the item). The heading "Targets" and the help
 line "T1 is the best tier; a floor keeps a roll at that tier or better.",
 then:
@@ -486,8 +535,9 @@ then:
   as the player types; the page's own state. With no match: "No modifier
   matches “<text>”."
 - The choices for this base in groups, "Prefixes", "Suffixes",
-  "Desecrated", since 1.0.2 "Added only by an essence" (each row naming its
-  essence) and since 1.0.5 "Bloodforged" (below), each heading with its count of
+  "Desecrated", since 1.0.2 "Added only by an essence or alloy" ("Added only
+  by an essence" until 1.0.7; each row naming its essence or alloy) and since
+  1.0.5 "Bloodforged" (below), each heading with its count of
   chosen targets ("Prefixes · 1 chosen"); a group with no choice for this
   base is left out. Each choice
   is a checkbox labelled with the modifier's text and "best T<n>" after it.
@@ -543,6 +593,12 @@ craft cannot keep at that tier is left unticked, without a message. After a
 grab that enters planning again, the list is the targets chosen before that
 still fit the new item, in their order while their side has room under its
 limit, then the new item's own modifiers not already in it that still fit.
+The one exception is the first successful grab after an item nobody holds:
+that is the bought base, and none of its own modifiers is ticked, since they
+are not what the craft was planned for. Only the planned targets that still
+fit it are kept, and the status line counts the dropped ones. A refused grab
+in between does not use this up, and the grab after it ticks an item's own
+modifiers as before.
 The list is Rust's; the page sends nothing for it, and unticking works
 as for any target. An item with no explicit modifier starts with none.
 
@@ -601,8 +657,8 @@ then:
   step's target modifiers, § "Rust-produced copy"), a "Targets" line with
   the target modifiers a hit of the step may place (left out for a step
   that places none, such as a quality or removal step), a "Uses" line with
-  the currency and omen names, its odds as sent (`~12% (8000 of 69500
-  weight, pre-1.0 weights from poe2db fetched 2026-12-17)`, a reveal's
+  the currency and omen names, its odds as sent (`~14% (9000 of 63700
+  weight, pre-1.0 weights from poe2db fetched 2026-12-24)`, a reveal's
   estimate `~12% (an estimate: …; rests on the not-established …)` since
   0.3.0, or `odds unknown: <reason>` with the words "odds unknown" kept,
   never a blank or a dash), on a reveal that a same-side exalt follows the
@@ -610,7 +666,7 @@ then:
   Fallback), as sent (since 0.2.0: which desecrated modifier to take if the
   target is not offered, and the exalt's chance before and after, §
   "Rust-produced copy"; null and not drawn on every other step), on a
-  state-ordered essence swap whose removal may take an unrevealed desecrated
+  state-ordered essence or alloy swap whose removal may take an unrevealed desecrated
   modifier the **survival line** under the odds, labelled "Survival" (small
   caps, as Blocker), as sent (since 0.2.0: that modifier's chance of
   surviving the swap and the next step if it stays and if it goes; null and
@@ -683,7 +739,7 @@ part, top to bottom:
    and Rust's line, the chance that the craft finishes with misses and
    loops counted, then the label its weakest link gives, in brackets
    (`~34% that the craft finishes, misses and loops counted (pre-1.0
-   weights from poe2db fetched 2026-12-17)`). When a step's odds are
+   weights from poe2db fetched 2026-12-24)`). When a step's odds are
    unknown the line names that step by its number and instruction, the
    reason, and the partial total, the average uses up to the first time
    the route reaches it (`unknown: step 3, Chaos Orb for +# to maximum Life
@@ -713,7 +769,7 @@ the form they have today):
 
 - the **average tries**, on a step the route repeats until it lands (a
   Chaos Orb reroll of the one free modifier, any step the chain returns
-  to): Rust's `On average 8.3 tries.` in `--color-text-secondary`, with
+  to): Rust's `On average 7.1 tries.` in `--color-text-secondary`, with
   tabular figures. A step taken once, a certain step or one with unknown
   odds has none: an unknown never becomes a number.
 - the **risk line**, on a removal or a swap that may take a target:
@@ -1033,8 +1089,12 @@ the review of the built pages is [review-1-0-2.md](design/review-1-0-2.md)
   label, which since 1.0.2 names a tier a guaranteed currency lowers it
   to: `As high as possible (T2, T3 accepted)`.
 
-**The Start bar** (fixed at the right column's foot): the primary button
-**Start crafting**, which sends `accept_craft {}`, enabled only when the
+**The Start bar** (fixed at the right column's foot). On an item nobody holds
+its primary button is **Find a base on trade**, which opens the trade panel as
+the header's button does, and **Start crafting** stands after it as a
+secondary button, always disabled beside Rust's `start_off` ("There is no item
+to guide yet: buy the base, then grab it."). On a grabbed item: the primary
+button **Start crafting**, which sends `accept_craft {}`, enabled only when the
 view's `can_accept` is true; while it is disabled, a line beside it says
 why ("Pick a target first." with no target, "No route to start." with no
 route).
@@ -1061,7 +1121,7 @@ active and stuck, a sunken card with:
   "Uses" line; the odds as sent; the blocker line when the current step
   is a reveal that a same-side exalt follows (as in the route's step
   list; the overlay does not show it); the survival line when the
-  current step is an essence swap that may take an unrevealed
+  current step is an essence or alloy swap that may take an unrevealed
   desecrated modifier (as in the route's step list; the overlay does not
   show it); the fallback line when there is one. Since 1.0.1, as in the
   route's step list: the average tries under the odds on a step the route
@@ -1111,8 +1171,8 @@ it; the page keeps no state about it and judges nothing.
   Current step heading's level; each column's heading one level below),
   then Rust's `lead` in primary at 500, the answer first (since the
   owner's 2026-12-20 "it's not obvious which route is the better one"):
-  `Best: Another route from this item, 3 Chaos, 1 Exalted against 2 Divine,
-  2 Chaos, 6 Exalted per finished item.` when the alternatives are ranked by cost,
+  `Best: Another route from this item, 3 Chaos, 1 Exalted against 1 Divine,
+  7 Chaos, 1 Exalted per finished item.` when the alternatives are ranked by cost,
   `Best: <title>, always finishes, against ~85% to finish this route.`
   when by chance (`<p>, against this route, which always finishes` when
   the current route does); then Rust's `text` in primary (`+#% to Fire Resistance (T3)
@@ -1320,7 +1380,7 @@ frees a place and this one stakes the craft. What differs:
 
 - **The heading**: "Mark a modifier as a last resort".
 - **The lines**: `lead` (`Eternal Gold turns +90(80-107) to Evasion Rating
-  into a Perfect Forgemark.`); "Chance" and `chance`, at 500 (`~7.4% that the
+  into a Perfect Forgemark.`); "Chance" and `chance`, at 500 (`~6.6% that the
   forge turns it into +# to Accuracy Rating at tier 3 or better.`, or `odds
   unknown whether …`), with `chance_detail` in a disclosure under it, the
   step odds' own ("How the odds are counted", "Why the odds are unknown");
@@ -1488,9 +1548,10 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 
 | What | Form |
 |---|---|
-| Known odds | `~12% (8000 of 69500 weight, pre-1.0 weights from poe2db fetched 2026-12-17)`: the percent as an integer from 10 up, with one decimal from 1 to under 10, `under 1%` above 0 and under 1; then the basis in brackets. 100 % is `certain (<basis>)`. Since 1.0.1 a basis that counts poe2db's weights says they are from before 1.0 and when the page was fetched, and one that counts a weight from another source says `<n> of <m> tier weights from <source> read <date>` (none ships yet). A flux's and a Fracturing Orb's chance counts modifiers, not weights, and its basis says what it leaves out. Since 0.2.0 an exalt with Omen of Catalysing Exaltation shows the plain slam's numbers, its basis ending `, the catalyst's favour is not counted (Omen of Catalysing Exaltation)`: the helper reads no catalyst quality. Since 0.3.0 a Well of Souls reveal shows an estimate in the same form, its basis saying so, naming the not-established facts it rests on and, when an ordinary target counts, also giving that Exalted Orb draw's weight count and where its weights come from (`~12% (an estimate: the first option one of 12 exclusive suffix modifiers; …, each a target 3.19% of the time (2000 of 62700 weight, pre-1.0 weights from poe2db fetched 2026-12-17); …; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)`); it is styled like any other known odds |
+| An item nobody holds (`crafting-helper-imaginary-base`) | `planning.imaginary`: `routes_note`, `You do not hold this item. These routes start from a white one: a base you buy gets its own routes when you grab it.`, and `start_off`, `There is no item to guide yet: buy the base, then grab it.`; the status line `Planning without an item: Sapphire Ring, item level 82.`, and with a class alone `Rings: choose a base type.` |
+| Known odds | `~14% (9000 of 63700 weight, pre-1.0 weights from poe2db fetched 2026-12-24)`: the percent as an integer from 10 up, with one decimal from 1 to under 10, `under 1%` above 0 and under 1; then the basis in brackets. 100 % is `certain (<basis>)`. Since 1.0.1 a basis that counts poe2db's weights says they are from before 1.0 (since 1.0.7 not on a class 1.0 added: `weights from poe2db fetched <date>`) and when the page was fetched, and one that counts a weight from another source says `<n> of <m> tier weights from <source> read <date>` (`36 of 178 tier weights from Craft of Exile 2 read 2026-12-24`). A flux's and a Fracturing Orb's chance counts modifiers, not weights, and its basis says what it leaves out. Since 1.0.7 an exalt with Omen of Catalysing Exaltation counts the catalyst's favour, its basis naming the catalyst, the average count, the item level that count is from and the two simulator facts (`…, Tul's Catalyst to 20% quality, 16.8 on average (counted at item level 82, not at this item's 76), every modifier of its `cold` tag weighing 5 times (…)`); where no favour can be counted (a jewel, a target no usable catalyst favours) the plain slam's odds say `the catalyst's favour is not counted (Omen of Catalysing Exaltation)` and why. Since 0.3.0 a Well of Souls reveal shows an estimate in the same form, its basis saying so, naming the not-established facts it rests on and, when an ordinary target counts, also giving that Exalted Orb draw's weight count and where its weights come from (`~12% (an estimate: the first option one of 12 exclusive suffix modifiers; …, each a target 3.19% of the time (2000 of 62700 weight, pre-1.0 weights from poe2db fetched 2026-12-24); …; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights)`); it is styled like any other known odds |
 | Average tries (since 1.0.1) | a step line's `tries`, on a step the route repeats until it lands: `On average <n> tries.`, `<n>` the solver's expected tries for the step, one decimal under 10, a whole number from 10 up with a thousands separator past 999 (`On average 8.3 tries.`, `On average 145 tries.`). Null on a step taken once, a certain step and a step with unknown odds |
-| Route chance (since 1.0.1) | the preview's `chance`: `~<p> that the craft finishes, misses and loops counted (<label>)`, `<p>` in the odds' percent forms (`certain` without `~`), `<label>` the weakest link of every chance it counts, in the odds' own words for their sources (as the Blocker line ends): `an estimate: <what>`, then weights from Craft of Exile 2 (with poe2db's own where both are counted, joined by `; `), then `pre-1.0 weights from poe2db fetched <date>`. An estimate met only after a miss, on no step of the list, is `an estimate: a step reached after a miss has estimated odds`. Unknown: `unknown: step <n>, <instruction>, has odds unknown: <reason>. Up to step <n>, on average: <uses>.`; for a step of the list whose odds are known but whose chain is not (a loop that never ends), `unknown: step <n>, <instruction>: <reason>.`; for a step off the list, `unknown: a step off this list (<the blueprint's words>): <reason>.`; for a reason of the route's own (a listed route, more than <cap> states), `unknown: <reason>.` (`unknown: a listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.`). The route select's short form is `~<p>`, `certain` or `chance unknown`. Since 1.0.2 the line itself is that short form, and what followed it is the route's `chance_detail`, shown on demand; the line shows the route's `chance_words`, the short form but `always finishes (misses are retried)` for a certain route with a step that can miss its first try, `always finishes` for one with none |
+| Route chance (since 1.0.1) | the preview's `chance`: `~<p> that the craft finishes, misses and loops counted (<label>)`, `<p>` in the odds' percent forms (`certain` without `~`), `<label>` the weakest link of every chance it counts, in the odds' own words for their sources (as the Blocker line ends): `an estimate: <what>`, then weights from Craft of Exile 2 (with poe2db's own where both are counted, joined by `; `), then `pre-1.0 weights from poe2db fetched <date>` (`weights from poe2db fetched <date>` on a class 1.0 added). An estimate met only after a miss, on no step of the list, is `an estimate: a step reached after a miss has estimated odds`. Unknown: `unknown: step <n>, <instruction>, has odds unknown: <reason>. Up to step <n>, on average: <uses>.`; for a step of the list whose odds are known but whose chain is not (a loop that never ends), `unknown: step <n>, <instruction>: <reason>.`; for a step off the list, `unknown: a step off this list (<the blueprint's words>): <reason>.`; for a reason of the route's own (a listed route, more than <cap> states), `unknown: <reason>.` (`unknown: a listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.`). The route select's short form is `~<p>`, `certain` or `chance unknown`. Since 1.0.2 the line itself is that short form, and what followed it is the route's `chance_detail`, shown on demand; the line shows the route's `chance_words`, the short form but `always finishes (misses are retried)` for a certain route with a step that can miss its first try, `always finishes` for one with none |
 | Average uses (since 1.0.1) | `On average per attempt: <n> <name>, …` over every catalogue item one attempt spends (a reveal at the Well of Souls is no catalogue item and is not counted), omens counted once per use of their currency, in the route's order of first use, the numbers in the tries' form (`On average per attempt: 8.3 Chaos Orb, 2 Orb of Annulment, 1 Fracturing Orb.`); null with the chance unknown (the partial total says it) |
 | Recommendation (since 1.0.1) | the preview's `recommendation`, only with both reroll routes of an unfractured item offered: `Route <a>, <what it does>: on average <x> currency uses per finished item, against <y> for Route <b>, <what it does>. A failed attempt counts as starting again on a like item.`; with a number missing, the label "No recommendation" and `Route <a>'s chance is unknown (<why>). Route <b>: on average <y> currency uses per finished item.`; the route numbers are the select's. Both known and equal (no recommendation): `Route <a>, <what it does> and Route <b>, <what it does>: on average <x> currency uses per finished item each. …`. What each route does: `fracture a target first` for the one with a fracture step, else `annul down to one modifier` |
 | Fractured not a target (since 1.0.1) | `<modifier> is fractured and not a target: it holds a <prefix or suffix> slot for good. Your targets still fit: <a> of the <limit> <side>s.`, or `! <modifier> is fractured and not a target: it holds a <prefix or suffix> slot for good, and your targets need <a> of the <limit> <side>s, so they no longer fit.`; with a family conflict (a target of its family, its own modifier at a better tier included), `! <modifier> is fractured and not a target: it holds a <prefix or suffix> slot for good, and it shares a family with <target>, which can no longer be added.` A fractured modifier that meets a target makes no notice |
@@ -1513,10 +1574,10 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Target list over a limit | `<Prefixes or Suffixes> over the limit: <a> on the item + <b> chosen = <a+b> of <limit>`, the status line when `set_targets` refuses a list whole |
 | Whittle or annul | in a listed blueprint, a removal step that offers Chaos Orb with Omen of Whittling and then a plain Orb of Annulment (the retired fill route's two clean-up steps, kept as `ch-engine`'s listed-order test blueprint) is named by the app from the modifier levels, on the item the step is shown on: Chaos Orb with Omen of Whittling when the whittle is a certain hit (the single lowest-level removable modifier is unwanted), else Orb of Annulment, its action and odds the engine's. With Orb of Annulment blocked for the craft the whittle stays, with its odds as they are; with Whittling or the Chaos Orb blocked the engine itself takes the annulment and the Fallback line shows. A grab or a screen read is judged against the way the app named the step, and the next step is decided again on the next item. Only in a listed blueprint in which every step that names Omen of Whittling is such a step. A state-ordered step is the engine's pick, never renamed: the engine takes the whittle only when it is certain to take a non-target on the blocked side and an annulment that fits could take a target, else the annulment, with Omen of Sinistral or Dextral Annulment when the other side holds a target |
 | Floor options | `As high as possible (T<best>)` (the default), then `At least T<n>` per reachable tier |
-| Step instruction | for a step that places a target: `<currency> for <targets>` with each target as `<text> (<side>)` (`Chaos Orb for +#% to Fire Resistance (suffix) or +#% to Cold Resistance (suffix)`); with omens, `<currency> with <omen> and <omen> for …`; for a step tied to one side, `<currency> on the <prefix or suffix> side for <targets>` (`Chaos Orb with Omen of Whittling on the suffix side for …`), except that an Exalted Orb of any grade or a desecration leaves the side out, since its free slots or side omen already decide it (since 0.3.0, issue #49): `Perfect Exalted Orb with Omen of Greater Exaltation for …`, with no `(prefix)` marker on its targets in its place. Lists read `a`, `a or b`, `a, b or c`. A removal step names the currency with its omens and the modifier it removes, by its text as the item shows it: the whittle `Chaos Orb with Omen of Whittling to remove <modifier>, the lowest-level modifier` (or `to remove the lowest-level modifier: <a> or <b>` when several share the level), the annulment `Orb of Annulment to remove <a> or <b>; it takes one modifier at random`, naming the unwanted modifiers; a side annulment names only those on its side, `Orb of Annulment with Omen of Sinistral Annulment to remove <a>; it takes one modifier at random`. A `fill` step with a currency names it, its omens and the side it fills, any modifier being its aim: `<currency> on the <prefix or suffix> side, for any modifier` (`<currency>, for any modifier` with no side, and since 0.3.0 for an Exalted Orb of any grade: `Exalted Orb with Omen of Greater Exaltation and Omen of Dextral Exaltation, for any modifier`), in every blueprint, listed included. A desecration whose action carries Omen of Sinistral or Dextral Necromancy (every desecration that has to land on one side; since 0.2.0) leads with the omen and says the side: `Use Omen of <Sinistral or Dextral> Necromancy, then apply the <bone>; the desecrated modifier will be a <prefix or suffix>, for <targets>` (`Use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for +#% to Cold Resistance`), any other omen after the bone (`then apply the <bone> with <omen>`), a target of the other side marked with its side. Since 0.2.0 (issue #40) a desecration aimed at one lord's desecrated modifier on a weapon, ring or amulet names that lord's omen (Omen of the Sovereign, the Liege or the Blackblooded) beside the Necromancy omen, both before the bone: `Use Omen of Sinistral Necromancy and Omen of the Sovereign, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for #% increased Attack Damage while on Low Life`; its Uses line lists both omens after the bone. With the Necromancy omen blocked, the plain bone a whittle or `essence-desecrate-double-slam` falls back to names the lord's omen alone, in the ordinary form without a side (`Preserved Collarbone with Omen of the Sovereign for #% increased Attack Damage while on Low Life`; before 0.3.0 `… on the prefix side for …`); while that step still waits for its last target it names no lord omen, and the guide names it once a single target is left. A listed whittle's desecration planned while targets on both sides are missing, whose omen waits for the last target's side, reads `Use Omen of Sinistral Necromancy if the last target is a prefix, or Omen of Dextral Necromancy if it is a suffix, then apply the <bone>, for <targets>`, each target with its side; with a lord's desecrated target among them, `, with <lord omen> if it is <target>` follows the two Necromancy omens, once per such target, before `, then apply`; its Uses line is the bone alone, and the guide names the one omen (and the lord omen) once a single target is left. A branch line that names such a step lower-cases the leading `Use`. A state-ordered essence swap (since 0.2.0) adds what its removal may take and the fractured modifiers it leaves, after `; `: `it removes <a> or <b>, one at random; <fractured> is fractured and stays` (`Essence of Hysteria for #% increased Mana Regeneration Rate (suffix); it removes the unrevealed desecrated suffix or +10(9-12) to Dexterity, one at random; +23(21-25)% to Fire Resistance is fractured and stays`), each by its text on the item without its `(fractured)` marker, an unrevealed one as `the unrevealed desecrated <prefix or suffix>`, one an earlier step of the preview adds as `the <prefix or suffix> an earlier step adds`; `, one at random` only with more than one, `<a> and <b> are fractured and stay` with several, and nothing after the instruction when it may take none. Every other step keeps the blueprint's `say` text: a `remove-desecrated`, quality or manual step, a removal step with no action, and a step that places a target when no target is left for it. The same function makes it for the route's step list, the current step, the overlay and a History entry |
+| Step instruction | for a step that places a target: `<currency> for <targets>` with each target as `<text> (<side>)` (`Chaos Orb for +#% to Fire Resistance (suffix) or +#% to Cold Resistance (suffix)`); with omens, `<currency> with <omen> and <omen> for …`; for a step tied to one side, `<currency> on the <prefix or suffix> side for <targets>` (`Chaos Orb with Omen of Whittling on the suffix side for …`), except that an Exalted Orb of any grade or a desecration leaves the side out, since its free slots or side omen already decide it (since 0.3.0, issue #49): `Perfect Exalted Orb with Omen of Greater Exaltation for …`, with no `(prefix)` marker on its targets in its place. A slam with Omen of Catalysing Exaltation (since 1.0.7) leads with its catalysts, one instruction for the whole step: `<catalyst>s to 20% quality (<n> on average), then <currency> with <omens> for …` (`Flesh Catalysts to 20% quality (16.8 on average), then Greater Exalted Orb with Omen of Catalysing Exaltation for +# to maximum Life`); its Uses line names the catalyst first, and its odds detail the item level the average was counted at. Lists read `a`, `a or b`, `a, b or c`. A removal step names the currency with its omens and the modifier it removes, by its text as the item shows it: the whittle `Chaos Orb with Omen of Whittling to remove <modifier>, the lowest-level modifier` (or `to remove the lowest-level modifier: <a> or <b>` when several share the level), the annulment `Orb of Annulment to remove <a> or <b>; it takes one modifier at random`, naming the unwanted modifiers; a side annulment names only those on its side, `Orb of Annulment with Omen of Sinistral Annulment to remove <a>; it takes one modifier at random`. A `fill` step with a currency names it, its omens and the side it fills, any modifier being its aim: `<currency> on the <prefix or suffix> side, for any modifier` (`<currency>, for any modifier` with no side, and since 0.3.0 for an Exalted Orb of any grade: `Exalted Orb with Omen of Greater Exaltation and Omen of Dextral Exaltation, for any modifier`), in every blueprint, listed included. A desecration whose action carries Omen of Sinistral or Dextral Necromancy (every desecration that has to land on one side; since 0.2.0) leads with the omen and says the side: `Use Omen of <Sinistral or Dextral> Necromancy, then apply the <bone>; the desecrated modifier will be a <prefix or suffix>, for <targets>` (`Use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for +#% to Cold Resistance`), any other omen after the bone (`then apply the <bone> with <omen>`), a target of the other side marked with its side. Since 0.2.0 (issue #40) a desecration aimed at one lord's desecrated modifier on a weapon, ring or amulet names that lord's omen (Omen of the Sovereign, the Liege or the Blackblooded) beside the Necromancy omen, both before the bone: `Use Omen of Sinistral Necromancy and Omen of the Sovereign, then apply the Preserved Collarbone; the desecrated modifier will be a prefix, for #% increased Attack Damage while on Low Life`; its Uses line lists both omens after the bone. With the Necromancy omen blocked, the plain bone a whittle or `essence-desecrate-double-slam` falls back to names the lord's omen alone, in the ordinary form without a side (`Preserved Collarbone with Omen of the Sovereign for #% increased Attack Damage while on Low Life`; before 0.3.0 `… on the prefix side for …`); while that step still waits for its last target it names no lord omen, and the guide names it once a single target is left. A listed whittle's desecration planned while targets on both sides are missing, whose omen waits for the last target's side, reads `Use Omen of Sinistral Necromancy if the last target is a prefix, or Omen of Dextral Necromancy if it is a suffix, then apply the <bone>, for <targets>`, each target with its side; with a lord's desecrated target among them, `, with <lord omen> if it is <target>` follows the two Necromancy omens, once per such target, before `, then apply`; its Uses line is the bone alone, and the guide names the one omen (and the lord omen) once a single target is left. A branch line that names such a step lower-cases the leading `Use`. A state-ordered essence swap (since 0.2.0), or an alloy's (since 1.0.7), adds what its removal may take and the fractured modifiers it leaves, after `; `: `it removes <a> or <b>, one at random; <fractured> is fractured and stays` (`Essence of Hysteria for #% increased Mana Regeneration Rate (suffix); it removes the unrevealed desecrated suffix or +10(9-12) to Dexterity, one at random; +23(21-25)% to Fire Resistance is fractured and stays`), each by its text on the item without its `(fractured)` marker, an unrevealed one as `the unrevealed desecrated <prefix or suffix>`, one an earlier step of the preview adds as `the <prefix or suffix> an earlier step adds`; `, one at random` only with more than one, `<a> and <b> are fractured and stay` with several, and nothing after the instruction when it may take none. Every other step keeps the blueprint's `say` text: a `remove-desecrated`, quality or manual step, a removal step with no action, and a step that places a target when no target is left for it. The same function makes it for the route's step list, the current step, the overlay and a History entry |
 | Step targets | each step line's target modifiers, as the planning list writes them; empty when the step places none; on a last-resort mark step and the forge after it (1.0.5), the target the forge is asked for |
-| Blocker (since 0.2.0) | a step line's `blocker`, on a state-ordered route's reveal that an Exalted Orb add on the same side follows (the preview's reveal line, and the guide's current step when that is the reveal; null on every other step, and on listed routes): `If <target> is not offered, take <modifiers> (keeps out <ordinary modifiers>): the <prefix or suffix> exalt's chance of a target goes from <before> to <after>`, then `; else <modifiers> (keeps out …): from <before> to <after>` for each further pick, best first, at most three desecrated modifiers in all, equal chances in one pick (`a or b`), `(keeps out …)` left out when a pick keeps nothing out. Since 1.0.1 the whole line ends with ` (<source>)`, where the weights its chances count come from, in the odds' own words (`pre-1.0 weights from poe2db fetched 2026-12-17`): each source said once, two joined by `; `, and no brackets when no chance in the line counts a weight. `<before>` and `<after>` are the odds' percent forms (`~17%`, `~5.0%`, `under 1%`, `certain`). Only desecrated modifiers that raise the exalt's chance are named; with none the line is null (`If +#% to Cold Resistance is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength): the suffix exalt's chance of a target goes from ~17% to ~20% (pre-1.0 weights from poe2db fetched 2026-12-17)`) |
-| Survival (since 0.2.0) | a step line's `survival`, on a state-ordered essence swap whose removal may take an unrevealed desecrated modifier (the preview's step line, and the guide's current step when that is the swap; null on every other step): `The unrevealed desecrated <prefix or suffix> survives the swap <h> in <n> (each modifier it may take equally likely; owner-stated, not established).`, `<n>` the modifiers the removal may take and `<h>` one fewer; then `If it stays, <instruction>.` and `If it goes, <instruction>`, each the instruction of the step the engine takes next on that outcome, composed on the item the outcome leaves (the stays item without the first ordinary non-target the removal may take, the goes item without the unrevealed modifier). When the goes step is a removal with known odds (the side's annulment, Omen of Sinistral or Dextral Annulment), it goes on `, so it spares <the essence's modifier> <h> in <n>; if it takes it, the route re-plans when the item is read again.`, else `.`. With no next step on an outcome, `If it stays, read the item again for the next step.` (and the same for goes) (`The unrevealed desecrated suffix survives the swap 1 in 2 (each modifier it may take equally likely; owner-stated, not established). If it stays, Reveal at the Well of Souls with Omen of Abyssal Echoes for +#% to Cold and Chaos Resistances (suffix). If it goes, Orb of Annulment with Omen of Dextral Annulment to remove +10(9-12) to Dexterity; it takes one modifier at random, so it spares #% increased Mana Regeneration Rate 1 in 2; if it takes it, the route re-plans when the item is read again.`) |
+| Blocker (since 0.2.0) | a step line's `blocker`, on a state-ordered route's reveal that an Exalted Orb add on the same side follows (the preview's reveal line, and the guide's current step when that is the reveal; null on every other step, and on listed routes): `If <target> is not offered, take <modifiers> (keeps out <ordinary modifiers>): the <prefix or suffix> exalt's chance of a target goes from <before> to <after>`, then `; else <modifiers> (keeps out …): from <before> to <after>` for each further pick, best first, at most three desecrated modifiers in all, equal chances in one pick (`a or b`), `(keeps out …)` left out when a pick keeps nothing out. Since 1.0.1 the whole line ends with ` (<source>)`, where the weights its chances count come from, in the odds' own words (`pre-1.0 weights from poe2db fetched 2026-12-24`): each source said once, two joined by `; `, and no brackets when no chance in the line counts a weight. `<before>` and `<after>` are the odds' percent forms (`~17%`, `~5.0%`, `under 1%`, `certain`). Only desecrated modifiers that raise the exalt's chance are named; with none the line is null (`If +#% to Cold Resistance is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength): the suffix exalt's chance of a target goes from ~17% to ~20% (pre-1.0 weights from poe2db fetched 2026-12-24)`) |
+| Survival (since 0.2.0) | a step line's `survival`, on a state-ordered essence swap, or an alloy's since 1.0.7, whose removal may take an unrevealed desecrated modifier (the preview's step line, and the guide's current step when that is the swap; null on every other step): `The unrevealed desecrated <prefix or suffix> survives the swap <h> in <n> (each modifier it may take equally likely: not established; that it can take this one: simulator (Craft of Exile 2), not measured in game, tried with Essence of Hysteria and Swift Alloy).`, `<n>` the modifiers the removal may take and `<h>` one fewer; then `If it stays, <instruction>.` and `If it goes, <instruction>`, each the instruction of the step the engine takes next on that outcome, composed on the item the outcome leaves (the stays item without the first ordinary non-target the removal may take, the goes item without the unrevealed modifier). When the goes step is a removal with known odds (the side's annulment, Omen of Sinistral or Dextral Annulment), it goes on `, so it spares <the swap's own modifier> <h> in <n>; if it takes it, the route re-plans when the item is read again.`, else `.`. With no next step on an outcome, `If it stays, read the item again for the next step.` (and the same for goes) (`The unrevealed desecrated suffix survives the swap 1 in 2 (each modifier it may take equally likely: not established; that it can take this one: simulator (Craft of Exile 2), not measured in game, tried with Essence of Hysteria and Swift Alloy). If it stays, Reveal at the Well of Souls with Omen of Abyssal Echoes for +#% to Cold and Chaos Resistances (suffix). If it goes, Orb of Annulment with Omen of Dextral Annulment to remove +10(9-12) to Dexterity; it takes one modifier at random, so it spares #% increased Mana Regeneration Rate 1 in 2; if it takes it, the route re-plans when the item is read again.`) |
 | Tier relaxation (since 0.2.0) | the preview's `relaxation` text, with no route only: `Lower <target> from T<a> to T<b>: <currency> adds it at T<b>, which unlocks a route.` (`Lower +#% to Fire Resistance from T2 to T3: Greater Essence of Insulation adds it at T3, which unlocks a route.`); the view also carries the modifier id, `from`, `to` and the currency's name, which the buttons use |
 | Branches | `On a hit: …` and `On a miss: …`, naming the next step by its instruction as composed for the route on this item (a step the route left out by the blueprint's text), or this step again, start over, give the item up, or the craft is done; a step with a condition, `this step again until its condition holds, then <next>`. A miss that leads to a removal step says `the new modifier is removed next; the step says how once it is shown`: the modifier does not exist yet, so whittle or annul is decided when that step is shown. A state-ordered route has no transitions: the hit line names the projection's next step by its composed instruction, or says `the craft is done` when the step is the projection's last. The projection is the route the engine previews from the item the step is shown on; when no start of the route fits that item (both sides full, a magic route's item made rare), the one made when the craft started, while every step so far hit; with neither, `On a hit: the next step is picked from the item after the hit`. The miss line is `On a miss: the next step is picked from the item after the miss`, and since 1.0.5, on a forge a target waits for, `On a miss: the craft has failed, and what came instead is fractured for good` |
 | History summary | no outcome word: the targets gained or lost with their tier, a below-floor roll, or the reasons (`gained +#% to Fire Resistance (T3)`). The page puts the word before it; the status line, which shows the summary alone, adds it itself (`Hit: gained +#% to Fire Resistance (T3).`) |
@@ -1542,7 +1603,12 @@ summaries), its disclosure "Average uses, <basis>" (the basis Rust's), and its b
 Since 1.0.4: the heading "Mark the missed modifier", its labels "Frees",
 "Then", "Risk", "Last" and "Cost", its disclosure "What it counts" and its
 buttons "Mark it and go on" and "Keep this route"; a forge step's labels
-"Final" and "Outcome". Since 1.0.5: the heading "Mark a modifier as a last
+"Final" and "Outcome". Since `crafting-helper-imaginary-base`: the heading
+"Plan without an item", its summaries "Plan without an item" and "Change the
+base or item level", its labels "Item class", "Base type", "Filter base types",
+"Chosen: <name>" and "Item level", its button "Plan this base", its help and
+reason lines (§ "Mode none", § "Mode planning"), and the tag "Planned base".
+Since 1.0.5: the heading "Mark a modifier as a last
 resort", the labels "Chance", "Miss" and "Final" in both offers and on a mark
 step, and the group heading "Bloodforged".
 Labels: "Filter modifiers",
@@ -1572,8 +1638,10 @@ text `Explore more crafting on Craft of Exile` (the owner's words) and an
 outward-arrow mark after it (hidden from screen readers); its accessible
 description is "Opens Craft of Exile in your web browser". It is styled as
 a secondary button (border, no accent fill), as Settings is, so it never
-competes with the area's one primary action (Start crafting, or the trade
-panel's search button while that panel is open). Its click sends
+competes with the area's one primary action (Start crafting, on an item
+nobody holds Find a base on trade, or the trade
+panel's search button while that panel is open with one search; with a search
+for each base type the panel has no primary action). Its click sends
 `open_craft_of_exile {}` with no arguments, and Rust opens its one fixed
 address, `https://beta.craftofexile.com/?game=poe2`, in the default
 browser. The page holds no address: no `<a href>` to an outside page, no
@@ -1583,16 +1651,20 @@ status line with `!`.
 ## Find a base on trade
 
 A panel of the main window for starting a craft from a bought base: the
-player picks an item class, a base type, an optional minimum item level and
-the modifiers they want, sees how rare each is to roll on that base, and
-one button opens a trade site search for a **magic** item of that base
-carrying them, ranked by their rarity. Its one question is *"which magic
+player picks an item class, one base type, several or any, an optional
+minimum item level and the modifiers they want, sees how rare each is to
+roll, and opens a trade site search in the browser (one button, or one for
+each of several base types). By default it searches for a **magic** item
+carrying them, ranked by their rarity; the question is then *"which magic
 bases on trade already carry what I want?"*. Since 1.0.1 it can instead
 search for a **rare** base with one chosen modifier **fractured**, the
-start of a Chaos reroll route (§ "The controls", Search for). The app sends the trade site
-nothing for it: Rust builds the link from its fixed prefix, the league
-(Settings, Trade) and the query, and the default browser loads it. The
-panel never buys, whispers, copies to the clipboard or touches the game.
+start of a Chaos reroll route, or, since `crafting-helper-imaginary-base`,
+for a **base to finish this craft**: one that already carries some of the
+targets, cheapest first (measured on two links: owner, 2026-12-23; § "The
+controls", Search for). The app sends the trade site nothing for it: Rust
+builds each link from its fixed prefix, the league (Settings, Trade) and
+the query, and the default browser loads it. The panel never buys,
+whispers, copies to the clipboard or touches the game.
 
 ### Opening and closing
 
@@ -1618,7 +1690,9 @@ in Rust's memory for this run, kept while the panel is closed (reopening
 shows it as it was) and never saved.
 
 Focus: opening moves focus to the panel's heading; closing, either way,
-moves it to the header's Find a base on trade button.
+moves it to the header's Find a base on trade button. Opened from the Start
+bar of an item nobody holds (§ "Mode planning"), it goes back to that button
+while it is still there.
 
 **Filled from the craft** (since 1.0.2). Opening the panel while a craft
 is planning or guiding with a target, Rust fills the selection: the
@@ -1626,8 +1700,11 @@ item's class, its base type when the class's list has it, and each
 target the base offers and the site can search, at most 8, at its floor
 in force; the status line says how many and what was left out. An edited
 selection is kept across a close and reopen until the craft's class,
-base, targets or floors change. The page sends nothing new: the fill is
-Rust's answer to the same `set_trade_search` with `open: true`.
+base, targets or floors change, or until a grabbed base takes the place of
+one planned without an item, even with all four the same. The page sends
+nothing new: the fill is Rust's answer to the same `set_trade_search` with
+`open: true`. From an item nobody holds, *Search for* arrives on "A base to
+finish this craft"; from a grabbed one, on the magic search as before.
 
 ### Layout
 
@@ -1639,12 +1716,12 @@ as the craft area's headings).
 
 | Width | Left column | Right column |
 |---|---|---|
-| from 880 px (960 × 680 by default) | Base, then Match, then League and the Trade link; the Search bar fixed at the column's foot | Modifiers |
-| below 880 px (down to 600 × 480) | Base, Modifiers, Match, League and the Trade link, in that order; the Search bar fixed at the window's foot above the status line | |
+| from 880 px (960 × 680 by default) | Base, Search for, then Match (or It must carry), then League and the Trade link; the Search bar fixed at the column's foot | Modifiers |
+| below 880 px (down to 600 × 480) | Base, Search for, Modifiers, Match (or It must carry), League and the Trade link, in that order; the Search bar fixed at the window's foot above the status line | |
 
-At 960 × 680 the left column's groups (three fields, two choices, the
-league line and a three-line link) fit without scrolling above the Search
-bar, and the right column holds the modifier list, which is the long part.
+At 960 × 680 the left column scrolls under the Search bar, which stays in
+view (its groups fitted without scrolling until the base types became a
+list), and the right column holds the modifier list.
 At 600 × 480 the Modifiers groups scroll together in a sunken box past
 200 px, so Match and the link are not a whole base's list away, and the
 Search bar stays in view, as the craft's Start bar does.
@@ -1662,11 +1739,12 @@ anywhere rather than overflow its box at 600 px.
 
 ### The controls
 
-Every change sends `set_trade_search { search: { open, class, base,
-item_level, picks: [{ mod_id, floor }], both_slots } }` with the **whole
-selection**, as `set_targets` sends the whole target list: `class` and
-`base` are `null` until chosen, `item_level` is `null` for none, `floor`
-is `null` for "Any tier". No field names an address, and the page sends
+Every change sends `set_trade_search { search: { open, class, bases,
+any_base, item_level, picks: [{ mod_id, floor }], both_slots, search_for,
+strength } }` with the **whole selection**, as `set_targets` sends the whole
+target list: `class` is `null` until chosen, `bases` is empty until one is
+and with `any_base`, `item_level` is `null` for none, `floor` is `null` for
+"Any tier". No field names an address, and the page sends
 no link. Rust validates and sends the next view; a refusal leaves the
 selection as it was and says why in the status line with `!`.
 
@@ -1677,11 +1755,21 @@ selection as it was and says why in the status line with `!`.
   order (Rust's names: "Rings", "Gloves", "Jewels", …). Choosing a class
   clears the base and the picks (Rust does it, and the status line says
   how many picks were cleared, so a slip of the select is not silent).
-- **Base type**, a native select labelled "Base type": "Choose a base",
-  then the chosen class's bases in the view's order ("Sapphire Ring").
-  Disabled until a class is chosen. Choosing another base keeps the picks
-  the new base offers and drops the rest; the status line says how many
-  were dropped (Rust's words).
+- **Base types**, a group of native checkboxes (one select of one base
+  until `crafting-helper-imaginary-base`). Before a class is chosen: "Choose
+  an item class to see its base types." Then **Any base type**, and under it
+  the class's base types in the view's order, in the list of § "Mode none"
+  (`components/BaseList.svelte`: the filter "Filter base types", the box that
+  scrolls past 168 px, "Chosen: Ancient Mitts, Bolstered Mitts" above them).
+  Checking a name adds it, unchecking drops it; checking *Any base type*
+  clears the names, and checking a name clears *Any base type*. Each box shows
+  the view's choice until the next view. At most **10**: then Rust's line `At
+  most 10 base types in one search.` shows above the list and the unchecked
+  names are disabled with it as their description. The modifiers offered are
+  those any chosen base rolls. A change keeps the picks still offered and
+  drops the rest, and with no base type left the picks are cleared; the status
+  line says how many (Rust's words). To move from one base to another without
+  losing the picks, check the new one before unchecking the old.
 - **Minimum item level**, a number field labelled "Minimum item level",
   with the help line "Optional. Empty searches any item level; a higher
   level reaches better tiers." It sends on change (Enter, or leaving the
@@ -1700,11 +1788,12 @@ selection as it was and says why in the status line with `!`.
 **Modifiers** (right column, heading "Modifiers"): the help line "Weight:
 higher is rarer. 12.0 means about 1 in 12 modifiers added to that side of
 this base is this one, at the floor or better. The search ranks results by
-these weights. Most weights are poe2db's, from before 1.0; where poe2db
-has none, Craft of Exile 2's; a picked modifier says which." (the design
-critique's finding: a bare number has no scale, and 1 in N is what the
-weight is; since 1.0.1 the last sentence, because the weights now come
-from two sources) and a filter field "Filter modifiers" that narrows the rows by
+these weights. Most weights are poe2db's, from before 1.0 except on the
+classes 1.0 added. Where poe2db has none, or still shows one that patch 1.0.1
+changed, they are Craft of Exile 2's. A picked modifier says which." (the
+design critique's finding: a bare number has no scale, and 1 in N is what the
+weight is; since 1.0.1 the sentences about the sources, because the weights
+now come from two) and a filter field "Filter modifiers" that narrows the rows by
 text as the player types (the page's own state, as the craft's filter;
 with no match, "No modifier matches “<text>”."). Then two groups,
 "Prefixes" and "Suffixes", each heading with its count of picks
@@ -1734,6 +1823,11 @@ is one line:
   "default" after the number, as an outlined caption-size tag (the
   "target" tag's style), never a colour or a mark alone.
 
+With several base types or any, a row that not all of them can roll says so
+under its text, picked or not, as the checkbox's description: "Not on Barbed
+Bracers", or with any base type the kinds of base, "Not on these kinds of
+base: Evasion; Energy Shield" (the view's `lacked_by`).
+
 A picked row adds, under its text:
 
 - its **floor select**, labelled "Floor for <modifier text>", whose
@@ -1741,8 +1835,9 @@ A picked row adds, under its text:
   tier reachable at the item level. A stricter floor raises the row's
   weight (a better tier is rarer), so the number changes with the floor;
 - since 1.0.1, for a real weight, the line `weight: <source>` in muted
-  text, Rust's (`weight: pre-1.0, poe2db fetched 2026-12-17`, `weight:
-  Craft of Exile 2 read 2026-12-17, poe2db shows only its placeholder`),
+  text, Rust's (`weight: pre-1.0, poe2db fetched 2026-12-24`, without `pre-1.0,`
+  on a class 1.0 added, `weight:
+  Craft of Exile 2 read 2026-12-24, poe2db shows only its placeholder`),
   so the help line's "a picked modifier says which" holds;
 - for a default weight, the line `default: <reason>` in muted text, the
   reason as Rust sends it (why the data has no weight here). Above the
@@ -1765,11 +1860,13 @@ cannot pick. A base with none leaves the disclosure out.
 
 **Search for** (since 1.0.1; a group headed "Search for", a native radio
 group in the Base column, under Minimum item level): "A magic base" (the
-default, the search as it was) and "A rare base with a fractured
-modifier", each with a muted line under its label, "Carries your picks;
-you craft it from magic." and "Has your one pick fractured, so a Chaos
-reroll keeps it.". Its value rides in `set_trade_search` as `fractured`
-(`false` by default). In 1.0.1 the fractured choice carried a tag saying
+default, the search as it was), "A rare base with a fractured modifier" and,
+since `crafting-helper-imaginary-base`, "A base to finish this craft", each
+with a muted line under its label, "Carries your picks; you craft it from
+magic.", "Has your one pick fractured, so a Chaos reroll keeps it." and
+"Already carries one or more of your picks; you craft the rest.". Its value
+rides in `set_trade_search` as `search_for` (`magic`, `fractured` or
+`craft_start`; a `fractured` switch before). In 1.0.1 the fractured choice carried a tag saying
 its results were not yet checked, and a line saying what to check; the owner
 checked the search on 2026-12-18 ("it does work, just tested it"), and
 1.0.2 drops both, so the choice is its name and its line like the magic
@@ -1792,6 +1889,28 @@ In the fractured mode:
   row's tooltip and the checkbox's description;
 - the weights, the floors, the item level and the league work as in the
   magic search, and the link and the Search button are the same controls.
+
+In the search for a **base to finish this craft**, the Match group gives its
+place to **It must carry**, a native radio group sent as `strength`:
+
+- "At least one of them" ("Any one of your picks, however common.");
+- "As good as the hardest one", the default ("One of your picks or more,
+  together worth your hardest one.");
+- "Two or more" ("Two of your picks, together worth your hardest one.").
+
+Under it Rust's count line says what is asked for, the minimum sum, what
+"hardest" means and that results come cheapest first, and Rust's
+`search_notes` follow, a line each: a rarity left out and, where a better tier
+would bring it back, which; that magic bases of a lower item level would do
+with the picks as they are, when they would; a route not found, or a check
+that could not be made and why; why there is no minimum sum; and what to look
+at before buying. The Modifiers' help line then says "The trade site shows
+a result's total of them as its Weighted Sum." where the other searches say
+the search ranks by the weights.
+
+With **any base type**, Rust's `skip_line` stands under the count line in
+every mode when the site still shows kinds of base that cannot roll every
+pick, naming them to skip.
 
 **Match** (a group headed "Match", a native radio group): "Both slots"
 (the default) and "At least one", each with a muted line under its label
@@ -1819,10 +1938,13 @@ link", then the link in a **read-only** multi-line field (a `textarea` with
 anywhere, focusable and selectable so the keyboard can scroll it), and the
 help line "Select it and press Ctrl+C to copy it." The page never makes
 it a link: no `<a href>`, no `window.open`, no change of `location`; the
-app writes nothing to the clipboard.
+app writes nothing to the clipboard. With a search for each base type the
+links are folded into one closed disclosure, "Trade links: <n>", each field
+labelled "Trade link for <base type>", under the help line "Select one and
+press Ctrl+C to copy it."
 
-**The Search bar**: the window's primary button for as long as the panel
-is open, **Search on the trade site**, with an outward-arrow mark after
+**The Search bar**: with one search, the window's primary button for as long
+as the panel is open, **Search on the trade site**, with an outward-arrow mark after
 the text (hidden from screen readers) and the accessible description
 "Opens the trade site in your web browser". It sends `open_trade_search
 {}`, with no arguments; Rust opens the link it built from its own state in
@@ -1830,13 +1952,28 @@ the default browser. It is enabled only when the view says a search can
 be opened; while disabled, the line beside it says why, as Rust sends it.
 A failure to open shows in the status line with `!`.
 
+**A search for each base type.** One link names one base type (as far as
+anything read of the site's search shows; a static reading), so with several
+(or with any jewel, where only some kinds fit) the bar holds a button for each
+of the view's `searches` in place of that one button: the line "One search for
+each base type:", then "Search <base type>" with the same outward arrow and
+description, side by side while they fit. Each sends `open_trade_base { base
+}`, the name alone, and opens one page. A base type that cannot take the picks
+is not dropped: its button is disabled beside Rust's reason (`Cannot roll #%
+increased Armour.`), which is also its description. In the search for a base
+to finish the craft each button has Rust's `asks` beside it (`Rare only, a sum
+of 257 or more`), since the bases may differ. They are equal choices, so they
+are secondary buttons and the bar has no primary one. They scroll past four
+rows, and past two below 880 px, so ten of them never take the pane.
+
 ### Each state
 
 - **No class** (the panel just opened, the default): Item class on
-  "Choose a class", Base type disabled; the Modifiers column says "Choose
+  "Choose a class", Base types saying "Choose an item class to see its base
+  types."; the Modifiers column says "Choose
   an item class to see its modifiers."; no count line, no link; the
   Search button disabled beside Rust's `Choose an item class.`
-- **No base**: a class chosen, Base type on "Choose a base"; Modifiers
+- **No base**: a class chosen, no base type checked; Modifiers
   says "Choose a base type to see its modifiers."; disabled beside
   `Choose a base type.`
 - **No pick**: the base's rows, each with its weight, none checked; no
@@ -1867,6 +2004,16 @@ A failure to open shows in the status line with `!`.
 - **Fractured, several picks**: the same, with the Search button disabled
   beside Rust's `! A fractured search takes one modifier: remove <n>.` and
   no link; the picks are all kept.
+- **A base to finish this craft** (`trade-craft-start`): the panel opened from
+  an item nobody holds: the third choice, It must carry on "As good as the
+  hardest one", the count line, the notes, the link and the Search button.
+- **Several base types** (`trade-several-bases`): a button for each in the
+  Search bar, one greyed with its reason, the links folded away.
+- **Any base type** (`trade-any-base`): one link and the one Search button, the
+  kinds of base to skip named under the count line.
+- **Any base type, none fits** (`trade-any-none-fits`): no link; disabled
+  beside Rust's `! No Gloves base can roll all 2 modifiers together: remove
+  one.`
 
 ### The trade panel's Rust-produced copy
 
@@ -1876,7 +2023,7 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 |---|---|
 | Class and base names | Rust's, from the shipped data (`Rings`, `Sapphire Ring`) |
 | Modifier text | as the data writes it, a line each (`+# to maximum Life`) |
-| Weight | one decimal, `12.4`; the source `spawn` or `default`, and for a default its reason. Since 1.0.1 a real weight's source line, `weight: pre-1.0, poe2db fetched <date>` or `weight: Craft of Exile 2 read <date>, poe2db shows only its placeholder` |
+| Weight | one decimal, `12.4`; the source `spawn` or `default`, and for a default its reason. Since 1.0.1 a real weight's source line, `weight: pre-1.0, poe2db fetched <date>` (`weight: poe2db fetched <date>` on a class 1.0 added), with `; Craft of Exile 2 read <date>` when both are counted, or `weight: Craft of Exile 2 read <date>, poe2db shows only its placeholder` |
 | Fractured search (since 1.0.1) | the count line `The search asks for a rare item with <modifier> fractured.`; why there is no link, `! A fractured search takes one modifier: remove <n>.`; a disabled row's reason, `no fractured stat for this modifier on the trade site` |
 | Floor options | `Any tier` (the default), then `At least T<n>` per reachable tier |
 | Suggested item level | a whole number, the level the most demanding picked floor tier needs (`65`); none with no floor picked. The page writes it into the field's placeholder and the help line |
@@ -1884,26 +2031,42 @@ The page renders these as sent; `ch-app`'s tests pin each form.
 | Count line | `The search asks for two: one prefix and one suffix.`, `The search asks for at least one of your picks.`, `Your picks are all suffixes and a magic item holds one, so the search asks for one.` (prefixes alike) |
 | Why there is no link | `Choose an item class.`, `Choose a base type.`, `Pick at least one modifier.`, `! Too many modifiers for one link: remove one.` |
 | Pick limit | `At most 8 modifiers in one search.` |
+| Base limit | `At most 10 base types in one search.` |
+| Base to finish the craft, count line | `The search asks for a rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 257 or more. The hardest is the pick worth the most at its floor. Results come cheapest first.`; `a magic base` or `a magic or rare base` alike, `at least two of your picks, each at its floor or better`, `a least weighted sum, for each base type its own` when they differ, no sum in "At least one of them", and `The odds of these modifiers are not known, so each counts the same` in place of what "hardest" means with a default weight |
+| Base to finish the craft, notes | `Magic bases are left out: the helper does not make a magic base rare when its wanted prefix is below its two best tiers. Ask for T2 or better on +# to maximum Life and Adds # to # Physical Damage to Attacks to include them.` when a wanted prefix below its two best tiers is the only cause: each such pick by its name in the panel, with the lowest tier that would do, picks with different tiers each with their own (`T2 or better on <pick> and T3 or better on <pick>`). The tiers are those of item level 82, where every tier can roll (or of the level asked for, when higher), whatever the craft's own level is. When every pick can start the craft on a magic base of the lowest item level that can take the picks and the targets, or of the level asked for when that is higher, a second line follows: `That is so at item level 82. At item level 60 a magic base can start this craft with your picks as they are, but the search asks only for a lowest item level, so it leaves those out too.` For any other cause, `Magic bases are left out: not every one of your picks can start this craft on one.` (`Rare bases` alike), `No route was found from a base with one of your picks: check the routes after you grab the base you buy.`, or, when the engine cannot be asked, `Whether a magic or a rare base has a route could not be checked: <why>.`; when a minimum sum is wanted and cannot be asked for, `No minimum worth is asked for: a chosen modifier has no number the trade site could add up.` or `No minimum worth is asked for: some of the chosen modifiers have no known weight, so the hardest one cannot be told.`; then always `Before you buy, look at the base's other modifiers: the search does not ask for free slots, and a low tier of one of your picks still adds a little to the sum but blocks that modifier.`; a note of some base types alone starts with the name |
+| What one base type's search asks for | `Rare only, a sum of 257 or more`, `Magic only`, `Magic or rare` |
+| Why a base type has no search | `Cannot roll #% increased Armour.` |
+| Kinds of base to skip | `Skip these in the results, which cannot roll every pick: Armour and Evasion; Armour and Energy Shield.` |
+| Any base, none fits | `! No Gloves base can roll all 2 modifiers together: remove one.` |
 | League | the saved league's id (`Conquerors of Wraeclast`) |
 | League note (since 1.0.1) | `The saved league is not in the current list and may have ended.`; null while a list holds the league. It names no league |
-| The link | `https://www.pathofexile.com/trade2/search/poe2/<league>?q=<query>`, both percent-encoded |
+| The link | `https://www.pathofexile.com/trade2/search/poe2/<league>?q=<query>`, both percent-encoded; in the search for a base to finish a craft the query's `:` and `,` stay literal |
 | Status lines | `Opened the trade search in your browser.`, `! Couldn't open the browser: <error>`, the refusal reasons, the count of picks a new base dropped |
 | Settings, Trade note | `Refreshed: 6 leagues from the trade site.`, `Refreshed: 5 leagues from the trade site; 1 skipped.`, `! Not refreshed: <reason>. The list and your league are unchanged.`, `! League not saved: <reason>.`; while the saved league may have ended, the league note above, alone or after one of these |
 
 ### The trade panel's UI-owned copy
 
 Buttons: "Find a base on trade", "Back to the craft", "Search on the trade
-site", "Change". Headings and labels: "Find a base on trade", "Base",
-"Item class", "Base type", "Minimum item level", "Modifiers", "Filter
+site", "Search <base type>", "Change". Headings and labels: "Find a base on
+trade", "Base", "Item class", "Base types", "Any base type", "Filter base
+types", "Chosen: <names>", "One search for each base type:", "Trade links:
+<n>", "Trade link for <base type>", "Minimum item level", "Modifiers", "Filter
 modifiers", "Prefixes", "Suffixes", "<n> picked", "Floor for <modifier
 text>", the tag "default", "Not searchable on trade: <n>", "prefix",
 "suffix", "Match", "Both slots", "At least one", "League", "Trade link",
 and since 1.0.1 "Search for", "A magic base", "A rare base with a
 fractured modifier", and the lines "Carries your picks; you craft it
 from magic." and "Has your one pick fractured, so a Chaos reroll keeps
-it." (1.0.1's tag on the fractured choice and its line are gone since
+it.", and since `crafting-helper-imaginary-base` "A base to finish this
+craft", "Already carries one or more of your picks; you craft the rest.", "It
+must carry", "At least one of them", "As good as the hardest one", "Two or
+more" and their three lines (§ "The controls"), "Not on <base types>" and "Not
+on these kinds of base: <kinds>" (1.0.1's tag on the fractured choice and its line are gone since
 1.0.2).
-Placeholders, hints and help: "Choose a class", "Choose a base", "Optional.
+Placeholders, hints and help: "Choose a class", "Choose an item class to see
+its base types.", "No base type matches “<text>”.", "Select one and press
+Ctrl+C to copy it.", "The trade site shows a result's total of them as its
+Weighted Sum.", "Optional.
 Empty searches any item level; a higher level reaches better tiers." (no
 floor picked), "Optional. Empty searches item level <n> and up, which your
 tier floors need; a higher level reaches better tiers." (a suggestion
@@ -1912,9 +2075,9 @@ placeholder),
 "A prefix and a suffix from your picks.", "Any one of your picks.",
 "Weight: higher is rarer. 12.0 means about 1 in 12 modifiers added to that
 side of this base is this one, at the floor or better. The search ranks
-results by these weights. Most weights are poe2db's, from before 1.0;
-where poe2db has none, Craft of Exile 2's; a picked modifier says
-which.", "“default” marks a side where some modifier
+results by these weights. Most weights are poe2db's, from before 1.0 except
+on the classes 1.0 added. Where poe2db has none, or still shows one that patch
+1.0.1 changed, they are Craft of Exile 2's. A picked modifier says which.", "“default” marks a side where some modifier
 has no known weight, so all its modifiers count the same; a picked modifier
 says why.", "Choose an item class to see its modifiers.",
 "Choose a base type to see its modifiers.", "No modifier matches
@@ -2129,6 +2292,8 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `craft-mark-offer`, `craft-mark-step`, `craft-forge` (since 1.0.4) | A missed reveal with the offer to mark it (cost off); the offer taken, the mark step current and the history empty; the forge step with its final warning and one Bloodmark's outcome |
 | `craft-last-resort-offer`, `craft-last-resort-step`, `craft-forge-awaited` (since 1.0.5) | The prefixes full with a target missing, and the last-resort offer (cost off); the offer taken, the mark step current with its chance, miss and final warning; the Forgemark on the item, named, and the forge its target waits for, whose miss ends the craft |
 | `craft-bloodforged-target` (since 1.0.5) | An amulet with a Bloodforged modifier chosen: the picker's last group with its note, every other row disabled with its reason, `odds unknown` for it in the picker, the chosen list, the route's target list and its mark and forge steps |
+| `craft-imaginary` (`crafting-helper-imaginary-base`) | A white Sapphire Ring at item level 82 planned without an item, no target yet: "Planned base" and the note under its facts, the picker folded under it, *Find a base on trade* the main button, Start crafting disabled with Rust's reason |
+| `craft-imaginary-targets` (`crafting-helper-imaginary-base`) | The same with the three resistances as targets: the route, chance and tries a white ring has; Start crafting still disabled |
 | `grab-unknown-mark` (since 1.0.5) | A mark in a wording the helper does not know: the item refused, the line quoted and where to report it |
 | `trade-empty` | The trade panel just opened over a planning craft: no class chosen, the Search button disabled with `Choose an item class.` |
 | `trade-picking` | Rings, Sapphire Ring, item level 75, one prefix and one suffix picked at Any tier, Both slots: the count line asks for two, every row's weight (each suffix's the default, with the picked one's reason), the link shown, Search enabled |
@@ -2137,6 +2302,11 @@ pickers read is `fixtures/catalogue.json`, written by the same test.
 | `trade-floor` | Boots, Bangled Sandals, the item level blank, movement speed picked at least T2: the field's placeholder `65`, the help line saying the search uses item level 65 and up, the link's item-level filter 65 |
 | `trade-refused` | After `trade-picking`, a `set_trade_search` naming a base the class does not have: `!` the reason in the status line, the selection and the link kept |
 | `trade-fractured` (since 1.0.1) | "A rare base with a fractured modifier" with one pick: no Match group, the count line asking for it fractured, the link shown, rows without a fractured stat disabled with their reason |
+| `trade-from-craft` (since 1.0.2) | The panel opened over a planning craft and filled from it: the three resistances at their floors, leading as "From the craft" |
+| `trade-craft-start` (`crafting-helper-imaginary-base`) | Opened over an item nobody holds, four targets at T3: "A base to finish this craft", It must carry on "As good as the hardest one", the count line with the sum, the note that magic bases are left out and what to look at before buying |
+| `trade-several-bases` (`crafting-helper-imaginary-base`) | Three Gloves base types, two picks: a button for each, Barbed Bracers' greyed beside `Cannot roll #% increased Armour.`, two links folded away, that row's "Not on Barbed Bracers" |
+| `trade-any-base` (`crafting-helper-imaginary-base`) | The same picks with *Any base type*: one link by the class, the kinds of base to skip |
+| `trade-any-none-fits` (`crafting-helper-imaginary-base`) | Any Gloves with two picks no kind of base rolls together: no link, the Search button disabled beside `!` the reason |
 | `prices-asking`, `prices-ready`, `prices-none` (`crafting-helper-1-0-cost`) | *Show average cost* saved on and nothing grabbed: the price request in flight, read, and failed. The page draws nothing of them without a route |
 | `cost-priced` | The fractured target's Chaos reroll, priced: the Cost line per attempt, the thin mark, the stamp, the empty Base price field, each step's cost |
 | `cost-compared` | Both reroll routes priced: the recommendation compares cost per finished item, the base not counted |
@@ -2171,7 +2341,8 @@ fixture: `overlay-active` for an active guide, `craft-replan` and
 Outside Tauri (`npm run dev`, port 1422) each page renders a fixture chosen
 by the query's `state`: `http://127.0.0.1:1422/?state=empty` (default
 `grabbed-item`; the craft window's states are `?state=craft-planning` and
-the other `craft-*` names),
+the other `craft-*` names, where *Plan this base* and its class select log
+`plan_base`),
 `http://127.0.0.1:1422/overlay.html?state=overlay-active` (the default; any
 view fixture's name works, `craft-done` for instance, and `scene=bright` or
 `scene=dark` paints a flat white or near-black stand-in for the game behind
@@ -2185,7 +2356,8 @@ paste is not shown as a grab, a target change does not re-plan, the
 Craft of Exile button logs `open_craft_of_exile` and opens nothing, the
 trade panel's states are `?state=trade-picking` and the other `trade-*`
 names (a pick logs `set_trade_search`, the Search button logs
-`open_trade_search` and opens nothing), and the Settings window's
+`open_trade_search`, and each base type's button in `trade-several-bases`
+logs `open_trade_base`, all opening nothing), and the Settings window's
 `?state=trade-league` and the other `trade-league-*` names show the Trade
 section, whose refresh button logs `refresh_trade_leagues` and requests
 nothing. The average cost's states are `?state=cost-priced` and the other
@@ -2236,7 +2408,20 @@ none.
   the app, carries no such mark and says whether the panel is open
   (`aria-pressed`).
 - Opening the trade panel moves focus to its heading; closing it moves
-  focus back to the header's Find a base on trade button.
+  focus back to the button that opened it, the header's or the Start bar's
+  (the header's when that one is gone).
+- *Plan without an item* is native controls in tab order: the class select,
+  the filter, the base types as one radio group (one tab stop, the arrow keys
+  move in it and send nothing), the level, Plan this base. The disabled button
+  says why in text beside it. An item nobody holds is told by the words
+  "Planned base" and Rust's note, not by a colour.
+- The trade panel's base types are native checkboxes in a labelled group,
+  *Any base type* first, each a tab stop that Space toggles; the filter before
+  them shortens the way, and "Chosen: …" names what is checked. At the limit
+  the disabled ones are described by Rust's line.
+- The buttons of several base types are a group labelled by its line. Each
+  names its base type and says it opens the web browser; a disabled one is
+  described by its reason, which also stands beside it.
 - The trade panel's modifier rows are checkboxes in two labelled groups;
   each row's weight sits inside its label, so a screen reader hears "+# to
   maximum Life, weight 12.4" (", default" after a default weight). Rows
@@ -2264,7 +2449,8 @@ none.
   offer (since 1.0.5) are each a group labelled by its heading, which
   describes both its buttons; the cost and chance disclosures are
   native `details`. Announcement and focus are the better route's.
-- A disabled Start crafting says why in text beside it.
+- A disabled Start crafting says why in text beside it, on an item nobody
+  holds too, where the reason is Rust's.
 - End craft's in-place question is a group with its sentence as the label;
   focus moves to its Keep crafting button when it opens, so a second
   Enter does not end the craft.
@@ -2340,6 +2526,8 @@ on, the Exile theme's well texture counted as its `--color-panel-bg`):
 | `craft/Targets.svelte` | `.target-text` | `--color-text-primary` | `--color-panel-raised` |
 | `craft/ItemPanel.svelte` | `.item-title` | `--color-text-primary` | `--color-panel-bg` |
 | `craft/ItemPanel.svelte` | `.line` | `--color-text-primary` | `--color-panel-bg` |
+| `components/BaseList.svelte` | `.names` | `--color-text-primary` | `--color-panel-bg` |
+| `components/BaseList.svelte` | `.name` | `--color-text-primary` | `--color-panel-sunken` |
 | `trade/TradeModifiers.svelte` | `.name` | `--color-text-primary` | `--color-panel-sunken` |
 | `trade/TradeModifiers.svelte` | `.weight` | `--color-text-primary` | `--color-panel-sunken` |
 | `overlay/Overlay.svelte` | `.instruction` | `--color-text-primary` | `--color-panel-bg` |
@@ -2393,8 +2581,9 @@ the Settings window) set two rules, each pinned by a page test in
   row, which centres it on the text's line (`align-items: center`); the
   box drops the browser's own margins, so it starts on the group heading's
   edge, and its name starts two space units (8 px) after it. The currency
-  picker's entries, its "Blocked only" toggle, the target choices and the
-  trade panel's modifier rows all follow it.
+  picker's entries, its "Blocked only" toggle, the target choices, the base
+  types (radios and checkboxes) and the trade panel's modifier rows all
+  follow it.
 
 Fixed by the review:
 

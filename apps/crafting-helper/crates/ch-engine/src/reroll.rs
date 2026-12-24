@@ -9,18 +9,21 @@
 
 use ch_blueprint::catalogue::{id_from_name, SwapKind, SWAP};
 use ch_blueprint::{Side, Step};
-use ch_data::{low_high, Kind, Odds};
+use ch_data::{low_high, Kind, Odds, Section};
 use ch_item::Rarity;
 
 use crate::conflict;
-use crate::context::{side_of, side_word, Ctx, Role, State};
+use crate::context::{kind_of, side_of, side_word, Ctx, Role, State};
 use crate::last_resort;
-use crate::odds::{add_chance, removal_random, swap_removal_side, with_basis_note};
+use crate::odds::{
+    add_chance, only_way_added, removal_random, swap_removal_side, with_basis_note,
+    with_crystallisation_note,
+};
 use crate::route::{ChosenAction, Leaves};
 use crate::slots::{at_risk, take_rank, Takes, SIDES, TAKE_RANKS};
 
 /// Whether the step is the safe swap: an alternative names the `swap`
-/// placeholder (`ch-blueprint` keeps it the step's one alternative).
+/// placeholder (`ch-blueprint` lets no other currency beside it).
 pub(crate) fn is_swap_step(step: &Step) -> bool {
     step.actions
         .iter()
@@ -65,10 +68,13 @@ pub(crate) fn reroll_one(st: &State) -> Option<usize> {
 /// nothing). Line text is never compared. The data tool pairs a currency
 /// with a tier only when their ranges are equal, so no shipped pair fails
 /// this guard; it stays for the next data refresh
-/// (`swap_currency_with_other_values_than_its_tier_aims_at_nothing`).
+/// (`swap_currency_with_other_values_than_its_tier_aims_at_nothing`). A
+/// target only an essence or alloy adds is matched to its one currency when
+/// the class is loaded (`ch_data`'s `essence_only`), so the same lookup finds
+/// it; no swap currency adds a desecrated or Bloodforged target.
 pub(crate) fn swap_currency(ctx: &Ctx, t: usize) -> Option<String> {
     let target = &ctx.targets[t];
-    if !target.is_normal() {
+    if !matches!(target.section, Some(Section::Normal | Section::Essence)) {
         return None;
     }
     let tiers = ctx.data.mod_tiers(&target.mod_id, ctx.variant)?;
@@ -91,13 +97,28 @@ pub(crate) fn swap_currency(ctx: &Ctx, t: usize) -> Option<String> {
         })
 }
 
-/// The target the safe swap aims at, with its swap currency: the first
+/// The target the safe swap aims at, with its swap currency: the one the
+/// crafted place is kept for ([`crafted_place_kept_for`]), else the first
 /// missing target, in target order, that one aims at and the player did
 /// not block.
 pub(crate) fn swap_aim(ctx: &Ctx, st: &State) -> Option<(usize, String)> {
-    st.missing(ctx.targets.len())
+    let missing = match crafted_place_kept_for(ctx, st) {
+        Some(t) => vec![t],
+        None => st.missing(ctx.targets.len()),
+    };
+    missing
         .into_iter()
         .find_map(|t| swap_currency(ctx, t).map(|id| (t, id)))
+}
+
+/// The missing target only an essence or alloy adds, while its currency is
+/// not blocked: the item's one crafted place is its (docs/models/
+/// crafting-slots-spec.md, "A target only an essence or alloy adds"), so no
+/// other target takes a crafted currency meanwhile.
+pub(crate) fn crafted_place_kept_for(ctx: &Ctx, st: &State) -> Option<usize> {
+    st.missing(ctx.targets.len())
+        .into_iter()
+        .find(|&t| ctx.targets[t].section == Some(Section::Essence) && swap_currency(ctx, t).is_some())
 }
 
 /// The positions in `st.mods`, prefixes first, then fillers, then
@@ -128,6 +149,50 @@ pub(crate) fn swap_at_risk(
     (ordered, false)
 }
 
+/// The side the rule `safe` gives a swap currency's Crystallisation omen
+/// (docs/models/crafting-slots-spec.md, "Side rules"), `currency` adding
+/// target `t`: `t`'s own side when a removal kept to it takes something and
+/// no target, else the other side when that one does and `t`'s side has a
+/// free slot for the modifier, else `t`'s side. Under a `forced` conflict
+/// the removal takes the conflicting modifier, wherever it is.
+pub(crate) fn safe_side(ctx: &Ctx, st: &State, currency: &str, t: usize) -> Kind {
+    let own = ctx.targets[t].side;
+    let forced = conflict::forced_removal(ctx, st, currency, Some(t));
+    let safe = |side: Kind| {
+        let risk = match forced {
+            Some(i) if st.mods[i].side == side => vec![i],
+            Some(_) => Vec::new(),
+            None => at_risk(st, Takes::Any(Some(side))),
+        };
+        !risk.is_empty()
+            && !risk
+                .iter()
+                .any(|&i| matches!(st.mods[i].role, Role::Wanted(_)))
+            && (side == own || st.free(own) > 0)
+    };
+    if !safe(own) {
+        if let Some(other) = SIDES.into_iter().find(|&s| s != own && safe(s)) {
+            return other;
+        }
+    }
+    own
+}
+
+/// Why the safe swap `action`, adding target `t`, does nothing on the item
+/// or has no room, beyond what `conflict::swap_unfit` refuses: a removal
+/// with nothing to take, or an omen that keeps it off the full side its
+/// modifier lands on (`crystallisation-special-essences`).
+pub(crate) fn swap_misfit(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> Option<&'static str> {
+    let own = ctx.targets[t].side;
+    if action.side.is_some_and(|s| kind_of(s) != own) && st.free(own) == 0 {
+        return Some("no free slot where its modifier lands: its omen keeps the removal to the other side");
+    }
+    swap_at_risk(ctx, st, action, t)
+        .0
+        .is_empty()
+        .then_some("no modifier its removal could take on its side")
+}
+
 /// The targets among what the safe swap's removal may take, and how many
 /// it may take (`removal-equally-likely`).
 pub(crate) fn swap_loss(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> (u64, u64) {
@@ -141,20 +206,26 @@ pub(crate) fn swap_loss(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) 
 
 /// The safe swap's odds: its currency adds the target, and its removal
 /// takes a non-target (the conflicting one under `forced`; otherwise any
-/// that is not fractured on the side it comes from, each as likely).
+/// that is not fractured on the side it comes from, each as likely). With
+/// a Crystallisation omen on a single-tier essence the basis names that
+/// fact, and for a target nothing else adds it says so.
 pub(crate) fn swap_odds(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> Odds {
     let add = Odds::certain(
         true,
-        format!("{} adds {}", action.name, ctx.targets[t].mod_id),
+        format!(
+            "{} adds {}{}",
+            action.name,
+            ctx.targets[t].mod_id,
+            only_way_added(ctx, action, t)
+        ),
     );
     if let Some(i) = conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
         let wanted = matches!(st.mods[i].role, Role::Wanted(_));
-        return add.times(&Odds::certain(
-            !wanted,
-            conflict::forced_basis(ctx, st, &action.uses, i),
-        ));
+        let removal = Odds::certain(!wanted, conflict::forced_basis(ctx, st, &action.uses, i));
+        return add.times(&with_crystallisation_note(removal, action));
     }
-    add.times(&removal_random(st, swap_removal_side(ctx, st, action, t)))
+    let removal = removal_random(st, swap_removal_side(ctx, st, action, t));
+    add.times(&with_crystallisation_note(removal, action))
 }
 
 /// The sides the reroll's replacement can land on once its removal is made:

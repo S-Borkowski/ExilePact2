@@ -167,7 +167,7 @@ free slot. They work in listed blueprints too.
 | `id` | yes | Unique in the blueprint; `goto:` names it. |
 | `say` | yes | The blueprint's own short instruction. The player sees it only where the app does not compose the instruction from the step's data: a `fill`, `remove-desecrated`, `manual` or (since 1.0.4) `forge` step (the last with `; then grab the item` after it), a step that places a target when no target is left for it, and a branch line naming a step the route left out. Everywhere else the craft window names the currency, its omens and the modifiers the step places or removes, and for a step that may whittle or annul, which of the two the modifier levels call for ([`README.md`](README.md) § "Overview"; in a state-ordered blueprint, the alternative the engine's removal rule took). Whatever omen the text promises, an action of the step must carry (§ "Actions, ids and placeholders"). |
 | `goal` | yes | What the step is for, and so what the engine checks after it (below). |
-| `side` | no | `prefix` or `suffix`: the side an add or remove goal is about. A state-ordered step may give a side rule instead: `target`, `close`, `blocked`, on a `remove-down` step only `unwanted` or, since 1.0.5 and on a `fill` step only, `to-mark` (§ "State-ordered blueprints"). |
+| `side` | no | `prefix` or `suffix`: the side an add or remove goal is about. A state-ordered step may give a side rule instead: `target`, `close`, `blocked`, on a `remove-down` step only `unwanted`, since 1.0.5 on a `fill` step only `to-mark` or, since 1.0.7 on an `add-wanted` step of swap currencies only, `safe` (§ "State-ordered blueprints"). |
 | `bind` | no | Which target the step aims at (below). A `reveal` or `convert` step needs one. |
 | `requires` | no, listed only | A condition that must hold before the step is taken. When it does not, the guide says which part failed and stops ("stuck"); it never picks another step by itself. |
 | `guard` | no, state-ordered only | A condition: the step is a candidate only while it holds (`guard = { one_side_open = true }`). |
@@ -196,7 +196,7 @@ whose `when` did not resolve, is skipped, and the guide says so.
 | `remove-desecrated` | The desecrated modifier went. |
 | `convert` | A flux turned one modifier into the bound target. |
 | `fracture` | A target became fractured (since 0.1.4). Another modifier fractured is a miss. Its actions must fracture: a Fracturing Orb (`fracturing-orb`). |
-| `manual` | Always: the player does the step and confirms. No check, no odds. Catalysts, quality, rune sockets and anything the engine cannot read are manual. |
+| `manual` | Always: the player does the step and confirms. No check, no odds. Quality, rune sockets, a listed route's catalysts and anything the engine cannot read are manual. A manual step right before a slam with Omen of Catalysing Exaltation says the catalyst by name instead of its `say`, where one favours the slam's target (since 1.0.7). |
 | `remove-down` | State order only: a modifier that is not a target went. An Orb of Annulment brings the item down to one unfractured modifier, beside the fractured one when it has one (§ "State-ordered blueprints", "The chaos reroll"). Its actions are Orbs of Annulment. |
 | `reroll` | State order only: a missing target landed. A Chaos Orb of any grade, with no omen, replaces the item's one unfractured modifier until it is a target. |
 | `mark` | State order only (since 1.0.4): the missed desecrated or crafted modifier the step marks became a Forgemark or Bloodmark on its side. Its action names the placeholder `mark` or a mark currency. It takes no `side` and no `bind`: the missed modifier decides both (§ "State-ordered blueprints", "Marks as recovery"). |
@@ -260,10 +260,10 @@ blocked list in Settings stores the same ids.
   Vermilion, Auric and Eternal Gold, Raw Bloodstone, and the Bloodvials of
   Komaki, Eldra, Rithva and Sevira, and since 1.0.5 so may one of a
   `last-resort` step. On any other goal the check refuses
-  them. Sanguar Resin, Thread and Oil and Bloodstone of Sevira are refused
-  on every goal, each with its reason. No route uses the first three: what
+  them. Sanguar Resin, Thread and Oil are refused
+  on every goal, each with its reason. No route uses them: what
   one leaves is raised by one tier at the forge, but its text does not say
-  which modifier that is. What the last does is not established.
+  which modifier that is.
 
 An omen must modify the action's currency (Whittling goes with a Chaos Orb,
 not an Exalted Orb), and one action may not carry both a Sinistral and a
@@ -361,12 +361,12 @@ Eight placeholders stand for a choice the engine makes on the item:
 |---|---|---|
 | `desecrate` | `currency` | The bones that fit the item's class and level, tried Preserved, Ancient, Gnawed (Gnawed only up to item level 64). |
 | `reveal` | `currency` | The reveal at the Well of Souls. It names no crafting item, so nothing blocks it. |
-| `swap` | `currency` | State order only, on an `add-wanted` step, as its one alternative, with no omen and no `bind`: the swap currency (a Perfect or corrupted essence, an alloy or a liquid emotion) of the first missing target, in target order, that one aims at and the player did not block. A currency aims at a target only when the data matches it to that target's modifier at its floor or better and its value ranges equal that tier's. The data tool already pairs a currency with a tier only when their ranges are equal, so the second half holds for the shipped data and guards a later refresh; Celestial Alloy, whose hybrid modifier no tier has, is paired with nothing on Staves and Wands and aims at nothing. The step is placed where its removal is safe, not by file order (§ "State-ordered blueprints", "The chaos reroll"): on a blueprint with a `reroll` step at its lowest loss when no state is certain, on any other only where its removal is certain. Since 1.0.2 every state-ordered shipped blueprint but `fractured-essence-swap` has one: `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `rare-clean-then-slam`, `essence-desecrate-double-slam`, `magic-augment-essence`, `body-armours-single-prefix` and `weapons-physical-generic`. It counts as a crafted step (§ "One crafted modifier"), so each lists it after its `remove` step (after `light-last` in `weapons-physical-generic`). |
+| `swap` | `currency` | State order only, on an `add-wanted` step, never with a `bind`, as its one alternative or (since 1.0.7) as two: `swap` alone, then `swap` with `side-omen` on a step with `side = "safe"`, the Crystallisation omen of the side that rule picks. It is the swap currency (a Perfect or corrupted essence, an alloy or a liquid emotion) of the first missing target, in target order, that one aims at and the player did not block. A currency aims at a target only when the data matches it to that target's modifier at its floor or better and its value ranges equal that tier's. The data tool already pairs a currency with a tier only when their ranges are equal, so the second half holds for the shipped data and guards a later refresh; Celestial Alloy, whose hybrid modifier no maximum Mana tier has, is paired on Staves and Wands with its own modifier alone. Since 1.0.7 the target may be one only an essence or an alloy adds (its currency is then the only one that aims at it), and while such a target is missing and its currency is not blocked, the step aims at it before any other, whatever the target order, because the item holds one crafted modifier. Of the alternatives that fit, the step takes the first whose removal is certain, else the first, so the omen is named only where it alone keeps the removal off the targets; a liquid emotion, which the omens do not name, takes none. The step is placed where its removal is safe, not by file order (§ "State-ordered blueprints", "The chaos reroll"): on a blueprint with a `reroll` step at its lowest loss when no state is certain, on any other only where its removal is certain. Since 1.0.2 every state-ordered shipped blueprint but `fractured-essence-swap` has one: `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `rare-clean-then-slam`, `essence-desecrate-double-slam`, `magic-augment-essence`, `body-armours-single-prefix` and `weapons-physical-generic`. It counts as a crafted step (§ "One crafted modifier"), so each lists it after its `remove` step (after `light-last` in `weapons-physical-generic`). |
 | `mark` | `currency` | State order only, on a `mark` step (since 1.0.4) or a `last-resort` step (since 1.0.5): a mark currency that fits the modifier and the player did not block. What fits is decided by the item's class, its item level (the plain Crimson Iron, Scarlet Hide and Vermilion Gold up to 64, a Greater currency from 35, a Perfect one from 50, a Bloodvial from 65), the modifier's side (a Bloodvial replaces a suffix only) and whether the item already holds a Bloodmark. On a `mark` step it is the first that fits with the lowest Forgemark grade first (plain, Greater, Perfect; Perfect first until 1.0.5) and the Bloodvials last, since what a missed modifier becomes does not matter; no Bloodvial is taken while a Bloodforged target is missing. On a `last-resort` step it is the highest Forgemark grade whose pool holds the target, or for a Bloodforged target the Bloodvial that gives it. |
 | `forge` | `currency` | State order only, on a `forge` step (since 1.0.4): the Forgemaster's Bench. It names no crafting item, so nothing blocks it and no cost is counted for it; whether the bench charges anything is not established. |
 | `side-omen` | `omens` | The Sinistral or Dextral omen of the action's currency for the bound target's side (or the step's `side`, or the side its side rule resolved): Sinistral for a prefix, Dextral for a suffix. Needs a `bind` or a `side`, and a currency that has side omens. On an Exalted Orb of any grade, a Sinistral or Dextral Exaltation omen (resolved here or written literally) is left out when the other side has no free slot, since 0.2.1 (§ "State-ordered blueprints", "No side Exaltation omen beside a full side"; `open-side-landing`). A listed step with `when = "bound"`, `bind = "last-remaining"` and no `side`, planned while several targets are missing, takes the side they all share; with targets on both sides its omen waits for the last target's side (the preview names both omens, and either one blocked passes the alternative over), and the guide names the one omen once a single target is left. |
 | `greater-omen` | `omens` | Omen of Greater Exaltation, on an Exalted Orb of any grade only, where the step's side (the item, with no side) has two free slots and the step can use two (an add: two missing targets it can place there; a fill: always), and the omen is not blocked; otherwise nothing, with no fallback line. It may sit beside `side-omen`, and is an error beside an explicit `omen-of-greater-exaltation`. Whether Greater with a side omen adds both to that side, and whether Greater needs two free slots, are not established (`greater-with-side-omen`, `greater-needs-two-free`). |
-| `lord-omen` | `omens` | Since 0.2.0 (issue #40): the lord omen of the desecration's bound target, on the `desecrate` placeholder only: Omen of the Sovereign for an Ulaman modifier, the Liege for Amanamu, the Blackblooded for Kurgal, where the target is a desecrated modifier every tier of which names that one lord (`Ulaman's`, `of Ulaman`), the class is a weapon (a jawbone class but Quivers), an Amulet or a Ring, and the omen is not blocked; otherwise nothing, with no fallback line (an ordinary target never takes one: the omen would rule it out of the offer). The instruction names it beside the Necromancy omen, both before the bone. It needs no `side-omen` beside it: the plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, and names the lord's omen alone. On a listed `last-remaining` desecration planned while several targets are missing, it waits for the last one with the side omen, and the preview names which target would take which lord omen. It is an error on any other currency and beside an explicit lord omen. That a lord omen and a Necromancy omen both apply, and which classes count, are not established (`lord-with-side-omen`, `lord-omen-classes`). |
+| `lord-omen` | `omens` | Since 0.2.0 (issue #40): the lord omen of the desecration's bound target, on the `desecrate` placeholder only: Omen of the Sovereign for an Ulaman modifier, the Liege for Amanamu, the Blackblooded for Kurgal, where the target is a desecrated modifier every tier of which names that one lord (`Ulaman's`, `of Ulaman`), the class is a weapon (a jawbone class but Quivers; since 1.0.7 One Hand Swords, Two Hand Swords, Daggers and Traps too), an Amulet or a Ring, and the omen is not blocked; otherwise nothing, with no fallback line (an ordinary target never takes one: the omen would rule it out of the offer). The instruction names it beside the Necromancy omen, both before the bone. It needs no `side-omen` beside it: the plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, and names the lord's omen alone. On a listed `last-remaining` desecration planned while several targets are missing, it waits for the last one with the side omen, and the preview names which target would take which lord omen. It is an error on any other currency and beside an explicit lord omen. That a lord omen and a Necromancy omen both apply, and which classes count, are not established (`lord-with-side-omen`, `lord-omen-classes`). |
 
 Blocking applies to what a placeholder resolves to: block
 `preserved-jawbone` and the next bones that fit are offered.
@@ -461,6 +461,7 @@ estimate (§ "Odds" below).
 | `blocked` | The blocked side; with two, the larger shortfall first, ties as for `target`. |
 | `unwanted` | A `remove-down` step's: a side holding a removable non-target; one whose unfractured modifiers are all non-targets first, then the one with more removable non-targets, then the prefix side. |
 | `to-mark` | A `fill` step's (since 1.0.5): the suffix side, where a Bloodforged target needs a suffix to mark, the item has none to give and a slot is free; otherwise none. |
+| `safe` | A swap currency's Crystallisation omen (since 1.0.7): the target's side when a removal kept to it takes something and can take no target, else the other side when that one is so, holds no unrevealed modifier the removal could take, and the target's side has a free slot, else the target's side. It names the omen's side alone; the modifier lands on the target's side either way. |
 
 **No unrestricted exalt next to a reserved side.** While both sides are
 open and one is reserved, an Exalted Orb of any grade with no side omen
@@ -483,8 +484,12 @@ and that exalt does not fit.
 **Removals.** A `remove-unwanted` step (usually `side = "blocked"`) tries
 its alternatives in order: Chaos Orb with Omen of Whittling only when the
 whittle is certain to take a non-target on that side (exactly one
-modifier at the lowest modifier level, every level known) and the
-annulment it would otherwise take could take a target; an Orb of
+modifier at the lowest modifier level, every level known, a fractured
+modifier left out of the count since 1.0.7) and the
+annulment it would otherwise take could take a target; since 1.0.7, under
+the same condition, the same with `side-omen` (Omen of Sinistral or Dextral
+Erasure), which looks at that side's modifiers alone and so is taken only
+where the plain whittle is not certain; an Orb of
 Annulment with `side-omen` (Sinistral or Dextral Annulment) only when the
 other side holds a target; otherwise a plain annulment. A Magic item's
 removal has no whittle. A `side = "blocked"` removal is a hit when a
@@ -572,9 +577,10 @@ then plain Chaos Orb, no omen).
   and a state-ordered route refuses every `manual` step with "a
   state-ordered route has no rule for a `manual` step".
 
-**Essence swaps** (since 0.1.4, engine-only: the slot model has no
-Perfect essence or Crystallisation omen). A Perfect or special essence
-(Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach) on a rare
+**Essence swaps** (since 0.1.4, engine-only: the slot model has no step
+bound to an essence that swaps; the `swap` step below is its own). A Perfect or special essence
+(Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach, the Sanguar and
+the Bloodbound Essence) on a rare
 removes a modifier, like a Chaos Orb, and adds its own. An `add-wanted`
 step whose chosen alternative is one fits when its `essence` binding
 names a missing target the essence adds at its floor (the binding is made
@@ -589,11 +595,15 @@ the target, and a swap whose removal is certain counts as a certain
 removal above. The engine's `tests/rules.rs` pins the rule over test
 blueprints; since 0.2.0 the shipped `fractured-essence-swap` takes one
 (`tests/essence_swap.rs`). When the removal may take an unrevealed
-desecrated modifier (owner-stated, not established), the step also
+desecrated modifier (simulator (Craft of Exile 2), not measured in game,
+tried with Essence of Hysteria and Swift Alloy), the step also
 carries that modifier's survival, (n-1) in n over the n modifiers the
 removal may take, and the step the route takes next if it stays and if it
-goes (spec, "The essence swap and an unrevealed modifier"). Alloys and liquid
-emotions swap too, but stay listed-order only.
+goes (spec, "The essence swap and an unrevealed modifier"). Its
+`essence-crystallised` step, which adds a lost essence modifier back, takes
+`side = "safe"` since 1.0.7: the omen of the target's side where a throwaway
+and no other target can go there, else the other side's. Alloys and liquid
+emotions swap too, on the `swap` step below or in listed order.
 
 **The preview** is the route the craft takes if each step hits, from the
 item as it stands: an add places its target (two with Greater), a fill
@@ -672,6 +682,23 @@ refused outside state order:
   (the spec's "Safe swaps", "Only where it is certain").
   Its odds are its removal's (`removal-equally-likely`); under a `forced`
   conflict it takes the conflicting modifier.
+  Since 1.0.7 the step has a second alternative, the same currency with the
+  Crystallisation omen of the safe side, so a state is certain too where one
+  side holds something to take and no target that can go. The plain swap goes
+  first wherever its own removal is certain, and with a target that can go on
+  both sides no omen is named: it never only lowers a risk. The swap does not
+  fit with an omen for the other side while the target's side is full, nor
+  with nothing its removal may take. This step leaves an unrevealed modifier
+  alone, on every blueprint and whichever target it waits for: the swap does
+  not fit where its removal has only one to take, nor with an omen that would
+  keep the removal to a side with one. Beside another modifier the plain swap
+  may still take it; an essence's or alloy's step says so, with its chance of
+  surviving. With the omen blocked, or on a step
+  that lists the plain alternative alone, the route is the one from before.
+  Since 1.0.7 it also places a target only an essence or an alloy adds, and
+  while one is missing the crafted place is kept for it: the step aims at
+  nothing else, and an `essence` binding claims no ordinary target (the spec's
+  "A target only an essence or alloy adds").
 - **A split removal.** An Orb of Annulment of a removal step (not with
   Omen of Light, not a whittle) or a swap's random removal, whose
   possible takes leave different things behind (a modifier sharing a
@@ -825,12 +852,15 @@ Since 0.1.4 it also refuses, each at the value at fault:
   1.0.3 `abyss-mark-unfracturable` is refuted and no longer an id
   `relies_on` may name; `abyss-mark-fracturable` (a simulator reading)
   took its place, and `chaos-only-fractured-adds` and
-  `void-flux-cold-tiers` (both simulator readings) joined it.
+  `void-flux-cold-tiers` (both simulator readings) joined it. Since 1.0.7 it
+  holds `whittling-skips-fractured`, `whittling-tied-level`,
+  `whittling-with-erasure`, `catalysing-favour` and
+  `catalyst-quality-per-use` too (all simulator).
 
 Since 1.0 it also refuses, each with its reason:
 
 - a class the game no longer has (the old shield class), and a currency no
-  route may use: Sanguar Resin, Thread and Oil and Bloodstone of Sevira on
+  route may use: Sanguar Resin, Thread and Oil on
   any goal, and any other Forgemark or Bloodmark currency on a goal but
   `mark` (until 1.0.4, on that one too) and `last-resort` (since 1.0.5);
 - **permanent-crafted**: a crafted currency or a Fracturing Orb after a
@@ -841,6 +871,12 @@ Since 1.0 it also refuses, each with its reason:
 Since 1.0.4 it also refuses a `mark` or `forge` step in a listed blueprint,
 and one with a `side` or a `bind`; since 1.0.5 a `last-resort` step the same
 way, and `side = "to-mark"` on any goal but `fill`.
+
+Since 1.0.7 it also refuses `side = "safe"` on any goal but `add-wanted`,
+beside a currency that is no swap currency, and on a step that names no
+`side-omen`; and on a `swap` step, an omen by its own name, `side-omen` on the
+first alternative, `side-omen` without `side = "safe"`, and any alternative
+beside the plain one but `swap` with `side-omen`.
 
 Since 0.2.0 (issue #40) it also refuses **lord-omen**: `lord-omen` on a
 currency other than the `desecrate` placeholder, at the omen
@@ -896,22 +932,28 @@ Every outcome lists the targets gained, the targets lost, and the targets
 that came in below their floor.
 
 **Odds** are one step's rough chance, never a simulation: a known percent
-with its basis ("8000 of 69500 weight"), or `unknown` with the reason.
+with its basis ("9000 of 63700 weight"), or `unknown` with the reason.
 Unknown for every jewel (no spawn weights), for a desecration (it only
 adds an unrevealed modifier), and for a whittle when two modifiers tie for
 the lowest level. An essence, alloy or liquid's add is certain.
 
 **Where the weights come from** (since 1.0). poe2db still shows its numbers
 from before 1.0, so a basis that counts them says `pre-1.0 weights from
-poe2db` with the fetch date; whether they still hold is not established. A
+poe2db` with the fetch date; whether they still hold is not established. On a
+class 1.0 added it says `weights from poe2db` without the "pre-1.0"; Daggers
+are the only one poe2db weighs, since 2026-12-24. A
 new or moved modifier has only the site's placeholder 1 there, which is no
 weight. An add's chance divides by the whole pool, so one modifier without a
 weight leaves every chance in that pool unknown, and the reason names one.
-On the data of 2026-12-17 both sides are fully weighted on boots, helmets,
-bucklers and the body armours without energy shield; the prefixes alone also
+In poe2db's data of 2026-12-24 both sides are fully weighted on boots, helmets,
+bucklers, daggers and the body armours without energy shield; the prefixes alone also
 on rings, amulets, gloves, quivers, the other body armours but the
-three-stat one, and the martial weapons from before 1.0; the suffixes alone on belts, foci and
-sceptres. On the seven new classes nothing is. `hardest` counts an unknown
+three-stat one, and the martial weapons from before 1.0; the suffixes alone on belts and foci.
+On the other six new classes nothing is. Craft of Exile 2's weights fill every
+one of these gaps, row by row, and replace 41 of poe2db's on rings and amulets
+that the notes of the game's patch 1.0.1 show to be out of date (`weight-overrides.json`,
+[ADR 0002](../adr/0002-crafting-helper-weight-sources.md)), so today only a
+jewel's or a desecrated pool is without weights. `hardest` counts an unknown
 chance as the hardest and takes the first such target in the order given, so
 where the chances are unknown the order you list the targets in decides.
 
@@ -1051,11 +1093,13 @@ every depth of a split removal's outcomes.
 
 The first state-ordered four cover every equipment class from before 1.0
 (not jewels). None names a Homogenising omen, Omen of Greater
-Annulment, an Erasure omen, a Perfect essence, an alloy or a Fracturing
-Orb. Since 0.1.2 each state-ordered blueprint also places the last missing
-target on a rare with no desecrated modifier by a desecration and a reveal
-(§ "State-ordered blueprints", "The last-target desecration"), which the
-table below leaves out.
+Annulment or a Fracturing Orb. An Erasure omen goes only beside Omen of
+Whittling, as the second alternative of their `remove` step (since 1.0.7),
+and a Perfect essence or an alloy only as their `swap` step's currency, for a
+target nothing else adds. Since 0.1.2 each state-ordered blueprint also places
+the last missing target on a rare with no desecrated modifier by a desecration
+and a reveal (§ "State-ordered blueprints", "The last-target desecration"),
+which the table below leaves out.
 
 Every shipped blueprint places at most one crafted modifier
 (§ "One crafted modifier"). The audit of 2026-10-30 found two that did
@@ -1067,26 +1111,26 @@ not: `boots-runic-ward` lost its Essence of Horror step (below) and
 from before 1.0" below counts them). The new weapon classes, `One Hand
 Swords`, `Two Hand Swords`, `Daggers` and `Traps`, were in no blueprint but
 the Chaos reroll's until 1.0.2: every blueprint for weapons desecrates, and
-which bones cover the new weapons is not established. Since 1.0.2 the six
-bone routes name them, and Jewels, on the owner's word that a jawbone
-desecrates them (`jawbone-new-weapons`, not established); the lord omens
-still leave them out (`lord-omen-classes`). No odds are known on them or on
-the three shield classes. `fracture-first`,
+which bones cover the new weapons was not established. Since 1.0.2 the six
+bone routes name them, and Jewels. That a jawbone desecrates them
+(`jawbone-new-weapons`) was the owner's word then and is documented since the
+game's patch 1.0.1, whose notes say that the lord omens work on them; the lord
+omens cover them since 1.0.7 (`lord-omen-classes`). `fracture-first`,
 `jewels-three-one-side` and `rings-flat-attack` were reworked and two
 blueprints retired (both below).
 
 | id | source | classes | the route |
 |---|---|---|---|
-| `close-a-side` | maxroll's "How to Craft", method 3; the domistae codex | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | From a rare with a closable side, or with one side open: remove a blocker (a certain whittle, else an annulment, side-restricted when the other side holds a target); close the finished side with cheap side-restricted exalts (two at a time with Greater Exaltation where two slots are free); slam the one open side with no side omen; otherwise a side-restricted slam per target. Since 1.0.2 a target's swap currency, only where its removal is certain. Since 1.0.2 a flux (Blazing, Chilling, Crackling or Void) turns a resistance that is no target into a missing resistance target, listed before the removals. Since 1.0.2 a plain Chaos Orb, last, where every modifier it may remove is no target. |
+| `close-a-side` | maxroll's "How to Craft", method 3; the domistae codex | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | From a rare with a closable side, or with one side open: remove a blocker (a certain whittle, since 1.0.7 with an Erasure omen where only that makes it certain, else an annulment, side-restricted when the other side holds a target); close the finished side with cheap side-restricted exalts (two at a time with Greater Exaltation where two slots are free); slam the one open side with no side omen; otherwise a side-restricted slam per target. Since 1.0.2 a target's swap currency, only where its removal is certain. Since 1.0.2 a flux (Blazing, Chilling, Crackling or Void) turns a resistance that is no target into a missing resistance target, listed before the removals. Since 1.0.2 a plain Chaos Orb, last, where every modifier it may remove is no target. |
 | `essence-desecrate-double-slam` | timesaver's 0.5 guide; the domistae codex; maxroll and Mobalytics (methods 2 and 4) | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | From a magic item an essence binds on, or a rare: the essence; a desecration for the hardest target on its side (Sinistral or Dextral Necromancy), revealed with Abyssal Echoes; a wrong reveal taken off with Omen of Light; a removal when a side is blocked; then side-restricted Perfect exalts, with Greater Exaltation where two fit. Since 1.0.2 a target's swap currency, only where its removal is certain. Since 1.0.2 a flux (Blazing, Chilling, Crackling or Void) turns a resistance that is no target into a missing resistance target, listed before the removals. |
 | `magic-augment-essence` | maxroll's "How to Craft", method 1 | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | From a normal or magic item: transmute; annul a wrong modifier on the magic item (side-restricted when the other side holds a target); augment; an essence that makes it rare with a third target; then removals and side-restricted slams. Since 1.0.2 a target's swap currency once rare, only where its removal is certain. Since 1.0.2 a flux (Blazing, Chilling, Crackling or Void) turns a resistance that is no target into a missing resistance target, listed before the removals. Since 1.0.2 an Orb of Alchemy where no transmutation fits (its four modifiers projected as two a side, `alchemy-two-two`), and a Regal Orb where no essence adds a target. |
-| `rare-clean-then-slam` | issue #28; maxroll and the domistae codex (method 2's clean-up, method 3's side restriction) | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | From a rare with any number of targets, a dropped one included: clean the blocked side (a certain whittle, else an annulment, side-restricted when the other side holds a target) until each side has a free slot per missing target, then side-restricted slams. Since 1.0.2 a target's swap currency, only where its removal is certain. Since 1.0.2 a flux (Blazing, Chilling, Crackling or Void) turns a resistance that is no target into a missing resistance target, listed before the removals. Since 1.0.2 a plain Chaos Orb, last, where every modifier it may remove is no target. |
+| `rare-clean-then-slam` | issue #28; maxroll and the domistae codex (method 2's clean-up, method 3's side restriction) | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | From a rare with any number of targets, a dropped one included: clean the blocked side (a certain whittle, since 1.0.7 with an Erasure omen where only that makes it certain, else an annulment, side-restricted when the other side holds a target) until each side has a free slot per missing target, then side-restricted slams. Since 1.0.2 a target's swap currency, only where its removal is certain. Since 1.0.2 a flux (Blazing, Chilling, Crackling or Void) turns a resistance that is no target into a missing resistance target, listed before the removals. Since 1.0.2 a plain Chaos Orb, last, where every modifier it may remove is no target. |
 | `rings-resist-whittle` | post 10 | Rings | Chaos Orbs, then whittling until one target is left, then a desecration for the last, with the Necromancy omen of its side (since 0.2.0; the plain bone when that omen is blocked, with the lord's omen alone for a lord's target). |
 | `rings-flat-attack` | post 11 | Rings | Attack quality raised first (manual: Essence of the Breach, then catalysts up to the ring's cap), Chaos Orbs until two flat attack damage prefixes are on, then whittling for the resistance suffixes. Reworked for 1.0: the Breach modifier is permanent and keeps the third prefix slot, so a third flat target is refused and the post's last slam is left out. |
 | `weapons-physical-generic` | Mobalytics' SSF crafting guide, "Generic Phys Weapon" | Bows, Crossbows, One Hand Maces, Quarterstaves, Spears, Talismans, Two Hand Maces (the classes with both increased Physical Damage and a Greater Essence of Abrasion for flat physical damage) | State-ordered, from a normal or magic weapon: transmute and augment (Perfect first), annulling a wrong modifier, until the increased Physical Damage prefix is a top-two tier (a weaker one is sent back, `weak-magic-start`); Greater Essence of Abrasion as it turns rare, its one crafted modifier; a Greater, then plain, Exalted Orb with Omen of Greater Exaltation and the side omen for two suffixes; the last target by desecration. The guide's closing Perfect Essence of Battle would be a second crafted modifier and is left out. A weapon whose targets give Abrasion nothing to add cannot finish here; `magic-augment-essence` takes any essence. Since 1.0.2 a target's swap currency, only where its removal is certain. Since 1.0.2 an Orb of Alchemy where no transmutation fits (its four modifiers projected as two a side, `alchemy-two-two`), and a Regal Orb where no essence adds a target. |
 | `body-armours-single-prefix` | Mobalytics' Lightning Arrow crafting guide, the body armour, without Homogenising | Body Armours | State-ordered, from a normal or magic armour: a top single-stat defence prefix by transmute and augment (a weaker one is sent back, `weak-magic-start`); a Greater Essence of Insulation, Thawing or Grounding; a desecration on the hardest target's side (the suffixes), left unrevealed; with only the prefixes open, a Greater, then plain, Exalted Orb with Omen of Greater Exaltation and no side omen lands two prefixes (the isolation); the reveal, Omen of Light for a wrong one, a removal, the last target's desecration and side slams. Since 1.0.2 a target's swap currency, only where its removal is certain. Since 1.0.2 a flux (Blazing, Chilling, Crackling or Void) turns a resistance that is no target into a missing resistance target, listed before the removals. Since 1.0.2 an Orb of Alchemy where no transmutation fits (its four modifiers projected as two a side, `alchemy-two-two`), and a Regal Orb where no essence adds a target. |
-| `fractured-essence-swap` | the owner's statement of 2026-10-30 | Amulets, Belts, Body Armours, Boots, Bucklers, Foci, Helmets, Quivers, Rings, Tower Shields, Crest Shields, Targes (the classes where a target can be what Essence of Hysteria adds), and since 1.0.2 Gloves, Wands, One Hand Maces, One Hand Swords, Daggers, Sceptres, Spears, Bows, Staves, Two Hand Maces, Two Hand Swords, Quarterstaves, Crossbows, Talismans and Traps (27 in all: the classes where a target can be what Essence of Hysteria, Essence of Horror or a Perfect essence adds, an essence-only target among them) | State-ordered, from a rare whose side is full and holds a fractured modifier: the essence that adds the target (Essence of Hysteria; since 1.0.2 also Essence of Horror and sixteen Perfect essences, each aimed at a modifier only it adds) adds its target to that side, removing one of the side's other modifiers (never the fractured one), so the add is certain when only throwaways are left to take; a Dusk or Gloam Ring needs only one. When an unrevealed desecrated modifier is there, the step gives its survival ((n-1) in n) and the next step on each outcome: if it stays, the reveal (Abyssal Echoes; Omen of Light for a wrong one); if it goes, an annulment confined to the full side (Sinistral or Dextral Annulment; it may take the essence's modifier, and since 1.0.2 the step `essence-crystallised` then adds it back with the same essence and the target side's Crystallisation omen, which removes only from that side; it is listed before the annulment, since the first certain removal in file order is taken), the last target's desecration with its side's Necromancy omen, and the reveal. Since 1.0.2 the route's chance follows a miss through the side-only recovery: a removal that takes a target is followed by an annulment of that side only and the step that adds the target again, and a removal may also take a revealed desecrated non-target (`essence-takes-desecrated`), both counted in the chance and the uses. |
-| `jewellery-catalyst-exalt` | the domistae PoE2 Crafting Codex (its catalyst section, workflow note and fourth trick) | Amulets, Rings, and since 1.0.2 Jewels (the Refined catalysts; not Belts, which a plain catalyst does not fit by the documented reading) | Listed, from a rare whose every modifier is a target, no side blocked: the catalysts of the kind the hardest missing target is, up to the quality cap (manual: the helper reads no quality); a Greater Exalted Orb with Omen of Catalysing Exaltation and that target's side Exaltation omen (the plain Exalted Orb the same way when the Greater is blocked, the Greater with the side omen alone when Catalysing is); a miss is annulled on its side (Sinistral or Dextral Annulment) and the catalysts come again. It ends when that target lands; plan again for the next. Its odds are the plain slam's, with a note that the catalyst's favour is not counted. On a jewel the Greater orb is never offered, so the slam is the plain Exalted Orb with Catalysing. As a three-class blueprint it is offered before the many-class routes. |
+| `fractured-essence-swap` | the owner's statement of 2026-10-30 | Amulets, Belts, Body Armours, Boots, Bucklers, Foci, Helmets, Quivers, Rings, Tower Shields, Crest Shields, Targes (the classes where a target can be what Essence of Hysteria adds), and since 1.0.2 Gloves, Wands, One Hand Maces, One Hand Swords, Daggers, Sceptres, Spears, Bows, Staves, Two Hand Maces, Two Hand Swords, Quarterstaves, Crossbows, Talismans and Traps (27 in all: the classes where a target can be what Essence of Hysteria, Essence of Horror or a Perfect essence adds, an essence-only target among them) | State-ordered, from a rare whose side is full and holds a fractured modifier: the essence that adds the target (Essence of Hysteria; since 1.0.2 also Essence of Horror and sixteen Perfect essences, each aimed at a modifier only it adds) adds its target to that side, removing one of the side's other modifiers (never the fractured one), so the add is certain when only throwaways are left to take; a Dusk or Gloam Ring needs only one. When an unrevealed desecrated modifier is there, the step gives its survival ((n-1) in n) and the next step on each outcome: if it stays, the reveal (Abyssal Echoes; Omen of Light for a wrong one); if it goes, an annulment confined to the full side (Sinistral or Dextral Annulment; it may take the essence's modifier, and since 1.0.2 the step `essence-crystallised` then adds it back with the same essence and a Crystallisation omen (since 1.0.7 `side = "safe"`: the target's side where a throwaway and no other target can go there, else the other side where that is so and no unrevealed modifier can go), which removes only from the omen's side; it is listed before the annulment, since the first certain removal in file order is taken), the last target's desecration with its side's Necromancy omen, and the reveal. Since 1.0.2 the route's chance follows a miss through the side-only recovery: a removal that takes a target is followed by an annulment of that side only and the step that adds the target again, and a removal may also take a revealed desecrated non-target (`essence-takes-desecrated`), both counted in the chance and the uses. |
+| `jewellery-catalyst-exalt` | the domistae PoE2 Crafting Codex (its catalyst section, workflow note and fourth trick) | Amulets, Rings, and since 1.0.2 Jewels (the Refined catalysts; not Belts, which a plain catalyst does not fit by the documented reading) | Listed, from a rare whose every modifier is a target, no side blocked: the catalysts of the kind the hardest missing target is, up to the quality cap (manual: the helper reads no quality; since 1.0.7 the step names the catalyst and how many it takes on average); a Greater Exalted Orb with Omen of Catalysing Exaltation and that target's side Exaltation omen (the plain Exalted Orb the same way when the Greater is blocked, the Greater with the side omen alone when Catalysing is); a miss is annulled on its side (Sinistral or Dextral Annulment) and the catalysts come again. It ends when that target lands; plan again for the next. Since 1.0.7 its odds count the catalyst's favour at 20% quality, on a ring or an amulet; on a jewel, and for a target no catalyst favours, they are the plain slam's with a note that says why. On a jewel the Greater orb is never offered, so the slam is the plain Exalted Orb with Catalysing. As a three-class blueprint it is offered before the many-class routes. |
 | `fracture-first` | Mobalytics' SSF crafting guide (Fracturing Orb with Essence of the Abyss) and its Fracturing Orbs guide | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | Listed, from a rare with exactly four modifiers, none fractured, at least one a target: the Fracturing Orb, one in four for a single target (fracturing anything else gives the item up); annulments down to the fractured target and one more; Chaos Orbs until a second target; a desecration for the hardest target on its side, revealed with Abyssal Echoes, a wrong reveal lit off and the bone used again; side-restricted Perfect exalts (since 1.0.2 a plain Exalted Orb as each slam's second alternative, which a jewel takes). Reworked for 1.0: the guides' Essence of the Abyss before the orb is gone; since 1.0.3 its mark counts and is picked like any other modifier (`abyss-mark-fracturable`), so the essence gains nothing: one target among four is one in four with or without it. The guides' Crystallisation omen to guard the target, and their closing filler and Perfect essence, are left out too (§ "What a blueprint cannot say"). |
 | `full-rare-desecration-rescue` | maxroll's "How to Craft", its rescue of boots with no movement speed | all 28 classes of the data (since 1.0.2; every equipment class from before 1.0 until then) | Listed, from a rare with six modifiers and exactly one target missing, no desecrated modifier: a bone with the missing target's side Necromancy omen takes a random modifier off that full side (losing a target gives the item up); the reveal with Abyssal Echoes; a wrong reveal taken off with Omen of Light and the bone used again. |
 | `gloves-crit-melee` | post 9 | Gloves | Critical damage from Essence of Hysteria, used once (a miss goes on: an item holds one crafted modifier), a desecrated prefix that blocks a common family while the prefixes are slammed, then desecrated suffixes until attack speed. Since 1.0 critical damage no longer rolls on gloves, so the target is the modifier only Essence of Hysteria adds there, an essence-only target (1.0.2; retired with 1.0, shipped again). |
@@ -1097,9 +1141,21 @@ blueprints retired (both below).
 | `caster-cast-speed` | post 13 | Wands, Staves, Foci | Cast speed from the Transcendent Alloy, a desecration holding a slot while a Perfect Exalted Orb adds two, then the last desecration. |
 | `boots-runic-ward` | post 8 | Boots | From fractured movement speed: Runic Ward (the Sovereign Alloy over a filler prefix, manual), both attributes by Chaos Orb and desecration, the runes (manual). Since 0.1.4 without the post's Essence of Horror (augment effect) and its filler: the alloy is the item's one crafted modifier. |
 
+Since 1.0.7 the slams of six of them (`side-slam` in `close-a-side`,
+`essence-desecrate-double-slam`, `magic-augment-essence`,
+`rare-clean-then-slam`, `chaos-reroll` and `chaos-reroll-fracture-first`, and
+`slam-open-side` in `close-a-side`) list three alternatives first: a Perfect, a
+Greater and a plain Exalted Orb with Omen of Catalysing Exaltation. They are
+read only on a ring or an amulet, only while the craft is planned for that
+orb, and only with a usable catalyst for a target the slam can place; anywhere
+else the step reads its other alternatives as if the three were not there. Which
+orb, if any, is a choice by price, made per route when it is planned
+([`crafting-slots-spec.md`](../models/crafting-slots-spec.md) § "Catalysing
+Exaltation in state order").
+
 Steps that rest on a mechanic the docs mark not established (how a flux
-other than a Void Flux on a cold resistance maps a tier, catalyst quality,
-rune sockets, which side a Contempt modifier
+other than a Void Flux on a cold resistance maps a tier, rune sockets, which
+side a Contempt modifier
 lands on) are kept, and their catalyst and rune steps are `manual`. Each
 blueprint's `notes` names what it rests on, but the craft window does not
 show `notes`: the caveats live in the blueprint file and in this guide.
@@ -1118,7 +1174,7 @@ list). "The first four" are `close-a-side`,
 | `greater-with-side-omen` | Greater Exaltation with a Sinistral or Dextral Exaltation omen adds two modifiers, both on that side. | the first four, `weapons-physical-generic` |
 | `greater-needs-two-free` | Greater Exaltation needs two free slots (on the restricted side, with a side omen). | the first four, `weapons-physical-generic`, `body-armours-single-prefix` |
 | `open-side-landing` | An exalt or augment with no side omen, on an item whose other side is full, lands on the open side; since 0.2.1 (issue #42) the engine leaves a side Exaltation omen out of an exalt whose other side is full, so every blueprint with a side-omened exalt relies on it. | the first four, `weapons-physical-generic` (its augment, and its side-omened exalts), `body-armours-single-prefix` (its isolating Greater exalt), and the listed `amulets-resist-spirit`, `boots-runic-ward`, `caster-cast-speed`, `fracture-first`, `gloves-crit-melee`, `jewellery-catalyst-exalt`, `rings-flat-attack` |
-| `whittling-mod-level` | Whittling takes the modifier with the lowest modifier level. | the first four |
+| `whittling-mod-level` | Whittling takes the modifier with the lowest modifier level: simulator (Craft of Exile 2), not measured in game (since 1.0.7). | the first four, `chaos-reroll` and `chaos-reroll-fracture-first` |
 | `omens-active-before-use` | A Necromancy omen must be active before the bone, Abyssal Echoes before the reveal. | all four state-ordered ones of 0.1.1 (the other three since 0.1.2's last-target desecration), the four of 0.1.4, `fractured-essence-swap`, and `jewellery-catalyst-exalt` (its Catalysing and side omens before each slam) |
 | `necromancy-without-pool` | What Sinistral Necromancy does on a class with no desecrated prefixes: a reveal of ordinary prefixes, by the wiki's observation (reviewed 2026-10-31), untested here. | `essence-desecrate-double-slam`, `full-rare-desecration-rescue` |
 | `removal-equally-likely` | Each modifier a random removal may take is equally likely to go. | `full-rare-desecration-rescue`, `fractured-essence-swap` (the unrevealed modifier's survival and the annulment's odds); since 1.0.2 the first four, `weapons-physical-generic` and `body-armours-single-prefix` (the removals split before their safe swap) |
@@ -1128,14 +1184,13 @@ list). "The first four" are `close-a-side`,
 | `full-desecration-same-side` | A desecration with a side's Necromancy omen, on an item whose side is full, removes its random modifier from that side: simulator (Craft of Exile 2), not measured in game (since 1.0.3). | `full-rare-desecration-rescue` |
 | `essence-full-side-removal` | A Perfect or corrupted essence with no Crystallisation omen, whose modifier's side is full, removes from that side: simulator (Craft of Exile 2), not measured in game. | `fractured-essence-swap`; since 1.0.2 the first four, `weapons-physical-generic` and `body-armours-single-prefix` (their safe swap) |
 | `essence-takes-desecrated` | An essence swap's removal may take a revealed desecrated modifier on its side, as it may take an ordinary one (the owner's account of 2026-12-18, not established); the route chance follows both takes, while the preview shows one. | `fractured-essence-swap` |
-| `crystallisation-special-essences` | Omen of Sinistral or Dextral Crystallisation keeps the removal of Essence of Hysteria, Delirium, Horror, Insanity or the Breach on the omen's side, as it does for a Perfect essence: the omens name "corrupted" essences, and only Essence of the Abyss was read as one (not established). | `fractured-essence-swap` (its `essence-crystallised` step with Essence of Hysteria or Horror), `gloves-crit-melee` (its `hysteria` step) |
+| `crystallisation-special-essences` | Omen of Sinistral or Dextral Crystallisation keeps the removal of Essence of Hysteria, Delirium, Horror, Insanity or the Breach on the omen's side, as it does for a Perfect essence: simulator (Craft of Exile 2), not measured in game (since 1.0.7); for Essence of the Sanguar and Bloodbound Essence, not tried, it is our reading. | `fractured-essence-swap` (its `essence-crystallised` step with Essence of Hysteria or Horror), `gloves-crit-melee` (its `hysteria` step); since 1.0.7 the first four, `weapons-physical-generic`, `body-armours-single-prefix`, `chaos-reroll` and `chaos-reroll-fracture-first` (their safe swap with an omen) |
 | `lord-with-side-omen` | A lord omen and a Necromancy omen on one desecration both apply: the modifier is that lord's, on that side. | every blueprint whose desecration carries `lord-omen`: the first four, `amulets-resist-spirit`, `caster-cast-speed`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `rings-resist-whittle`, `weapons-physical-generic` |
-| `lord-omen-classes` | The lord omens work on the jawbone classes but Quivers, Amulets and Rings; Belts and Quivers take none. | the same eleven |
-| `catalysing-with-side-omen` | Omen of Catalysing Exaltation and a side Exaltation omen on one exalt both apply. | `jewellery-catalyst-exalt` |
+| `lord-omen-classes` | The lord omens work on the jawbone classes but Quivers, Amulets and Rings; Belts and Quivers take none. For the swords, Daggers and Traps the notes of the game's patch 1.0.1 say so; open is whether a Belt or a Quiver takes one. | the same eleven |
+| `catalysing-with-side-omen` | Omen of Catalysing Exaltation and a side Exaltation omen on one exalt both apply: simulator (Craft of Exile 2), not measured in game (since 1.0.7). | `jewellery-catalyst-exalt`, and since 1.0.7 `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam` |
 | `fracture-equally-likely` | A Fracturing Orb picks each modifier it can fracture with equal chance: simulator (Craft of Exile 2), not measured in game. | `fracture-first` (since 1.0.2), `chaos-reroll-fracture-first` |
 | `fracture-any-class` | No class the helper covers is unfracturable: simulator (Craft of Exile 2), not measured in game. | `fracture-first` (since 1.0.2, when it names every class), `chaos-reroll-fracture-first` |
 | `rare-jewel-two-two` | A rare jewel holds at most two prefixes and two suffixes. | every route that names Jewels: the first four, `fracture-first`, `full-rare-desecration-rescue`, `jewellery-catalyst-exalt` (since 1.0.2), and the two chaos reroll blueprints |
-| `jawbone-new-weapons` | A jawbone desecrates One Hand Swords, Two Hand Swords, Daggers and Traps (the owner's decision of 2026-12-19; no desecration on them seen). | every route that desecrates on them: the first four, `fracture-first`, `full-rare-desecration-rescue` (since 1.0.2), `fractured-essence-swap` and the two chaos reroll blueprints |
 | `alchemy-two-two` | An Orb of Alchemy's four modifiers on a normal item are two prefixes and two suffixes; the game picks them by weight and the split is not stated. | `magic-augment-essence`, `weapons-physical-generic` and `body-armours-single-prefix` (their `alchemy` step, since 1.0.2) |
 | `chaos-only-fractured-adds` | On a rare whose only modifier is fractured, a Chaos Orb adds one modifier and removes none (simulator (Craft of Exile 2), not measured in game, 200 of 200 tries on boots; since 1.0.3). | `close-a-side`, `rare-clean-then-slam` (their plain Chaos Orb step) |
 | `void-flux-cold-tiers` | A Void Flux makes of a cold resistance the chaos tier the simulator gave: cold T8 becomes chaos T6, T7 T5, T6 T4, T5 and T4 T3, T3 and T2 T2, T1 T1 (simulator (Craft of Exile 2), not measured in game, 20 tries per tier; since 1.0.3). | the eight blueprints with a flux step: the first four, `body-armours-single-prefix`, `chaos-reroll`, `chaos-reroll-fracture-first` and `amulets-resist-spirit` |
@@ -1146,6 +1201,10 @@ list). "The first four" are `close-a-side`,
 | `forgemark-ordinary-pool` | A Forgemark becomes a modifier of its side's ordinary pool, by its ordinary weights, at its grade's level or above (simulator (Craft of Exile 2), not measured in game; since 1.0.4). It decides whether a last-resort mark can become the target, and its chance. | the same seven (since 1.0.5; none until then) |
 | `forgemark-grade-wording` | A Greater and a Perfect Forgemark copy as `Greater Forgemark` and `Perfect Forgemark` in the plain one's form: assumed, not measured (not established; since 1.0.5). A mark in another wording is reported, never read as a grade. | the same seven |
 | `bloodforged-vial-split` | On an amulet two of the nine Bloodforged modifiers come from Rithva's vial only, two from Sevira's only, five from either (simulator (Craft of Exile 2), not measured in game, 2026-12-22; since 1.0.5). | the same seven |
+| `whittling-skips-fractured`, `whittling-tied-level` | Whittling passes a fractured lowest modifier over for the next lowest, and picks at random between modifiers that tie for the lowest level (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | the first: `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `chaos-reroll`, `chaos-reroll-fracture-first`; the second: none (a tie is never certain) |
+| `whittling-with-erasure` | Whittling and an Erasure omen on one Chaos Orb both apply: the lowest-level prefix goes with the Sinistral one, the lowest-level suffix with the Dextral one (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | the same six as `whittling-skips-fractured` |
+| `catalysing-favour` | At 20% catalyst quality, Omen of Catalysing Exaltation multiplies the weight of a modifier with the catalyst's tag by five; the quality is spent, hit or miss (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `jewellery-catalyst-exalt` |
+| `catalyst-quality-per-use` | How much quality one catalyst adds falls as the item level rises, to 1% (sometimes 2%) at the top (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `jewellery-catalyst-exalt` |
 | `reveal-exclusive-row` | One option of a reveal is always an exclusive (desecrated-section) modifier while the class has one on that side at the item's level; more than one can be. | none (since 0.3.0, issue #49: every reveal's estimated odds name it) |
 | `reveal-ordinary-exalt-weights` | A reveal's other options are drawn like an Exalted Orb, by spawn weight over the side's ordinary pool; the estimate draws them independently and leaves exclusive modifiers out. | none (a reveal's estimate names it when an ordinary target counted) |
 | `exclusive-weights-unknown` | The exclusive modifiers' weights are unknown and uneven; the estimate takes them as equal. | none (a reveal's estimate names it when an exclusive target counted) |
@@ -1204,8 +1263,10 @@ Posts not made into a blueprint:
 
 - Branching into another blueprint: a route that should change technique
   stops and plans again.
-- Corruption, uniques, rune and soul-core socketing, catalyst quality and
-  quality currencies, except as a `manual` step.
+- Corruption, uniques, rune and soul-core socketing and quality currencies,
+  except as a `manual` step. Catalysts have a place of their own only on a
+  slam: an Exalted Orb with Omen of Catalysing Exaltation in a state-ordered
+  blueprint (§ "The seed blueprints", the six with a side slam).
 - Costs, or a chance of its own. The engine works out the chance of the
   whole route, with misses and loops counted, each step's average tries
   and the expected uses of every currency and omen from the route on the
@@ -1227,11 +1288,12 @@ Posts not made into a blueprint:
   binding aims at a missing target. So no step can name the side of a target
   already on the item, which is how the guides keep a Perfect essence off
   the target they want to fracture (the other side's Crystallisation
-  omen); `fracture-first` goes without it.
-- A Perfect essence's modifier as a target: in the shipped data no
-  Perfect essence matches a pool modifier, so an `essence` binding can
-  never aim one at a target (only the special Essence of Hysteria matches
-  one, in 12 classes).
+  omen); `fracture-first` goes without it. `side = "safe"` (1.0.7) picks an
+  omen's side by what is on the item, in state order only.
+- A Perfect essence on a pool modifier: in the shipped data no Perfect
+  essence matches one, so it can only be aimed at a modifier that it alone
+  adds (by an `essence` binding, or since 1.0.7 the `swap` step). Of the
+  special essences only Essence of Hysteria matches one, in 12 classes.
 - The Celestial Alloy for a maximum Mana target. The alloy adds a hybrid
   modifier (maximum Mana with one level of all Spell Skills) whose values
   no maximum Mana tier on Staves or Wands has, and the data tool pairs a

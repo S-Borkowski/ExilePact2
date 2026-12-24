@@ -1,9 +1,9 @@
-//! Essence-only modifiers (1.0.2): a Perfect essence's own modifier, and the
-//! other modifiers only an essence adds, loaded as class modifiers of the
-//! `essence` section so a craft can aim at one.
+//! Essence- and alloy-only modifiers: a Perfect essence's own modifier, an
+//! alloy's, and the other modifiers only an essence adds, loaded as class
+//! modifiers of the `essence` section so a craft can aim at one.
 //!
-//! The rule (our own, from the shipped data): an essence entry is
-//! essence-only when it removes a modifier and is not an alloy, is not
+//! The rule (our own, from the shipped data): an essence entry (an alloy is
+//! one) is essence-only when it removes a modifier, is not
 //! Essence of the Abyss or of the Breach, matches no class modifier on any
 //! variant it lists, has at least one value, is the only entry of its name
 //! and side in the class, and no class modifier on its side has exactly its
@@ -149,8 +149,8 @@ fn pools_and_essence_matches_are_unchanged_baseline() {
 
 const ICE: &str = "essence-prefix-perfect-essence-of-ice";
 
-/// The raw entries the rule makes essence-only, by class: worked from the
-/// class files' JSON, not through the derivation.
+/// The raw entries the rule makes essence- or alloy-only, by class: worked
+/// from the class files' JSON, not through the derivation.
 fn raw_essence_only() -> Vec<(String, Value)> {
     let mut out = Vec::new();
     for (name, _) in classes() {
@@ -163,7 +163,6 @@ fn raw_essence_only() -> Vec<(String, Value)> {
                 .filter(|o| o["name"] == e["name"] && o["kind"] == e["kind"])
                 .count();
             let only = e["removes"] == true
-                && e["alloy"] != true
                 && e["name"] != "Essence of the Abyss"
                 && e["name"] != "Essence of the Breach"
                 && e["matches"].as_object().unwrap().values().all(Value::is_null)
@@ -232,7 +231,81 @@ fn essence_only_mods_are_in_no_pool() {
             }
         }
     }
-    assert_eq!(seen, 80);
+    assert_eq!(seen, 93 + 122);
+}
+
+/// Swift Alloy on Rings: until 2026-12-24 no class modifier, so no craft
+/// could aim at it.
+const SWIFT: &str = "essence-suffix-swift-alloy";
+
+/// A rare ring with Swift Alloy's modifier (constructed: names and numbers
+/// only), its header as an essence's crafted modifier's.
+const RING_WITH_SWIFT: &str = "Item Class: Rings
+Rarity: Rare
+Doom Loop
+Amethyst Ring
+--------
+Item Level: 76
+--------
+{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }
++95(90-104) to maximum Mana
+{ Crafted Suffix Modifier — Attack, Speed }
+8(7-9)% increased Attack Speed
+";
+
+#[test]
+fn an_alloy_only_modifier_is_a_class_modifier() {
+    let data = loaded("Rings");
+    let m = data.find_mod(SWIFT).expect("Swift Alloy's modifier");
+    assert_eq!((m.section, m.kind), (Section::Essence, Kind::Suffix));
+    assert_eq!(m.lines, ["#% increased Attack Speed"]);
+    let [tier] = m.tiers_on("all") else {
+        panic!("one tier: {:?}", m.tiers_on("all"))
+    };
+    assert_eq!((tier.tier, tier.ilvl, tier.weight), (1, 45, None));
+    assert_eq!((tier.name.as_str(), &tier.values[..]), ("Swift Alloy", &[[7.0, 9.0]][..]));
+    let found = data.essences_for(SWIFT, "all", 1);
+    let names: Vec<&str> = found.iter().map(|f| f.essence.name.as_str()).collect();
+    assert_eq!(names, ["Swift Alloy"]);
+    assert!(data.valid_mods("all", 76).essence.iter().any(|v| v.id == SWIFT));
+    assert!(!data.valid_mods("all", 44).essence.iter().any(|v| v.id == SWIFT));
+
+    // An item that carries it joins it.
+    let joined = join(&ch_item::parse(RING_WITH_SWIFT).unwrap());
+    assert!(
+        joined.mods.iter().any(|m| matches!(&m.result, JoinResult::Matched(x) if x.mod_id == SWIFT)),
+        "{:?}",
+        joined.mods
+    );
+
+    // Control: an alloy whose lines a pool modifier has stays out, and so
+    // does the one with no value.
+    for (class, alloy) in [
+        ("Staves", "Mystic Alloy"),
+        ("Staves", "Prismatic Alloy"),
+        ("Wands", "Mystic Alloy"),
+        ("Wands", "Prismatic Alloy"),
+        ("Talismans", "The Runefather's Alloy"),
+    ] {
+        let data = loaded(class);
+        let entry = data.essences.iter().find(|e| e.name == alloy);
+        let entry = entry.unwrap_or_else(|| panic!("{class} has {alloy}"));
+        assert!(entry.matches.values().all(Option::is_none), "{class} {alloy}");
+        assert!(data.find_mod(&ch_data::essence_only_id(alloy, entry.kind)).is_none(), "{class} {alloy}");
+    }
+}
+
+/// An item line tells two of them apart: no two of a class share a side and
+/// lines.
+#[test]
+fn no_two_essence_only_mods_share_a_side_and_lines() {
+    for (name, _) in classes() {
+        let mut seen = BTreeSet::new();
+        for m in loaded(&name).mods.iter().filter(|m| m.section == Section::Essence) {
+            let side = if m.kind == Kind::Prefix { "prefix" } else { "suffix" };
+            assert!(seen.insert((side, &m.lines)), "{name} {}", m.id);
+        }
+    }
 }
 
 #[test]
@@ -283,24 +356,29 @@ fn excluded_essences_stay_unmatched() {
 }
 
 #[test]
-fn the_shipped_data_has_80_essence_only_mods() {
+fn the_shipped_data_has_93_essence_only_and_122_alloy_only_mods() {
     let raw = raw_essence_only();
-    assert_eq!(raw.len(), 80, "worked from the raw files");
+    let (alloys, essences): (Vec<_>, Vec<_>) = raw.iter().partition(|(_, e)| e["alloy"] == true);
+    assert_eq!((essences.len(), alloys.len()), (93, 122), "worked from the raw files");
+    // Loaded, by class: the essences' and the alloys', told apart by the
+    // name their one tier carries.
     let mut by_class: BTreeMap<String, usize> = BTreeMap::new();
+    let mut alloys_by_class: BTreeMap<String, usize> = BTreeMap::new();
     for (name, _) in classes() {
-        let n = loaded(&name)
-            .mods
-            .iter()
-            .filter(|m| m.section == Section::Essence)
-            .count();
-        if n > 0 {
-            by_class.insert(name, n);
+        for m in loaded(&name).mods.iter().filter(|m| m.section == Section::Essence) {
+            let tier = m.tiers.values().flatten().next().unwrap();
+            let of = if tier.name.ends_with("Alloy") { &mut alloys_by_class } else { &mut by_class };
+            *of.entry(name.clone()).or_default() += 1;
         }
     }
-    assert_eq!(by_class.values().sum::<usize>(), 80, "{by_class:?}");
-    assert_eq!(by_class.get("Talismans"), Some(&6));
-    // 20 classes hold at least one (counted from the data, 2026-12-18).
+    assert_eq!(by_class.values().sum::<usize>(), 93, "{by_class:?}");
+    assert_eq!(by_class.get("Talismans"), Some(&7));
+    // 20 classes hold at least one (counted from the data, 2026-12-24).
     assert_eq!(by_class.len(), 20, "{by_class:?}");
+    // Every class but Jewels holds an alloy's (counted 2026-12-24).
+    assert_eq!(alloys_by_class.values().sum::<usize>(), 122, "{alloys_by_class:?}");
+    assert_eq!(alloys_by_class.len(), 27, "{alloys_by_class:?}");
+    assert!(!alloys_by_class.contains_key("Jewels"));
     // Each raw entry became its modifier, and its essence names it.
     for (name, e) in &raw {
         let data = loaded(name);
@@ -320,6 +398,26 @@ fn the_shipped_data_has_80_essence_only_mods() {
         .filter(|(_, e)| e["name"].as_str().unwrap().starts_with("Perfect "))
         .count();
     assert_eq!(perfect, 77);
+    // The two of the game's patch 1.0.1, one modifier on each class they
+    // work on, all of one family that no pool modifier has.
+    let of = |essence: &str| -> Vec<&str> {
+        let own = raw.iter().filter(|(_, e)| e["name"] == essence);
+        own.map(|(class, e)| {
+            assert_eq!((&e["kind"], &e["ilvl"]), (&"suffix".into(), &63.into()), "{class}");
+            assert_eq!(e["family"], serde_json::json!(["CorruptedBloodFromAmbush"]), "{class}");
+            assert_eq!(e["lines"].as_array().unwrap().len(), 2, "{class}");
+            class.as_str()
+        })
+        .collect()
+    };
+    assert_eq!(of("Essence of the Sanguar"), ["Wands", "Staves"]);
+    assert_eq!(of("Bloodbound Essence").len(), 11);
+    for (name, _) in classes() {
+        let shared = loaded(&name).mods.iter().find(|m| {
+            m.section != Section::Essence && m.family.iter().any(|f| f == "CorruptedBloodFromAmbush")
+        });
+        assert_eq!(shared, None, "{name}");
+    }
 }
 
 /// The owner's Talisman shape with Perfect Essence of Ice's modifier on it

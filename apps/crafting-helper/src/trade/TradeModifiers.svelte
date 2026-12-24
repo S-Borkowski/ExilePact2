@@ -16,6 +16,8 @@
   // craft", in Rust's order (rarest first, a default weight last), with
   // Rust's help line in the fractured search; those rows are in neither
   // Prefixes nor Suffixes, and they pick and set a floor as any row does.
+  // With several base types, or any, a row that not all of them can roll
+  // names the ones that lack it, picked or not.
   import type { TradePickChoice, TradeModView, TradeView } from '../ipc';
 
   let { trade, pick }: { trade: TradeView; pick: (picks: TradePickChoice[]) => void } = $props();
@@ -45,7 +47,11 @@
 
   const optionValue = (floor: number | null): string => (floor === null ? '' : String(floor));
   /** Why this row cannot be picked in the fractured search, or null. */
-  const noFractured = (mod: TradeModView): string | null => (trade.selection.fractured ? mod.fractured_reason : null);
+  const noFractured = (mod: TradeModView): string | null => (trade.selection.search_for === 'fractured' ? mod.fractured_reason : null);
+
+  /** Which of the chosen bases, or with any base which kinds of base, cannot roll this row. */
+  const lacks = (mod: TradeModView): string =>
+    trade.selection.any_base ? `Not on these kinds of base: ${mod.lacked_by.join('; ')}` : `Not on ${mod.lacked_by.join(', ')}`;
 
   function toggle(event: Event, mod: TradeModView): void {
     const box = event.currentTarget as HTMLInputElement;
@@ -68,12 +74,14 @@
   <h3 class="section-title caps" id="{uid}-title">Modifiers</h3>
   {#if trade.selection.class === null}
     <p class="prompt">Choose an item class to see its modifiers.</p>
-  {:else if trade.selection.base === null}
+  {:else if trade.selection.bases.length === 0 && !trade.selection.any_base}
     <p class="prompt">Choose a base type to see its modifiers.</p>
   {:else}
     <p class="help">
       Weight: higher is rarer. 12.0 means about 1 in 12 modifiers added to that side of this base is this one, at the floor or better.
-      The search ranks results by these weights. Most weights are poe2db's, from before 1.0; where poe2db has none, Craft of Exile 2's; a
+      {trade.selection.search_for === 'craft_start'
+        ? "The trade site shows a result's total of them as its Weighted Sum."
+        : 'The search ranks results by these weights.'} Most weights are poe2db's, from before 1.0 except on the classes 1.0 added. Where poe2db has none, or still shows one that patch 1.0.1 changed, they are Craft of Exile 2's. A
       picked modifier says which.
     </p>
     <input class="field filter" type="search" aria-label="Filter modifiers" placeholder="Filter modifiers" bind:value={filter} />
@@ -95,6 +103,9 @@
           <ul>
             {#each group.mods as mod (mod.mod_id)}
               {@const why = noFractured(mod)}
+              {@const describedBy = [why !== null && `${uid}-${mod.mod_id}-why`, mod.lacked_by.length > 0 && `${uid}-${mod.mod_id}-lacked`].filter(
+                (id) => id !== false,
+              )}
               <li
                 hidden={!shows(mod.text)}
                 data-mod={mod.mod_id}
@@ -107,7 +118,7 @@
                     type="checkbox"
                     checked={mod.picked}
                     disabled={!mod.picked && (!trade.can_pick || why !== null)}
-                    aria-describedby={why === null ? undefined : `${uid}-${mod.mod_id}-why`}
+                    aria-describedby={describedBy.length === 0 ? undefined : describedBy.join(' ')}
                     onchange={(event) => toggle(event, mod)}
                   />
                   <!-- No white space between the parts: a screen reader hears
@@ -120,6 +131,9 @@
                 </label>
                 {#if why !== null}
                   <span class="visually-hidden" id="{uid}-{mod.mod_id}-why">{why}</span>
+                {/if}
+                {#if mod.lacked_by.length > 0}
+                  <p class="lacked" id="{uid}-{mod.mod_id}-lacked">{lacks(mod)}</p>
                 {/if}
                 {#if mod.picked}
                   <div class="picked">
@@ -343,6 +357,18 @@
     gap: var(--space-unit);
     padding: 0 0 var(--space-unit);
     text-align: center;
+  }
+
+  /* The bases that cannot roll it, under the text it speaks of. */
+  .lacked {
+    grid-column: 2;
+    margin: 0;
+    padding: 0 0 var(--space-unit);
+    color: var(--color-text-muted);
+    font-size: var(--size-label);
+    line-height: var(--line-step);
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 
   .floor {

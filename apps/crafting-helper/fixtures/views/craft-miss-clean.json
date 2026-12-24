@@ -98,7 +98,7 @@
       "last_resort_offer": {
         "blueprint": "close-a-side",
         "chance": "~16% that the forge turns it into +# to Armour at tier 2 or better.",
-        "chance_detail": "2000 of 12400 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 14 tier weights from Craft of Exile 2 read 2026-12-17, the pool an Exalted Orb of minimum modifier level 50 draws from on the prefix side (forgemark-ordinary-pool: simulator (Craft of Exile 2), not measured in game); whether a modifier whose every tier is below the minimum level stays in it, as it does for the orb, is not established for a Forgemark; given as if forged alone: how marks forged together exclude each other is not established; the words a Greater and a Perfect Forgemark are told by on the item are assumed (forgemark-grade-wording: not established)",
+        "chance_detail": "2000 of 12400 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 2 of 14 tier weights from Craft of Exile 2 read 2026-12-24, the pool an Exalted Orb of minimum modifier level 50 draws from on the prefix side (forgemark-ordinary-pool: simulator (Craft of Exile 2), not measured in game); whether a modifier whose every tier is below the minimum level stays in it, as it does for the orb, is not established for a Forgemark; given as if forged alone: how marks forged together exclude each other is not established; the words a Greater and a Perfect Forgemark are told by on the item are assumed (forgemark-grade-wording: not established)",
         "cost_off": "Off. Turn on Show average cost in Settings to see what finishing costs with the Forgemark and without it.",
         "lead": "Undying Hide turns 38(35-40)% increased Flask Life Recovery rate into a Perfect Forgemark.",
         "miss": "Any other result is fractured and holds the prefix slot for good, and the craft has failed.",
@@ -139,6 +139,7 @@
       }
     },
     "mode": "guiding",
+    "plan_base": null,
     "planning": null,
     "refusal": null
   },
@@ -187,7 +188,9 @@
   },
   "theme": "exile",
   "trade": {
+    "base_limit": null,
     "bases": [],
+    "can_add_base": true,
     "can_pick": true,
     "can_search": false,
     "classes": [],
@@ -200,15 +203,20 @@
     "not_searchable": [],
     "pick_limit": null,
     "prefixes": [],
+    "search_notes": [],
+    "searches": [],
     "selection": {
-      "base": null,
+      "any_base": false,
+      "bases": [],
       "both_slots": true,
       "class": null,
-      "fractured": false,
       "item_level": null,
       "open": false,
-      "picks": []
+      "picks": [],
+      "search_for": "magic",
+      "strength": "as_good_as_hardest"
     },
+    "skip_line": null,
     "suffixes": [],
     "suggested_item_level": null,
     "why_not": null

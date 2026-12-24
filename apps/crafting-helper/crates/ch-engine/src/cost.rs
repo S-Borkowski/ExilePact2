@@ -184,7 +184,8 @@ pub fn step_cost(expected_uses: &BTreeMap<String, f64>, prices: &PriceBook) -> S
 /// The least one finished item can cost along `steps` (a route's
 /// projection, the steps it takes if each one hits): one pass down the hit
 /// path, every step landing on its first use, so each step's currency and
-/// omens once (what one use spends in the route chance's chain) and a
+/// omens once, with the catalysts it takes on average (what one use spends in
+/// the route chance's chain) and a
 /// manual step and the Forgemaster's Bench nothing. No miss, retry, fallback or restart is in it. At a
 /// split removal the pass goes on along the outcome whose own pass costs
 /// least (fewer currencies left out first, then the lower priced total);
@@ -203,6 +204,9 @@ fn least_uses(steps: &[StepView], prices: &PriceBook) -> Option<BTreeMap<String,
             if s.goal != Goal::Manual && !matches!(a.effect, Effect::Manual | Effect::Forge) {
                 for id in std::iter::once(&a.uses).chain(&a.omens) {
                     *uses.entry(id.clone()).or_insert(0.0) += 1.0;
+                }
+                if let Some(c) = &a.catalyst {
+                    *uses.entry(c.id.to_string()).or_insert(0.0) += c.count;
                 }
             }
         }

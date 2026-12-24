@@ -1,0 +1,13 @@
+Item Class: Jewels
+Rarity: Rare
+Grim Glyph
+Sapphire
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Mystic" (Tier: 1) }
+10(8-12)% increased Spell Damage
+{ Suffix Modifier "of Continuation" (Tier: 1) }
+20(16-24)% increased Curse Duration
+--------
+Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.

@@ -1,15 +1,19 @@
-//! The trade module against the embedded data (2026-12-17 extraction) and
+//! The trade module against the embedded data (2026-12-24 extraction) and
 //! the embedded trade stat mapping (`data/trade-stats.json`, 2026-12-17):
 //! start weights, the modifiers a base offers, and the trade query.
 
 mod common;
 
 use ch_data::{
-    class_data_by_name, start_weight, suggested_item_level, trade_offer, trade_query, trade_stats,
-    ClassData, Kind, Odds, StartWeight, TradePick, TradeQuery, TradeSearch, WeightSource,
-    DEFAULT_WEIGHT, MAX_TRADE_PICKS, NO_FRACTURED_STAT,
+    any_base, base_query, class_data_by_name, minimum_sum, start_weight, start_weight_over,
+    suggested_item_level, suggested_item_level_over, trade_category, trade_fits, trade_offer,
+    trade_offer_over, trade_query, trade_stats, AnyBase, BaseSearch, ClassData, Kind, Odds,
+    SearchMode, Section, StartRarity, StartStrength, StartWeight, TradePick, TradeQuery,
+    TradeScope, TradeSearch, WeightSource, DEFAULT_WEIGHT, MAX_TRADE_PICKS, NO_FRACTURED_STAT,
 };
-use common::{bare_class, hits, raw_fetched, raw_level, raw_pair, raw_rows, total, weight_basis};
+use common::{
+    bare_class, counted_basis, counted_rows, hits, raw_fetched, raw_level, raw_pair, total,
+};
 use serde_json::{json, Value};
 
 fn class(name: &str) -> &'static ClassData {
@@ -79,9 +83,9 @@ const RING_ACCURACY: &str = "prefix-to-accuracy-rating";
 const RING_COLD_RES: &str = "suffix-to-cold-resistance";
 
 /// A ring prefix's weight at `floor` or better and the whole side's, at
-/// item level 82, from the class file's JSON.
+/// item level 82, from the class file's JSON and the shipped rows'.
 fn ring_weights(id: &str, floor: u32) -> (u64, u64) {
-    let rows = raw_rows("Rings", "all", 82, "prefix");
+    let rows = counted_rows("Rings", "all", 82, "prefix");
     (hits(&rows, id, floor), total(&rows))
 }
 
@@ -112,8 +116,11 @@ fn trade_baseline_add_pool_odds_are_unchanged() {
         } => {
             let (want, whole) = ring_weights(RING_LIFE, 1);
             assert_eq!((hits, total), (want, whole));
-            let fetched = raw_fetched("Rings", "all");
-            assert_eq!(basis, weight_basis(want, whole, &fetched));
+            let (rows, fetched) = (
+                counted_rows("Rings", "all", 82, "prefix"),
+                raw_fetched("Rings", "all"),
+            );
+            assert_eq!(basis, counted_basis(want, &rows, &fetched));
         }
         other => panic!("expected known odds, got {other:?}"),
     }
@@ -735,7 +742,9 @@ fn trade_suggested_item_level_is_the_highest_floor_tier_level() {
 
 /// Pinned before the fractured search existed: the magic search's query for
 /// the cases the tests above hold, as the link carries it. The fractured
-/// mode must leave every one as it was.
+/// mode must leave every one as it was. The rings' weights were worked out
+/// again on 2026-12-24 from the game's patch 1.0.1 (the prefix side weighs
+/// 75500 for 69500, the suffix side 90700 for 92100); nothing else moved.
 #[test]
 fn magic_search_is_unchanged_baseline() {
     let mut loose = search(
@@ -753,11 +762,11 @@ fn magic_search_is_unchanged_baseline() {
                 Some(82),
                 vec![pick(RING_LIFE, None), pick(RING_COLD_RES, Some(1))],
             ),
-            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":2}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0625}},{"id":"explicit.stat_4220027924","value":{"weight":2.047}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":2}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0679}},{"id":"explicit.stat_4220027924","value":{"weight":2.016}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
         ),
         (
             loose,
-            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0625}},{"id":"explicit.stat_4220027924","value":{"weight":2.047}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0679}},{"id":"explicit.stat_4220027924","value":{"weight":2.016}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
         ),
         (
             search(
@@ -766,7 +775,7 @@ fn magic_search_is_unchanged_baseline() {
                 None,
                 vec![pick("suffix-to-all-attributes", None)],
             ),
-            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_1379411836"},{"id":"explicit.stat_2897413282"}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_1379411836","value":{"weight":4.428}},{"id":"explicit.stat_2897413282","value":{"weight":4.428}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_1379411836"},{"id":"explicit.stat_2897413282"}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_1379411836","value":{"weight":4.361}},{"id":"explicit.stat_2897413282","value":{"weight":4.361}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
         ),
         (
             search(
@@ -960,4 +969,715 @@ fn fractured_search_is_rare_and_fractured_only() {
         vec![pick(hybrid.id, None)]
     ))
     .is_err());
+}
+
+// Several bases, any base and the search to finish a craft -------------------
+
+/// Pinned before a search could name more than one base: the magic and the
+/// fractured query for one base, as the link carries them.
+#[test]
+fn one_base_queries_are_unchanged_baseline() {
+    let magic = search(
+        "Boots",
+        "Drakeskin Boots",
+        Some(75),
+        vec![
+            pick("prefix-to-maximum-life", Some(3)),
+            pick(RING_COLD_RES, None),
+        ],
+    );
+    let frac = fractured(
+        "Rings",
+        "Sapphire Ring",
+        Some(82),
+        vec![pick(RING_LIFE, Some(3))],
+    );
+    let cases = [
+        (
+            magic,
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":75},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043","value":{"min":100}},{"id":"explicit.stat_4220027924"}],"type":"count","value":{"min":2}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.09015}},{"id":"explicit.stat_4220027924","value":{"weight":0.2339}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Drakeskin Boots"},"sort":{"statgroup.1":"desc"}}"#,
+        ),
+        (
+            frac,
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"},"fractured_item":{"option":"true"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"rare"}}}},"stats":[{"filters":[{"id":"fractured.stat_3299347043","value":{"min":80}}],"type":"and"}],"status":{"option":"online"},"type":"Sapphire Ring"},"sort":{"price":"asc"}}"#,
+        ),
+    ];
+    for (s, want) in &cases {
+        assert_eq!(query(s).query.to_string(), *want, "{s:?}");
+    }
+}
+
+/// One search in `mode` over one base, or any base of the class with none.
+fn over(
+    class: &str,
+    base: Option<&str>,
+    item_level: Option<u32>,
+    picks: Vec<TradePick>,
+    mode: SearchMode,
+) -> BaseSearch {
+    BaseSearch {
+        class: class.to_string(),
+        base: base.map(str::to_string),
+        item_level,
+        picks,
+        mode,
+    }
+}
+
+const MAGIC: SearchMode = SearchMode::Magic { both_slots: true };
+
+fn craft_start(strength: StartStrength) -> SearchMode {
+    SearchMode::CraftStart {
+        strength,
+        rarity: StartRarity::NonUnique,
+    }
+}
+
+fn based(s: &BaseSearch) -> TradeQuery {
+    base_query(s).unwrap_or_else(|why| panic!("refused: {why}"))
+}
+
+fn bases(names: &[&str]) -> TradeScope {
+    TradeScope::Bases(names.iter().map(|n| n.to_string()).collect())
+}
+
+/// A pick's trade weight at `floor` on a fully weighted prefix pool, worked
+/// from the class file: the 1-in-N over the best tier's top roll, to four
+/// significant digits; and the floor's minimum roll.
+fn worked_prefix(class: &str, variant: &str, id: &str, level: u32, floor: u32) -> (f64, f64) {
+    let rows = counted_rows(class, variant, level, "prefix");
+    let one_in = total(&rows) as f64 / hits(&rows, id, floor) as f64;
+    let best = rows.iter().filter(|r| r.id == id).map(|r| r.tier).min();
+    let (_, top) = rolls(class, variant, id, best.unwrap());
+    let digits: f64 = format!("{:.3e}", one_in / top).parse().unwrap();
+    (digits, rolls(class, variant, id, floor).0)
+}
+
+/// Every class of the index has its own category, and nothing else has one.
+#[test]
+fn every_class_has_a_trade_category() {
+    let classes = &ch_data::index().classes;
+    assert_eq!(classes.len(), 28);
+    let mut ids: Vec<&str> = classes
+        .iter()
+        .map(|c| trade_category(&c.class).unwrap_or_else(|| panic!("no category: {}", c.class)))
+        .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), 28, "two classes share a category");
+    assert_eq!(trade_category("Rings"), Some("accessory.ring"));
+    assert_eq!(trade_category("Quarterstaves"), Some("weapon.warstaff"));
+    assert_eq!(trade_category("Body Armours"), Some("armour.chest"));
+    assert_eq!(trade_category("Jewels"), Some("jewel"));
+    assert_eq!(trade_category("Life Flasks"), None);
+}
+
+/// *Any base* swaps the base's name for the class's category in the magic
+/// and the fractured search, and changes nothing else.
+#[test]
+fn an_any_search_names_the_class_and_no_type() {
+    let picks = vec![pick(RING_LIFE, Some(3)), pick(RING_COLD_RES, None)];
+    for (mode, picks) in [
+        (MAGIC, picks.clone()),
+        (SearchMode::Fractured, picks[..1].to_vec()),
+        (craft_start(StartStrength::AsGoodAsHardest), picks),
+    ] {
+        let one = based(&over(
+            "Rings",
+            Some("Sapphire Ring"),
+            Some(82),
+            picks.clone(),
+            mode,
+        ));
+        let any = based(&over("Rings", None, Some(82), picks, mode));
+        assert_eq!(one.query["query"]["type"], "Sapphire Ring");
+        assert_eq!(any.query["query"].get("type"), None);
+        let mut want = one.query.clone();
+        want["query"].as_object_mut().unwrap().remove("type");
+        want["query"]["filters"]["type_filters"]["filters"]["category"] =
+            json!({ "option": "accessory.ring" });
+        assert_eq!(any.query, want, "{mode:?}");
+        assert_eq!(any.entries, one.entries);
+        assert!(any.skip.is_empty() && one.skip.is_empty());
+    }
+}
+
+/// Over several bases the offer is the union, each modifier naming the bases
+/// that lack it, and the picks say which bases can take them all.
+#[test]
+fn the_offer_over_bases_says_which_base_lacks_each_modifier() {
+    // Armour, Evasion and Energy Shield gloves.
+    let names = ["Ancient Mitts", "Barbed Bracers", "Adorned Gloves"];
+    let gloves = class("Gloves");
+    let kinds: Vec<&str> = names
+        .iter()
+        .map(|n| gloves.variant_for_base(n).unwrap())
+        .collect();
+    assert_eq!(kinds, ["str", "dex", "int"]);
+    let scope = bases(&names);
+    let offer = trade_offer_over("Gloves", &scope, Some(82)).unwrap();
+    let find = |id: &str| {
+        let mut all = offer.prefixes.iter().chain(&offer.suffixes);
+        all.find(|m| m.id == id).unwrap_or_else(|| panic!("{id}"))
+    };
+    assert!(find(RING_LIFE).lacked_by.is_empty());
+    assert_eq!(
+        find("prefix-increased-armour").lacked_by,
+        ["Barbed Bracers", "Adorned Gloves"]
+    );
+    assert_eq!(
+        find("suffix-to-intelligence").lacked_by,
+        ["Ancient Mitts", "Barbed Bracers"]
+    );
+    // Against each base's own offer: the union, and who lacks what.
+    let own = names.map(|n| trade_offer("Gloves", n, Some(82)).unwrap());
+    let has = |o: &ch_data::TradeOffer, id: &str| {
+        o.prefixes.iter().chain(&o.suffixes).any(|m| m.id == id)
+    };
+    for m in &gloves.mods {
+        let lacking: Vec<&str> = own
+            .iter()
+            .filter(|o| !has(o, &m.id))
+            .map(|o| o.base)
+            .collect();
+        let row = offer
+            .prefixes
+            .iter()
+            .chain(&offer.suffixes)
+            .find(|r| r.id == m.id);
+        assert_eq!(row.is_none(), lacking.len() == names.len(), "{}", m.id);
+        if let Some(row) = row {
+            assert_eq!(row.lacked_by, lacking, "{}", m.id);
+        }
+    }
+
+    // The picks: which base takes them all, and what the others lack.
+    let picks = [
+        pick(RING_LIFE, Some(1)),
+        pick("suffix-to-intelligence", None),
+        pick("prefix-increased-energy-shield", None),
+    ];
+    let fits = trade_fits("Gloves", &scope, Some(82), &picks).unwrap();
+    let lacks: Vec<(&str, Vec<&str>)> = fits
+        .iter()
+        .map(|f| {
+            let ids = f.lacks.iter().map(String::as_str).collect();
+            (f.name.as_str(), ids)
+        })
+        .collect();
+    let both = vec!["suffix-to-intelligence", "prefix-increased-energy-shield"];
+    assert_eq!(
+        lacks,
+        [
+            (names[0], both.clone()),
+            (names[1], both),
+            (names[2], vec![])
+        ]
+    );
+    // A floor the item level does not reach is lacked too.
+    let below = raw_level("Gloves", "int", RING_LIFE, 1) - 1;
+    let fits = trade_fits("Gloves", &scope, Some(below), &picks[..1]).unwrap();
+    assert!(fits.iter().all(|f| f.lacks == [RING_LIFE]), "{fits:?}");
+
+    // Any base: the kinds stand for the bases, by their defences.
+    let any = trade_offer_over("Gloves", &TradeScope::Any, Some(82)).unwrap();
+    let armour = any
+        .prefixes
+        .iter()
+        .find(|m| m.id == "prefix-increased-armour-and-evasion")
+        .unwrap();
+    assert_eq!(
+        armour.lacked_by,
+        [
+            "Armour",
+            "Evasion",
+            "Energy Shield",
+            "Armour and Energy Shield",
+            "Evasion and Energy Shield"
+        ]
+    );
+
+    // Refused: no base, an unknown one, an unknown modifier.
+    assert!(trade_offer_over("Gloves", &bases(&[]), None).is_err());
+    assert!(trade_offer_over("Gloves", &bases(&["Amethyst Ring"]), None).is_err());
+    assert!(trade_fits("Gloves", &scope, None, &[pick("no-such-mod", None)]).is_err());
+}
+
+/// What lets one pick stand for several variants: a modifier's tiers, their
+/// levels and their rolls are the same on every variant that has it.
+#[test]
+fn shared_modifiers_have_the_same_tiers_on_every_variant() {
+    let mut shared = 0;
+    for entry in &ch_data::index().classes {
+        let data = class(&entry.class);
+        for m in data.mods.iter().filter(|m| m.section == Section::Normal) {
+            let ladders: Vec<Vec<_>> = m
+                .tiers
+                .values()
+                .map(|tiers| {
+                    tiers
+                        .iter()
+                        .map(|t| (t.tier, t.ilvl, t.values.clone()))
+                        .collect()
+                })
+                .collect();
+            shared += usize::from(ladders.len() > 1);
+            assert!(
+                ladders.windows(2).all(|w| w[0] == w[1]),
+                "{} {}",
+                entry.class,
+                m.id
+            );
+        }
+    }
+    // The control: there are such modifiers to compare.
+    assert!(shared > 100, "{shared}");
+}
+
+fn equipment(q: &TradeQuery) -> &Value {
+    &q.query["query"]["filters"]["equipment_filters"]
+}
+
+/// Any armour whose picks only some kinds take asks for the defences all of
+/// those kinds have.
+#[test]
+fn any_armour_asks_for_the_defences_every_fitting_kind_has() {
+    let asked = |class: &str, ids: &[&str]| {
+        let picks = ids.iter().map(|id| pick(id, None)).collect();
+        equipment(&based(&over(class, None, Some(82), picks, MAGIC))).clone()
+    };
+    let least = |keys: &[&str]| {
+        let filters: serde_json::Map<String, Value> = keys
+            .iter()
+            .map(|k| (k.to_string(), json!({ "min": 1 })))
+            .collect();
+        json!({ "filters": filters })
+    };
+    // Strength: armour, alone or with either other defence.
+    assert_eq!(asked("Gloves", &["suffix-to-strength"]), least(&["ar"]));
+    assert_eq!(asked("Boots", &["suffix-to-dexterity"]), least(&["ev"]));
+    assert_eq!(
+        asked("Helmets", &["prefix-increased-energy-shield"]),
+        least(&["es"])
+    );
+    assert_eq!(
+        asked("Gloves", &["prefix-increased-armour-and-evasion"]),
+        least(&["ar", "ev"])
+    );
+    // Two picks: the kinds that take both.
+    assert_eq!(
+        asked(
+            "Body Armours",
+            &["suffix-to-dexterity", "suffix-to-strength"]
+        ),
+        least(&["ar", "ev"])
+    );
+    // Control: every kind takes it, so the category alone.
+    assert_eq!(asked("Body Armours", &[RING_LIFE]), Value::Null);
+    // One base of the class: its name says it all.
+    let one = based(&over(
+        "Gloves",
+        Some("Ancient Mitts"),
+        None,
+        vec![pick("suffix-to-strength", None)],
+        MAGIC,
+    ));
+    assert_eq!(*equipment(&one), Value::Null);
+}
+
+/// A minimum cannot rule out a hybrid: the kinds that still match and cannot
+/// take the picks are named.
+#[test]
+fn any_names_the_kinds_the_site_still_shows() {
+    let skipped =
+        |class: &str, id: &str| based(&over(class, None, None, vec![pick(id, None)], MAGIC)).skip;
+    assert_eq!(
+        skipped("Gloves", "prefix-increased-armour"),
+        ["Armour and Evasion", "Armour and Energy Shield"]
+    );
+    // Fitting: Evasion, and all three. Hybrids with evasion still show.
+    assert_eq!(
+        skipped("Body Armours", "prefix-to-evasion-rating"),
+        ["Armour and Evasion", "Evasion and Energy Shield"]
+    );
+    assert_eq!(
+        skipped("Body Armours", "prefix-increased-armour-and-evasion"),
+        ["Armour, Evasion and Energy Shield"]
+    );
+    // Nothing to skip: the minimum says it exactly, or every kind fits.
+    assert!(skipped("Gloves", "suffix-to-strength").is_empty());
+    assert!(skipped("Gloves", RING_LIFE).is_empty());
+}
+
+#[test]
+fn any_with_no_fitting_kind_is_refused() {
+    let refused = |level, picks: Vec<TradePick>| {
+        base_query(&over("Gloves", None, level, picks, MAGIC)).unwrap_err()
+    };
+    let clash = refused(
+        None,
+        vec![
+            pick("prefix-increased-armour", None),
+            pick("prefix-increased-evasion-rating", None),
+        ],
+    );
+    assert_eq!(
+        clash,
+        "no Gloves base can roll all 2 modifiers together: remove one"
+    );
+    // Each alone fits.
+    for id in ["prefix-increased-armour", "prefix-increased-evasion-rating"] {
+        let alone = over("Gloves", None, None, vec![pick(id, None)], MAGIC);
+        assert!(base_query(&alone).is_ok(), "{id}");
+    }
+    // A floor no kind reaches at this level names the modifier.
+    let below = raw_level("Gloves", "str", RING_LIFE, 1) - 1;
+    assert_eq!(
+        refused(Some(below), vec![pick(RING_LIFE, Some(1))]),
+        "no Gloves base reaches +# to maximum Life at T1 at this item level"
+    );
+    // The checks of a one-base search hold for any base too.
+    assert!(refused(None, vec![]).contains("pick at least one"));
+    assert!(refused(None, vec![pick("no-such-mod", None)]).contains("no modifier"));
+}
+
+/// No filter tells jewels apart, so where only some can take the picks each
+/// is a search of its own.
+#[test]
+fn any_jewel_with_some_fitting_names_its_bases() {
+    let rage = [pick("prefix-to-maximum-rage", None)];
+    let each = any_base("Jewels", None, &rage).unwrap();
+    let names = vec!["Diamond".to_string(), "Ruby".to_string()];
+    assert_eq!(each, AnyBase::Each(names.clone()));
+    let any = over("Jewels", None, None, rage.to_vec(), MAGIC);
+    let why = base_query(&any).unwrap_err();
+    assert!(why.contains("only Diamond, Ruby can roll"), "{why}");
+    for name in &names {
+        let q = based(&over("Jewels", Some(name), None, rage.to_vec(), MAGIC));
+        assert_eq!(q.query["query"]["type"], *name);
+    }
+    // The kinds go by their names in the offer.
+    let offer = trade_offer_over("Jewels", &TradeScope::Any, None).unwrap();
+    let row = offer.prefixes.iter().find(|m| m.id == rage[0].id).unwrap();
+    assert_eq!(row.lacked_by[..2], ["Emerald", "Sapphire"]);
+    // Armour with some fitting stays one search.
+    assert!(matches!(
+        any_base("Gloves", None, &[pick("suffix-to-strength", None)]),
+        Ok(AnyBase::Class { .. })
+    ));
+}
+
+/// Over kinds a pick weighs what the kind likeliest to roll it gives.
+#[test]
+fn a_weight_over_kinds_is_the_lowest() {
+    let one_in = |variant: &str| {
+        let rows = counted_rows("Gloves", variant, 82, "prefix");
+        total(&rows) as f64 / hits(&rows, RING_LIFE, 1) as f64
+    };
+    let kinds = ["str", "dex", "int", "str_dex", "str_int", "dex_int"];
+    let each = kinds.map(one_in);
+    let lowest = each.iter().copied().fold(f64::INFINITY, f64::min);
+    assert!(each.iter().any(|n| *n > lowest), "the kinds differ");
+    let picks = vec![pick(RING_LIFE, Some(1))];
+    let gloves = based(&over("Gloves", None, Some(82), picks, MAGIC)).entries[0].clone();
+    assert!((gloves.weight.weight - lowest).abs() < 1e-9, "{gloves:?}");
+    let shown = start_weight_over("Gloves", &TradeScope::Any, Some(82), RING_LIFE, Some(1));
+    assert_eq!(shown.unwrap(), gloves.weight);
+    // Only the kinds that take every pick count.
+    let armour = based(&over(
+        "Gloves",
+        None,
+        Some(82),
+        vec![
+            pick(RING_LIFE, Some(1)),
+            pick("prefix-increased-armour", None),
+        ],
+        MAGIC,
+    ));
+    assert!((armour.entries[0].weight.weight - one_in("str")).abs() < 1e-9);
+}
+
+/// A target no search carries still raises the item level, on every kind.
+#[test]
+fn the_item_level_over_a_scope_covers_every_target() {
+    let level =
+        |scope: &TradeScope, picks: &[TradePick]| suggested_item_level_over("Gloves", scope, picks);
+    let life = [pick(RING_LIFE, Some(1))];
+    let want = raw_level("Gloves", "str", RING_LIFE, 1);
+    assert_eq!(level(&TradeScope::Any, &life), Some(want));
+    assert_eq!(level(&bases(&["Ancient Mitts"]), &life), Some(want));
+    // Armour gloves cannot roll intelligence; Energy Shield ones can.
+    let wise = [pick("suffix-to-intelligence", Some(1))];
+    assert_eq!(level(&bases(&["Ancient Mitts"]), &wise), None);
+    let both = bases(&["Ancient Mitts", "Adorned Gloves"]);
+    let want = raw_level("Gloves", "int", &wise[0].id, 1);
+    assert_eq!(level(&both, &wise), Some(want));
+    assert_eq!(level(&TradeScope::Any, &wise), Some(want));
+    // A desecrated target counts by its own tier.
+    let gloves = class("Gloves");
+    let desecrated = gloves
+        .mods
+        .iter()
+        .find(|m| m.section == Section::Desecrated && !m.tiers_on("str").is_empty())
+        .unwrap();
+    let tier = &desecrated.tiers_on("str")[0];
+    let left_out = [pick(&desecrated.id, Some(tier.tier))];
+    assert!(level(&TradeScope::Any, &left_out) >= Some(tier.ilvl));
+    assert_eq!(
+        level(&bases(&["Ancient Mitts"]), &left_out),
+        Some(tier.ilvl)
+    );
+}
+
+// The search to finish a craft ------------------------------------------------
+
+fn start(strength: StartStrength, picks: Vec<TradePick>) -> BaseSearch {
+    over(
+        "Rings",
+        Some("Sapphire Ring"),
+        Some(82),
+        picks,
+        craft_start(strength),
+    )
+}
+
+/// The whole query, and its minimum worked from the class file: the hardest
+/// pick's trade weight times its floor's value, rounded down.
+#[test]
+fn craft_start_asks_for_the_sum_of_the_hardest_pick() {
+    let picks = vec![pick(RING_LIFE, Some(3)), pick(RING_ACCURACY, Some(1))];
+    let q = based(&start(StartStrength::AsGoodAsHardest, picks.clone()));
+    let (life, life_floor) = worked_prefix("Rings", "all", RING_LIFE, 82, 3);
+    let (accuracy, accuracy_floor) = worked_prefix("Rings", "all", RING_ACCURACY, 82, 1);
+    let sums = [life * life_floor, accuracy * accuracy_floor];
+    let hardest = sums[0].max(sums[1]);
+    assert!(sums[0] != sums[1]);
+    let least = q.minimum_sum.unwrap();
+    assert!(
+        least <= hardest && least > hardest * 0.99,
+        "{least} {sums:?}"
+    );
+    assert_eq!(group(&q, 1)["value"]["min"].as_f64(), Some(least));
+    // Three significant digits at most.
+    let digits: f64 = format!("{least:.2e}").parse().unwrap();
+    assert_eq!(digits, least);
+    assert_eq!(
+        (q.count, group(&q, 0)["value"].clone()),
+        (1, json!({"min": 1}))
+    );
+    assert_eq!(q.minimum_note, None);
+    assert!(q.count_line.contains("hardest"), "{}", q.count_line);
+
+    // As the link carries it.
+    assert_eq!(
+        q.query.to_string(),
+        r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"},"crafted":{"option":"false"},"desecrated":{"option":"false"},"fractured_item":{"option":"false"},"mirrored":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"nonunique"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043","value":{"min":80}},{"id":"explicit.stat_803737631","value":{"min":347}}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.1811}},{"id":"explicit.stat_803737631","value":{"weight":0.4194}}],"type":"weight","value":{"min":145}}],"status":{"option":"available"},"type":"Sapphire Ring"}}"#
+    );
+
+    // The default strength.
+    assert_eq!(StartStrength::default(), StartStrength::AsGoodAsHardest);
+
+    // With default weights alone the minimum is worked from them.
+    let q = based(&over(
+        "Jewels",
+        Some("Ruby"),
+        None,
+        vec![pick("prefix-increased-armour", None)],
+        craft_start(StartStrength::AsGoodAsHardest),
+    ));
+    let e = &q.entries[0];
+    assert_eq!(e.weight.source, WeightSource::Default);
+    let sum = e.trade_weight * e.reference.unwrap();
+    let least = q.minimum_sum.unwrap();
+    assert!(least <= sum && least > sum * 0.99, "{least} {sum}");
+}
+
+#[test]
+fn craft_start_two_or_more_counts_two() {
+    let two = StartStrength::TwoOrMore;
+    let picks = vec![pick(RING_LIFE, Some(3)), pick(RING_COLD_RES, Some(3))];
+    let q = based(&start(two, picks.clone()));
+    assert_eq!(
+        (q.count, group(&q, 0)["value"].clone()),
+        (2, json!({"min": 2}))
+    );
+    let same = based(&start(StartStrength::AsGoodAsHardest, picks.clone()));
+    assert!(q.minimum_sum.is_some());
+    assert_eq!(q.minimum_sum, same.minimum_sum);
+
+    // Two of one pick there is not.
+    let why = base_query(&start(two, picks[..1].to_vec())).unwrap_err();
+    assert!(why.contains("at least two"), "{why}");
+    // A magic item holds one prefix: two prefixes need a rare one.
+    let magic = |picks: Vec<TradePick>| {
+        let mode = SearchMode::CraftStart {
+            strength: two,
+            rarity: StartRarity::Magic,
+        };
+        base_query(&BaseSearch {
+            mode,
+            ..start(two, picks)
+        })
+    };
+    let prefixes = vec![pick(RING_LIFE, None), pick(RING_ACCURACY, None)];
+    assert!(magic(prefixes.clone()).is_err());
+    assert!(magic(picks).is_ok());
+    assert!(base_query(&start(two, prefixes)).is_ok());
+}
+
+#[test]
+fn craft_start_at_least_one_has_no_minimum_sum() {
+    let picks = vec![pick(RING_LIFE, Some(3)), pick(RING_COLD_RES, None)];
+    let q = based(&start(StartStrength::AtLeastOne, picks));
+    assert_eq!(
+        (q.count, group(&q, 0)["value"].clone()),
+        (1, json!({"min": 1}))
+    );
+    assert_eq!(group(&q, 1)["value"], json!({}));
+    assert_eq!((q.minimum_sum, q.minimum_note.as_deref()), (None, None));
+    // The floors are the count group's, only where one was chosen.
+    let filters = &group(&q, 0)["filters"];
+    let floor = rolls("Rings", "all", RING_LIFE, 3).0;
+    assert_eq!(filters[0]["value"]["min"].as_f64(), Some(floor));
+    assert_eq!(filters[1].get("value"), None);
+}
+
+/// Real and default weights are on no common scale, so the hardest pick
+/// cannot be told, and the query says so rather than guess.
+#[test]
+fn craft_start_with_mixed_weights_has_no_minimum_sum() {
+    // No shipped base mixes the two today, so an entry of each kind stands
+    // for a base whose one side has no known weights.
+    let craft = craft_start(StartStrength::AsGoodAsHardest);
+    let ring = based(&start(
+        StartStrength::AsGoodAsHardest,
+        vec![pick(RING_LIFE, None)],
+    ));
+    let armour = vec![pick("prefix-increased-armour", None)];
+    let jewel = based(&over("Jewels", Some("Ruby"), None, armour, craft));
+    let (real, default) = (ring.entries[0].clone(), jewel.entries[0].clone());
+    assert_eq!(real.weight.source, WeightSource::Spawn);
+    assert_eq!(default.weight.source, WeightSource::Default);
+    let why = minimum_sum(&[real.clone(), default.clone()]).unwrap_err();
+    assert!(why.contains("no known weight"), "{why}");
+    // Each kind alone has one, the one its own query asks for.
+    assert_eq!(minimum_sum(&[real]).ok(), ring.minimum_sum);
+    assert_eq!(minimum_sum(&[default]).ok(), jewel.minimum_sum);
+    assert!(ring.minimum_sum.is_some() && jewel.minimum_sum.is_some());
+}
+
+/// A modifier whose line has no number: what the site adds for it is not
+/// established, so no minimum rests on it.
+#[test]
+fn craft_start_with_a_numberless_pick_has_no_minimum_sum() {
+    let bolt = "suffix-loads-an-additional-bolt";
+    let base = class("Crossbows").bases[0].name.as_str();
+    let q = based(&over(
+        "Crossbows",
+        Some(base),
+        None,
+        vec![pick(bolt, None)],
+        craft_start(StartStrength::AsGoodAsHardest),
+    ));
+    assert_eq!(q.entries[0].reference, None);
+    assert_eq!(q.minimum_sum, None);
+    assert_eq!(group(&q, 1)["value"], json!({}));
+    let note = q.minimum_note.unwrap();
+    assert!(note.contains("no number"), "{note}");
+}
+
+/// A ring's increased Rarity is a prefix and a suffix under one stat id:
+/// asked for once, or one modifier would count as two and be worth both.
+#[test]
+fn craft_start_asks_once_for_a_stat_two_picks_share() {
+    const PREFIX: &str = "prefix-increased-rarity-of-items-found";
+    const SUFFIX: &str = "suffix-increased-rarity-of-items-found";
+    let picks = vec![pick(PREFIX, Some(1)), pick(SUFFIX, Some(1))];
+    let q = based(&start(StartStrength::AsGoodAsHardest, picks.clone()));
+    let [prefix, suffix] = &q.entries[..] else {
+        panic!("{:?}", q.entries)
+    };
+    assert_eq!(prefix.stat_ids, suffix.stat_ids);
+    let low = rolls("Rings", "all", SUFFIX, 1).0;
+    assert!(low < rolls("Rings", "all", PREFIX, 1).0);
+    let high = prefix.trade_weight.max(suffix.trade_weight);
+    let id = prefix.stat_ids[0].as_str();
+    assert_eq!(
+        group(&q, 0)["filters"],
+        json!([{ "id": id, "value": { "min": low as i64 } }])
+    );
+    assert_eq!(filter_ids(group(&q, 1)), [id]);
+    assert_eq!(
+        group(&q, 1)["filters"][0]["value"]["weight"].as_f64(),
+        Some(high)
+    );
+    // Either of them at its floor still passes.
+    let least = q.minimum_sum.unwrap();
+    assert!(least <= high * low && least > high * low * 0.99);
+
+    // The two alone are one stat, so two of them cannot be asked for; with a
+    // third pick they can.
+    let two = StartStrength::TwoOrMore;
+    let why = base_query(&start(two, picks.clone())).unwrap_err();
+    assert!(why.contains("one stat"), "{why}");
+    let mut three = picks;
+    three.push(pick(RING_LIFE, None));
+    assert_eq!(based(&start(two, three)).count, 2);
+}
+
+/// A base whose one-offs are used, or that is spoilt, is no start.
+#[test]
+fn craft_start_excludes_items_whose_one_offs_are_used() {
+    let picks = vec![pick(RING_LIFE, None)];
+    let off = json!({ "option": "false" });
+    for strength in [
+        StartStrength::AtLeastOne,
+        StartStrength::AsGoodAsHardest,
+        StartStrength::TwoOrMore,
+    ] {
+        let mut picks = picks.clone();
+        picks.push(pick(RING_COLD_RES, None));
+        let q = based(&start(strength, picks));
+        assert_eq!(
+            q.query["query"]["filters"]["misc_filters"]["filters"],
+            json!({
+                "corrupted": off, "mirrored": off, "fractured_item": off,
+                "crafted": off, "desecrated": off,
+            }),
+            "{strength:?}"
+        );
+    }
+}
+
+/// Buyout and in-person listings of the caller's rarity, and no order: two
+/// links without one opened cheapest first (measured: the owner, 2026-12-23).
+#[test]
+fn craft_start_asks_for_buyout_listings_and_no_order() {
+    for (rarity, option) in [
+        (StartRarity::NonUnique, "nonunique"),
+        (StartRarity::Rare, "rare"),
+        (StartRarity::Magic, "magic"),
+    ] {
+        let mode = SearchMode::CraftStart {
+            strength: StartStrength::AsGoodAsHardest,
+            rarity,
+        };
+        let q = based(&over(
+            "Rings",
+            None,
+            Some(79),
+            vec![pick(RING_LIFE, None)],
+            mode,
+        ));
+        assert_eq!(q.query["query"]["status"], json!({ "option": "available" }));
+        assert_eq!(q.query.get("sort"), None);
+        assert_eq!(
+            q.query["query"]["filters"]["type_filters"]["filters"],
+            json!({
+                "category": { "option": "accessory.ring" },
+                "ilvl": { "min": 79 },
+                "rarity": { "option": option },
+            })
+        );
+    }
 }

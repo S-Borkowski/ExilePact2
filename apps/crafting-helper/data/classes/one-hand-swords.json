@@ -7,17 +7,20 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/One_Hand_Swords",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 70,
+        "Idol": 4,
+        "Rune": 56,
+        "SoulCore": 33,
+        "UniqueRune": 27,
+        "bonded": 80,
         "corrupted": 12,
         "corruption_upgrade": 12,
-        "destruction": 9,
-        "socketable": 97
+        "destruction": 9
       },
       "unused_bases": 0,
       "placeholders": {
@@ -361,6 +364,32 @@
               1
             ]
           ]
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Sanctuary Sword",
+      "variant": "all",
+      "req_level": 50,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Parry"
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "Runeforged Shortsword",
+      "variant": "all",
+      "req_level": 48,
+      "implicits": [
+        {
+          "lines": [
+            "Grants Skill: Parry"
+          ],
+          "values": []
         }
       ]
     },
@@ -3587,6 +3616,35 @@
     }
   ],
   "essences": [
+    {
+      "name": "Bloodbound Essence",
+      "slug": "Bloodbound_Essence",
+      "group": "perfect_essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": true,
+      "kind": "suffix",
+      "ilvl": 63,
+      "family": [
+        "CorruptedBloodFromAmbush"
+      ],
+      "lines": [
+        "Critical Hits with this weapon inflicts Corrupted Blood on",
+        "Hit equal to #% of Damage Dealt"
+      ],
+      "values": [
+        [
+          21,
+          27
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
     {
       "name": "Celestial Alloy",
       "slug": "Celestial_Alloy",

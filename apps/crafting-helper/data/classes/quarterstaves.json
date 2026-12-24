@@ -7,17 +7,20 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Quarterstaves",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 72,
+        "Idol": 4,
+        "Rune": 56,
+        "SoulCore": 33,
+        "UniqueRune": 29,
+        "bonded": 82,
         "corrupted": 12,
         "corruption_upgrade": 12,
-        "destruction": 9,
-        "socketable": 99
+        "destruction": 9
       },
       "unused_bases": 0,
       "placeholders": {
@@ -3263,6 +3266,35 @@
     }
   ],
   "essences": [
+    {
+      "name": "Bloodbound Essence",
+      "slug": "Bloodbound_Essence",
+      "group": "perfect_essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": true,
+      "kind": "suffix",
+      "ilvl": 63,
+      "family": [
+        "CorruptedBloodFromAmbush"
+      ],
+      "lines": [
+        "Critical Hits with this weapon inflicts Corrupted Blood on",
+        "Hit equal to #% of Damage Dealt"
+      ],
+      "values": [
+        [
+          21,
+          27
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
     {
       "name": "Celestial Alloy",
       "slug": "Celestial_Alloy",

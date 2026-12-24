@@ -22,7 +22,8 @@
 //! - **Browser**: `tauri-plugin-opener`, from Rust alone, opens the two
 //!   addresses `ch-app` passes: `ch_app::CRAFT_OF_EXILE_URL`, from
 //!   `ch_app::App::open_craft_of_exile`, and the trade search link
-//!   `ch_app::App::open_trade_search` builds from `ch_app::TRADE_SEARCH_URL`,
+//!   `ch_app::App::open_trade_search` or, for one of several base types,
+//!   `ch_app::App::open_trade_base` builds from `ch_app::TRADE_SEARCH_URL`,
 //!   the league and the query; no command takes an address. The plugin
 //!   is registered with `open_js_links_on_click(false)`, so it injects no
 //!   link handler into the pages, and no capability grants an `opener:`
@@ -42,12 +43,12 @@
 //! - **Commands**: `get_view`, `get_app_settings` and `get_catalogue`
 //!   (sync) and the async `grab_text`, `open_settings`, `update_settings`,
 //!   `set_hotkey`, `check_for_updates`, `install_update`, `cancel_update`,
-//!   `refresh_trade_leagues`, the craft window's `set_targets`,
+//!   `refresh_trade_leagues`, the craft window's `plan_base`, `set_targets`,
 //!   `set_craft_blocked`, `set_base_price`, `choose_route`, `accept_craft`,
 //!   `switch_route`, `keep_route` (since 1.0.2, the better-route proposal's
 //!   two answers), `end_craft` and `open_craft_of_exile`, and the trade
-//!   panel's `set_trade_search` and
-//!   `open_trade_search`, each forwarded to the `App` method of the same
+//!   panel's `set_trade_search`, `open_trade_search` and
+//!   `open_trade_base`, each forwarded to the `App` method of the same
 //!   name.
 //! - **Single instance**: a second launch exits and brings this window up.
 //! - **Windows**: `main`, ordinary, titled "Crafting Helper", resizable, in
@@ -246,9 +247,9 @@ impl ch_app::Shell for TauriShell {
     }
 
     /// Called by `App::open_craft_of_exile`, with its one fixed address, and
-    /// by `App::open_trade_search`, with the link it built from
-    /// `ch_app::TRADE_SEARCH_URL`; the default browser opens it, as the quest
-    /// tracker opens a source page.
+    /// by `App::open_trade_search` and `App::open_trade_base`, with a link
+    /// built from `ch_app::TRADE_SEARCH_URL`; the default browser opens it,
+    /// as the quest tracker opens a source page.
     fn open_in_browser(&self, address: &str) -> Result<(), String> {
         self.app
             .opener()
@@ -699,6 +700,14 @@ fn open_settings(app: Shared<'_>) -> Result<(), String> {
 // The craft window's commands: each returns the view, and a refused one
 // changes nothing and says why in its status line.
 
+/// *Plan without an item*: a white item of `base` at item `level` (none: the
+/// default) becomes the planning item; with no base only the picker's class
+/// and level change. In memory only, and it cannot be guided.
+#[tauri::command(async)]
+fn plan_base(app: Shared<'_>, class: String, base: Option<String>, level: Option<u32>) -> View {
+    app.plan_base(&class, base.as_deref(), level)
+}
+
 /// The whole target list of the planning item.
 #[tauri::command(async)]
 fn set_targets(app: Shared<'_>, targets: Vec<Target>) -> View {
@@ -765,6 +774,13 @@ fn set_trade_search(app: Shared<'_>, search: TradeSelection) -> View {
 #[tauri::command(async)]
 fn open_trade_search(app: Shared<'_>) -> View {
     app.open_trade_search()
+}
+
+/// Takes a base type's name, no address: `ch-app` looks it up among the links
+/// it built itself and opens nothing for any other value.
+#[tauri::command(async)]
+fn open_trade_base(app: Shared<'_>, base: String) -> View {
+    app.open_trade_base(&base)
 }
 
 // Both windows' command.
@@ -919,6 +935,7 @@ pub fn run() {
             get_view,
             grab_text,
             open_settings,
+            plan_base,
             set_targets,
             set_craft_blocked,
             set_base_price,
@@ -930,6 +947,7 @@ pub fn run() {
             open_craft_of_exile,
             set_trade_search,
             open_trade_search,
+            open_trade_base,
             get_catalogue,
             get_app_settings,
             update_settings,

@@ -590,7 +590,7 @@ fn targets_plan_a_route_with_odds_in_words() {
     let first = route.steps[0].odds_detail.as_deref().unwrap();
     assert!(
         first.contains("pre-1.0 weights from poe2db fetched 20")
-            && first.contains("tier weights from Craft of Exile 2 read 2026-12-17"),
+            && first.contains("tier weights from Craft of Exile 2 read 20"),
         "{first}"
     );
     assert_eq!(route.steps[2].odds.as_deref(), Some("odds unknown"));
@@ -1647,7 +1647,8 @@ fn reveal_step_names_the_blocker_with_before_and_after() {
     let Odds::Known { basis, weights, .. } = &advice.before else {
         panic!("a known chance: {:?}", advice.before);
     };
-    let fetched = weights.poe2db.as_deref().expect("poe2db's weights");
+    let poe2db = weights.poe2db.as_ref().expect("poe2db's weights");
+    let fetched = &poe2db.fetched;
     assert!(fetched.starts_with("20"), "{fetched}");
     let mut source = format!("pre-1.0 weights from poe2db fetched {fetched}");
     assert!(basis.contains(&source), "{basis}");
@@ -1701,20 +1702,25 @@ fn reveal_step_names_the_blocker_with_before_and_after() {
 
 #[test]
 fn blocker_line_says_once_where_its_weights_come_from() {
-    use ch_app::ch_data::{CountedSource, WeightSources};
+    use ch_app::ch_data::{CountedSource, Poe2dbWeights, WeightSources};
     use ch_app::ch_engine::ch_blueprint::Side;
     use ch_app::ch_engine::{BlockerAdvice, BlockerMod, BlockerPick};
     use ch_app::craft::blocker_line;
     const POE2DB: &str = "pre-1.0 weights from poe2db fetched 2026-12-17";
     const OVERRIDE: &str = "weights from Test Source read 2026-12-18";
-    let poe2db = WeightSources {
-        poe2db: Some("2026-12-17".into()),
+    let of_poe2db = |pre_1_0| WeightSources {
+        poe2db: Some(Poe2dbWeights {
+            fetched: "2026-12-17".into(),
+            pre_1_0,
+        }),
         ..Default::default()
     };
+    let poe2db = of_poe2db(true);
     let other = WeightSources {
         overrides: vec![CountedSource {
             name: "Test Source".into(),
             read: "2026-12-18".into(),
+            patched: false,
         }],
         ..Default::default()
     };
@@ -1759,6 +1765,12 @@ fn blocker_line_says_once_where_its_weights_come_from() {
     assert_eq!(
         line(&low, &[&high, &mid]),
         format!("{start} ~10% to ~30%; else B: from ~10% to ~20% ({POE2DB})")
+    );
+    // On a class that came with 1.0 they are not from before it.
+    let since = weighed(30, &of_poe2db(false));
+    assert_eq!(
+        line(&none, &[&since]),
+        format!("{start} no chance to ~30% (weights from poe2db fetched 2026-12-17)")
     );
     // One chance from weights is enough, whichever it is.
     assert_eq!(
@@ -1831,9 +1843,10 @@ fn rings_with_test_rows() -> ch_app::ch_data::ClassData {
             read: "2026-12-18".into(),
             poe2db: 1,
             estimate: false,
+            patch: None,
         })
         .collect();
-    rings.apply_overrides(&rows).unwrap();
+    rings.apply_overrides(&[], &rows).unwrap();
     rings
 }
 
@@ -1880,8 +1893,9 @@ fn blocker_line_names_each_weight_source_once() {
     use ch_app::ch_engine::{BlockerAdvice, BlockerMod, BlockerPick};
     use ch_app::craft::blocker_line;
     let (before, after) = two_counts_of_one_source();
-    let fetched = before.weights().unwrap().poe2db.clone().expect("poe2db's");
-    assert_eq!(fetched, after.weights().unwrap().poe2db.clone().unwrap());
+    let poe2db = before.weights().unwrap().poe2db.clone().expect("poe2db's");
+    assert_eq!(Some(&poe2db), after.weights().unwrap().poe2db.as_ref());
+    let fetched = poe2db.fetched;
     let named = |text: &str| BlockerMod {
         mod_id: text.to_string(),
         lines: vec![text.to_string()],
@@ -2543,8 +2557,8 @@ fn talisman_targets() -> Vec<Target> {
     ]
 }
 
-/// The essence group lists the modifiers only an essence adds, each naming
-/// its essence; no other group's choice names one, and a chosen essence-only
+/// The essence group lists the modifiers only an essence or an alloy adds,
+/// each naming it; no other group's choice names one, and a chosen essence-only
 /// target names it too.
 #[test]
 fn essence_only_choices_name_their_essence() {
@@ -2564,10 +2578,15 @@ fn essence_only_choices_name_their_essence() {
     assert_eq!(ice.text, "Gain #% of Damage as Extra Cold Damage");
     assert_eq!(ice.best_tier, 1);
     assert!(p.choices.essence.len() >= 2, "{:?}", p.choices.essence);
-    assert!(p.choices.essence.iter().all(|c| c
-        .essence
-        .as_deref()
-        .is_some_and(|e| e.starts_with("Perfect Essence of"))));
+    let named = |by: fn(&str) -> bool| {
+        p.choices.essence.iter().filter(|c| c.essence.as_deref().is_some_and(by)).count()
+    };
+    // Bloodbound Essence is the one named otherwise.
+    let essences = named(|e| e.starts_with("Perfect Essence of") || e == "Bloodbound Essence");
+    assert_eq!(named(|e| e == "Bloodbound Essence"), 1, "{:?}", p.choices.essence);
+    let alloys = named(|e| e.ends_with(" Alloy"));
+    assert!(essences >= 2 && alloys >= 1, "{:?}", p.choices.essence);
+    assert_eq!(essences + alloys, p.choices.essence.len(), "{:?}", p.choices.essence);
     // The control: no prefix, suffix or desecrated choice names an essence,
     // and none of them is Ice's.
     for c in p.choices.prefixes.iter().chain(&p.choices.suffixes).chain(&p.choices.desecrated) {
@@ -2613,6 +2632,85 @@ fn a_second_essence_only_choice_is_disabled() {
     }
     let ordinary = p.choices.prefixes.iter().find(|c| c.mod_id == "prefix-adds-to-physical-damage").unwrap();
     assert_eq!(ordinary.disabled, None);
+}
+
+/// A ring's alloy modifier is a choice of the same group (1.0.7): it names
+/// its alloy, a chosen one disables the others by that name, and the route
+/// that places it says so.
+#[test]
+fn an_alloy_only_choice_names_its_alloy() {
+    let swift = "essence-suffix-swift-alloy";
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&slots_item("reroll-swap-lowest-loss")));
+    app.set_targets(&[Target::new("prefix-to-maximum-mana", Some(4)), Target::new(swift, None)]);
+    let view = app.choose_route("rare-clean-then-slam");
+    app.shutdown();
+    let p = planning(&view);
+    let choice = p.choices.essence.iter().find(|c| c.mod_id == swift).expect("Swift Alloy's choice");
+    assert_eq!((choice.essence.as_deref(), &choice.disabled), (Some("Swift Alloy"), &None));
+    let others: Vec<_> = p.choices.essence.iter().filter(|c| c.mod_id != swift).collect();
+    assert!(!others.is_empty());
+    for c in others {
+        let why = c.disabled.as_deref().unwrap_or_else(|| panic!("{} can be chosen", c.mod_id));
+        assert!(why.contains("an essence or alloy alone adds"), "{why}");
+        assert!(why.contains("Swift Alloy's modifier is chosen"), "{why}");
+    }
+    let named: Vec<_> = p.targets.iter().map(|t| t.essence.as_deref()).collect();
+    assert_eq!(named, [None, Some("Swift Alloy")]);
+    let route = p.preview.as_ref().and_then(|v| v.route.as_ref()).expect("a route");
+    assert_eq!(route.steps[0].uses, ["Swift Alloy", "Omen of Dextral Crystallisation"]);
+}
+
+/// An alloy that may take an unrevealed modifier says so as an essence does
+/// (1.0.7): what it removes, what stays, and the unrevealed one's Survival
+/// line. The control is the ring without it.
+#[test]
+fn an_alloy_step_names_its_removal_and_survival() {
+    let swift = "essence-suffix-swift-alloy";
+    let hidden = "{ Unrevealed Desecrated Prefix Modifier }\n";
+    let ring = |with: &str| {
+        let text = slots_item("reroll-swap-omen-other-side").replace("\r\n", "\n");
+        let mana = "{ Prefix Modifier \"Chalybeous\" (Tier: 4) }\n+114(105-124) to maximum Mana\n";
+        let fire = "{ Suffix Modifier \"of the Furnace\" (Tier: 4) }\n+27(26-30)% to Fire Resistance";
+        assert!(text.contains(mana) && text.contains(fire), "{text}");
+        let fractured = format!("{} (fractured)", fire.replace("{ Suffix", "{ Fractured Suffix"));
+        text.replace(mana, "").replace(fire, &format!("{with}{fractured}"))
+    };
+    let first = |text: &str| {
+        let tmp = tempfile::tempdir().unwrap();
+        let app = start(tmp.path(), &FakeShell::default());
+        app.grab_text(Some(text));
+        app.set_targets(&[
+            Target::new("prefix-to-maximum-mana", Some(4)),
+            Target::new("suffix-to-fire-resistance", Some(4)),
+            Target::new(swift, None),
+        ]);
+        let view = app.choose_route("rare-clean-then-slam");
+        app.shutdown();
+        let route = planning(&view).preview.as_ref().and_then(|v| v.route.as_ref()).expect("a route");
+        route.steps[0].clone()
+    };
+    let step = first(&ring(hidden));
+    println!("{}\n{:?}", step.instruction, step.survival);
+    assert_eq!(step.uses, ["Swift Alloy"]);
+    assert!(
+        step.instruction.ends_with(
+            "; it removes +202(168-236) to Accuracy Rating or the unrevealed desecrated prefix, one at \
+             random; +27(26-30)% to Fire Resistance is fractured and stays"
+        ),
+        "{}",
+        step.instruction
+    );
+    let line = step.survival.as_deref().expect("a survival line");
+    assert!(line.starts_with("The unrevealed desecrated prefix survives the swap 1 in 2 ("), "{line}");
+    assert!(line.contains("simulator (Craft of Exile 2), not measured in game"), "{line}");
+    assert!(line.contains("If it stays, ") && line.contains("If it goes, "), "{line}");
+
+    let step = first(&ring(""));
+    assert_eq!(step.uses, ["Swift Alloy"]);
+    assert!(step.instruction.contains("; it removes +202(168-236) to Accuracy Rating; "), "{}", step.instruction);
+    assert_eq!(step.survival, None);
 }
 
 /// The owner's Talisman planned with `fractured-essence-swap`: the essence

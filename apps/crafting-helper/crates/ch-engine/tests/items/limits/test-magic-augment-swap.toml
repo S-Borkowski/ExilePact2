@@ -37,9 +37,8 @@ blocked, it is slammed and the step says why. An augment lands on the \
 magic item's free side when the other is full, a community reading the \
 route relies on, like Greater Exaltation with a side omen (relies_on). The \
 preview assumes every step hits. Since 1.0.2 it names every class: that \
-the jawbone desecrates the swords, Daggers and Traps, and that a rare jewel \
-holds two prefixes and two suffixes, are not established \
-(jawbone-new-weapons, rare-jewel-two-two)."""
+a rare jewel holds two prefixes and two suffixes is not established \
+(rare-jewel-two-two)."""
 order = "state"
 relies_on = [
     "greater-with-side-omen",
@@ -49,7 +48,6 @@ relies_on = [
     "omens-active-before-use",
     "lord-with-side-omen",
     "lord-omen-classes",
-    "jawbone-new-weapons",
     "rare-jewel-two-two",
     "removal-equally-likely",
     "essence-full-side-removal",

@@ -7,7 +7,7 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Rings",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
@@ -567,6 +567,9 @@
       "lines": [
         "#% increased Chaos Damage"
       ],
+      "tags": [
+        "chaos"
+      ],
       "tiers": {
         "all": [
           {
@@ -600,7 +603,7 @@
             "weight": 500,
             "values": [
               [
-                23,
+                24,
                 28
               ]
             ]
@@ -612,8 +615,8 @@
             "weight": 500,
             "values": [
               [
-                18,
-                22
+                19,
+                23
               ]
             ]
           },
@@ -624,8 +627,8 @@
             "weight": 500,
             "values": [
               [
-                13,
-                17
+                15,
+                18
               ]
             ]
           },
@@ -636,8 +639,8 @@
             "weight": 500,
             "values": [
               [
-                8,
-                12
+                12,
+                14
               ]
             ]
           }
@@ -653,6 +656,9 @@
       ],
       "lines": [
         "#% increased Cold Damage"
+      ],
+      "tags": [
+        "cold"
       ],
       "tiers": {
         "all": [
@@ -687,7 +693,7 @@
             "weight": 500,
             "values": [
               [
-                23,
+                24,
                 28
               ]
             ]
@@ -699,8 +705,8 @@
             "weight": 500,
             "values": [
               [
-                18,
-                22
+                19,
+                23
               ]
             ]
           },
@@ -711,8 +717,8 @@
             "weight": 500,
             "values": [
               [
-                13,
-                17
+                15,
+                18
               ]
             ]
           },
@@ -723,8 +729,8 @@
             "weight": 500,
             "values": [
               [
-                8,
-                12
+                12,
+                14
               ]
             ]
           }
@@ -740,6 +746,9 @@
       ],
       "lines": [
         "#% increased Fire Damage"
+      ],
+      "tags": [
+        "fire"
       ],
       "tiers": {
         "all": [
@@ -774,7 +783,7 @@
             "weight": 500,
             "values": [
               [
-                23,
+                24,
                 28
               ]
             ]
@@ -786,8 +795,8 @@
             "weight": 500,
             "values": [
               [
-                18,
-                22
+                19,
+                23
               ]
             ]
           },
@@ -798,8 +807,8 @@
             "weight": 500,
             "values": [
               [
-                13,
-                17
+                15,
+                18
               ]
             ]
           },
@@ -810,8 +819,8 @@
             "weight": 500,
             "values": [
               [
-                8,
-                12
+                12,
+                14
               ]
             ]
           }
@@ -827,6 +836,9 @@
       ],
       "lines": [
         "#% increased Lightning Damage"
+      ],
+      "tags": [
+        "lightning"
       ],
       "tiers": {
         "all": [
@@ -861,7 +873,7 @@
             "weight": 500,
             "values": [
               [
-                23,
+                24,
                 28
               ]
             ]
@@ -873,8 +885,8 @@
             "weight": 500,
             "values": [
               [
-                18,
-                22
+                19,
+                23
               ]
             ]
           },
@@ -885,8 +897,8 @@
             "weight": 500,
             "values": [
               [
-                13,
-                17
+                15,
+                18
               ]
             ]
           },
@@ -897,8 +909,8 @@
             "weight": 500,
             "values": [
               [
-                8,
-                12
+                12,
+                14
               ]
             ]
           }
@@ -915,6 +927,7 @@
       "lines": [
         "#% increased Rarity of Items found"
       ],
+      "tags": [],
       "tiers": {
         "all": [
           {
@@ -965,6 +978,9 @@
       ],
       "lines": [
         "+# to Accuracy Rating"
+      ],
+      "tags": [
+        "attack"
       ],
       "tiers": {
         "all": [
@@ -1076,6 +1092,9 @@
       ],
       "lines": [
         "+# to Evasion Rating"
+      ],
+      "tags": [
+        "defences"
       ],
       "tiers": {
         "all": [
@@ -1200,6 +1219,9 @@
       "lines": [
         "+# to maximum Life"
       ],
+      "tags": [
+        "life"
+      ],
       "tiers": {
         "all": [
           {
@@ -1310,6 +1332,9 @@
       ],
       "lines": [
         "+# to maximum Mana"
+      ],
+      "tags": [
+        "mana"
       ],
       "tiers": {
         "all": [
@@ -1470,6 +1495,10 @@
       "lines": [
         "Adds # to # Cold damage to Attacks"
       ],
+      "tags": [
+        "attack",
+        "cold"
+      ],
       "tiers": {
         "all": [
           {
@@ -1628,6 +1657,10 @@
       ],
       "lines": [
         "Adds # to # Fire damage to Attacks"
+      ],
+      "tags": [
+        "attack",
+        "fire"
       ],
       "tiers": {
         "all": [
@@ -1788,6 +1821,10 @@
       "lines": [
         "Adds # to # Lightning damage to Attacks"
       ],
+      "tags": [
+        "attack",
+        "lightning"
+      ],
       "tiers": {
         "all": [
           {
@@ -1946,6 +1983,10 @@
       ],
       "lines": [
         "Adds # to # Physical Damage to Attacks"
+      ],
+      "tags": [
+        "attack",
+        "physical"
       ],
       "tiers": {
         "all": [
@@ -2106,6 +2147,9 @@
       "lines": [
         "# Life Regeneration per second"
       ],
+      "tags": [
+        "life"
+      ],
       "tiers": {
         "all": [
           {
@@ -2205,6 +2249,10 @@
       "lines": [
         "#% increased Cast Speed"
       ],
+      "tags": [
+        "caster",
+        "speed"
+      ],
       "tiers": {
         "all": [
           {
@@ -2279,6 +2327,9 @@
       ],
       "lines": [
         "#% increased Mana Regeneration Rate"
+      ],
+      "tags": [
+        "mana"
       ],
       "tiers": {
         "all": [
@@ -2368,6 +2419,9 @@
         "#% increased Mana Regeneration Rate",
         "#% increased Light Radius"
       ],
+      "tags": [
+        "mana"
+      ],
       "tiers": {
         "all": [
           {
@@ -2431,6 +2485,7 @@
       "lines": [
         "#% increased Rarity of Items found"
       ],
+      "tags": [],
       "tiers": {
         "all": [
           {
@@ -2481,6 +2536,9 @@
       ],
       "lines": [
         "+# to all Attributes"
+      ],
+      "tags": [
+        "attribute"
       ],
       "tiers": {
         "all": [
@@ -2544,6 +2602,9 @@
       ],
       "lines": [
         "+# to Dexterity"
+      ],
+      "tags": [
+        "attribute"
       ],
       "tiers": {
         "all": [
@@ -2656,6 +2717,9 @@
       "lines": [
         "+# to Intelligence"
       ],
+      "tags": [
+        "attribute"
+      ],
       "tiers": {
         "all": [
           {
@@ -2766,6 +2830,9 @@
       ],
       "lines": [
         "+# to Strength"
+      ],
+      "tags": [
+        "attribute"
       ],
       "tiers": {
         "all": [
@@ -2878,6 +2945,11 @@
       "lines": [
         "+#% to all Elemental Resistances"
       ],
+      "tags": [
+        "cold",
+        "fire",
+        "lightning"
+      ],
       "tiers": {
         "all": [
           {
@@ -2952,6 +3024,9 @@
       ],
       "lines": [
         "+#% to Chaos Resistance"
+      ],
+      "tags": [
+        "chaos"
       ],
       "tiers": {
         "all": [
@@ -3039,6 +3114,9 @@
       ],
       "lines": [
         "+#% to Cold Resistance"
+      ],
+      "tags": [
+        "cold"
       ],
       "tiers": {
         "all": [
@@ -3151,6 +3229,9 @@
       "lines": [
         "+#% to Fire Resistance"
       ],
+      "tags": [
+        "fire"
+      ],
       "tiers": {
         "all": [
           {
@@ -3261,6 +3342,9 @@
       ],
       "lines": [
         "+#% to Lightning Resistance"
+      ],
+      "tags": [
+        "lightning"
       ],
       "tiers": {
         "all": [
@@ -3373,6 +3457,9 @@
       "lines": [
         "Gain # Life per enemy killed"
       ],
+      "tags": [
+        "life"
+      ],
       "tiers": {
         "all": [
           {
@@ -3459,6 +3546,9 @@
       ],
       "lines": [
         "Gain # Mana per enemy killed"
+      ],
+      "tags": [
+        "mana"
       ],
       "tiers": {
         "all": [
@@ -3547,6 +3637,11 @@
       "lines": [
         "Leech #% of Physical Attack Damage as Life"
       ],
+      "tags": [
+        "attack",
+        "life",
+        "physical"
+      ],
       "tiers": {
         "all": [
           {
@@ -3585,6 +3680,11 @@
       ],
       "lines": [
         "Leech #% of Physical Attack Damage as Mana"
+      ],
+      "tags": [
+        "attack",
+        "mana",
+        "physical"
       ],
       "tiers": {
         "all": [

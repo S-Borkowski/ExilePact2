@@ -12,8 +12,8 @@
 //! used with it.
 //!
 //! Everything here is from docs/crafting-helper/crafting-mechanics.md, which
-//! read poe2db for game version 1.0.0c on 2026-12-17; what that doc marks
-//! not established is said beside the entry.
+//! read poe2db for game versions 1.0.0c (2026-12-17) and 1.0.1 (2026-12-24);
+//! what that doc marks not established is said beside the entry.
 
 use serde::Serialize;
 
@@ -139,11 +139,12 @@ impl ItemGroup {
     /// Of the classes 1.0 added, Traps count as martial weapons
     /// (documented: GGG's 1.0.0c notes), and Tower Shields, Crest Shields
     /// and Targes still count as shields (documented: GGG's 1.0.0 notes).
-    /// That the bones cover the swords, the daggers, the Traps and the three
-    /// shield classes is not established, since the bones' text says only
-    /// Weapon or Armour: each follows the group poe2db puts the class's
-    /// essences under. A route that desecrates on the swords, the daggers
-    /// or the Traps names `jawbone-new-weapons` in `relies_on`.
+    /// That a jawbone covers the swords, the daggers and the Traps is
+    /// documented (`jawbone-new-weapons`: poe2db's text says Weapon, and
+    /// GGG's notes for the game's patch 1.0.1 have the lord omens, which act
+    /// only on a desecration, work on them). That a rib covers the three
+    /// shield classes is not established, since its text says only Armour:
+    /// they follow the group poe2db puts their essences under.
     pub const fn classes(self) -> &'static [&'static str] {
         match self {
             Self::WeaponsAndQuivers => &[
@@ -333,10 +334,9 @@ pub struct Entry {
     /// `Some` for an omen.
     pub omen: Option<OmenSpec>,
     /// `Some` for a currency that leaves a Forgemark or a Bloodmark. `None`
-    /// for the Sanguar currencies and Bloodstone of Sevira, which no
-    /// blueprint may use: what one of the first leaves is raised by one tier
-    /// at the forge, but its text does not say which modifier that is, and
-    /// what the last does is not established.
+    /// for the Sanguar currencies, which no blueprint may use: what one
+    /// leaves is raised by one tier at the forge, but its text does not say
+    /// which modifier that is.
     pub mark: Option<MarkSpec>,
 }
 
@@ -426,8 +426,7 @@ const fn flux(id: &'static str, name: &'static str, effect: Effect) -> Entry {
 }
 
 /// A mark currency no blueprint may use: a Sanguar currency, whose mark's
-/// text does not say which modifier it stands for, or Bloodstone of Sevira,
-/// whose effect is not established.
+/// text does not say which modifier it stands for.
 const fn unread_mark(
     id: &'static str,
     name: &'static str,
@@ -547,8 +546,19 @@ const KOMAKI_CLASSES: &[&str] = &[
     "Two Hand Maces",
     "Two Hand Swords",
     "Wands",
+    "Sceptres",
 ];
-const ELDRA_CLASSES: &[&str] = &["Body Armours", "Boots", "Gloves", "Helmets"];
+const ELDRA_CLASSES: &[&str] = &[
+    "Body Armours",
+    "Boots",
+    "Gloves",
+    "Helmets",
+    "Tower Shields",
+    "Crest Shields",
+    "Targes",
+    "Bucklers",
+    "Foci",
+];
 const SEVIRA_CLASSES: &[&str] = &["Amulets", "Belts"];
 
 const P: Option<Side> = Some(Side::Prefix);
@@ -618,8 +628,6 @@ pub const CATALOGUE: &[Entry] = &[
     bloodvial("bloodvial-of-eldra", "Bloodvial of Eldra", ARMOUR, ELDRA_CLASSES),
     bloodvial("bloodvial-of-rithva", "Bloodvial of Rithva", JEWELLERY, GOLD_CLASSES),
     bloodvial("bloodvial-of-sevira", "Bloodvial of Sevira", JEWELLERY, SEVIRA_CLASSES),
-    // Listed for a rare jewel with no effect text.
-    unread_mark("bloodstone-of-sevira", "Bloodstone of Sevira", JEWELS, None),
     // Omens (§ "Omens").
     omen("omen-of-whittling", "Omen of Whittling", F::Currencies(CHAOS), None, C::RemoveLowestLevel),
     omen("omen-of-sinistral-erasure", "Omen of Sinistral Erasure", F::Currencies(CHAOS), P, C::Side),
@@ -776,9 +784,8 @@ pub const LORD_OMENS: &[(&str, &str)] = &[
 /// `lord-omen-classes`): poe2db names weapons and jewellery, read as the
 /// jawbone classes but Quivers, and Amulets and Rings; Belts and Quivers
 /// are left out (the owner's default, 2026-10-30). One Hand Swords, Two Hand
-/// Swords, Daggers and Traps, which 1.0 added, are left out as well: that
-/// they are jawbone classes is itself not established, and an omen the game
-/// refuses would cost the player more than one not named.
+/// Swords, Daggers and Traps are in since the game's patch 1.0.1, whose
+/// notes name swords, traps and daggers: that part is documented.
 pub const LORD_CLASSES: &[&str] = &[
     "Wands",
     "One Hand Maces",
@@ -792,6 +799,10 @@ pub const LORD_CLASSES: &[&str] = &[
     "Talismans",
     "Amulets",
     "Rings",
+    "One Hand Swords",
+    "Two Hand Swords",
+    "Daggers",
+    "Traps",
 ];
 /// Every grade of Exalted Orb: the currencies `greater-omen` may go on.
 pub const EXALTED_ORBS: &[&str] = EXALT;
@@ -870,7 +881,9 @@ pub const PERMANENT_CRAFTED: &[&str] = &[
 pub enum SwapKind {
     /// A Perfect essence.
     PerfectEssence,
-    /// Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach.
+    /// Hysteria, Delirium, Horror, Insanity, the Abyss, the Breach, and
+    /// since the game's patch 1.0.1 Essence of the Sanguar and Bloodbound
+    /// Essence, whose text is worded as Hysteria's (a reading).
     CorruptedEssence,
     Alloy,
     LiquidEmotion,
@@ -981,7 +994,9 @@ pub const SWAP_CONFLICTS: &[ConflictValue] = &[
         source: COE2,
         date: "2026-12-17",
         tries: "Essence of Hysteria on ten items of eight classes (1,200 tries), Delirium 100, Horror 200, \
-                Insanity 100, the Abyss 400 (its mark on either side), the Breach 100: refused in all 2,100",
+                Insanity 100, the Abyss 400 (its mark on either side), the Breach 100: refused in all 2,100; \
+                Essence of the Sanguar and Bloodbound Essence were not tried, and are taken to do the same \
+                because poe2db words them as it does Hysteria",
     },
     ConflictValue {
         scope: ConflictScope::Kind(SwapKind::Alloy),
@@ -1031,6 +1046,9 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "greater-needs-two-free",
     "open-side-landing",
     "whittling-mod-level",
+    "whittling-skips-fractured",
+    "whittling-tied-level",
+    "whittling-with-erasure",
     "omens-active-before-use",
     "necromancy-without-pool",
     "removal-equally-likely",
@@ -1044,6 +1062,8 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "lord-with-side-omen",
     "lord-omen-classes",
     "catalysing-with-side-omen",
+    "catalysing-favour",
+    "catalyst-quality-per-use",
     "family-excludes",
     "chaos-replacement-family",
     "chaos-replacement-side",
@@ -1064,7 +1084,6 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "swap-removal-takes-mark",
     "whittling-beside-mark",
     "rare-jewel-two-two",
-    "jawbone-new-weapons",
     "alchemy-two-two",
     "reveal-exclusive-row",
     "reveal-ordinary-exalt-weights",
@@ -1114,7 +1133,8 @@ pub enum EssenceTier {
     Greater,
     Perfect,
     /// The single-tier essences (Hysteria, Delirium, Horror, Insanity, the
-    /// Abyss, the Breach), which swap like a Perfect one.
+    /// Abyss, the Breach, the Sanguar and the Bloodbound Essence), which
+    /// swap like a Perfect one.
     Special,
 }
 
@@ -1135,8 +1155,21 @@ impl DataBacked {
     }
 }
 
-/// The special essences' families, as they appear after `essence-of-`.
-const SPECIAL_ESSENCES: &[&str] = &["hysteria", "delirium", "horror", "insanity", "the-abyss", "the-breach"];
+/// The special essences, by their whole ids: the game's patch 1.0.1 added
+/// the last two, one of which is not an `Essence of ...`.
+const SPECIAL_ESSENCES: &[&str] = &[
+    "essence-of-hysteria",
+    "essence-of-delirium",
+    "essence-of-horror",
+    "essence-of-insanity",
+    "essence-of-the-abyss",
+    ESSENCE_OF_THE_BREACH,
+    "essence-of-the-sanguar",
+    "bloodbound-essence",
+];
+/// The special essences no simulator try used: that they act as the older
+/// ones do is read from poe2db, which words them as Essence of Hysteria.
+pub const UNTRIED_ESSENCES: &[&str] = &["essence-of-the-sanguar", "bloodbound-essence"];
 
 /// Recognises an essence, alloy or liquid emotion id by its shape. Whether
 /// one with that name exists for a class is `ch-engine`'s check.
@@ -1151,12 +1184,11 @@ pub fn data_backed(id: &str) -> Option<DataBacked> {
             effect,
         })
     };
-    if let Some(family) = id.strip_prefix("essence-of-") {
-        return if SPECIAL_ESSENCES.contains(&family) {
-            essence(EssenceTier::Special, Effect::Swap)
-        } else {
-            essence(EssenceTier::Plain, Effect::Upgrade)
-        };
+    if SPECIAL_ESSENCES.contains(&id) {
+        return essence(EssenceTier::Special, Effect::Swap);
+    }
+    if id.starts_with("essence-of-") {
+        return essence(EssenceTier::Plain, Effect::Upgrade);
     }
     if id.starts_with("lesser-essence-of-") {
         return essence(EssenceTier::Lesser, Effect::Upgrade);
@@ -1238,6 +1270,9 @@ impl Currency {
         match (omen.fits, self) {
             (OmenFits::Currencies(ids), Self::Static(e)) => ids.contains(&e.id),
             (OmenFits::SwapEssences, Self::DataBacked(d)) => d.takes_crystallisation(),
+            // The currency the placeholder resolves to is asked again on the
+            // item: a liquid emotion takes none.
+            (OmenFits::SwapEssences, Self::Swap) => true,
             (OmenFits::Desecration, Self::Desecrate) => true,
             (OmenFits::Desecration, Self::Static(e)) => e.kind == Kind::Bone,
             (OmenFits::Reveal, Self::Reveal) => true,

@@ -31,8 +31,8 @@ use ep_update::AppSettingsView;
 use serde::{Deserialize, Serialize};
 
 pub use crate::trade::{
-    TradeModView, TradePickChoice, TradeSelection, TradeUnsearchableView, TradeView,
-    TradeWeightSource,
+    StartStrength, TradeBaseView, TradeModView, TradePickChoice, TradeSearchFor, TradeSelection,
+    TradeUnsearchableView, TradeView, TradeWeightSource,
 };
 
 /// Where a grab's text came from.
@@ -202,7 +202,8 @@ pub struct OverlayGuide {
     pub try_number: Option<u32>,
     /// The step's instruction; with replan and done, what to do instead.
     pub instruction: String,
-    /// The currency's name, then each omen's, while active.
+    /// The currency's name, then each omen's, while active; a slam's
+    /// catalysts before both.
     pub uses: Vec<String>,
     /// The odds in short, while active: the guiding view's step's percent
     /// or word, with its average tries after it and its risk's short form
@@ -332,6 +333,39 @@ pub struct CraftView {
     pub refusal: Option<String>,
     pub planning: Option<PlanningView>,
     pub guiding: Option<GuidingView>,
+    /// *Plan without an item*: what its picker offers and holds; `None`
+    /// while guiding, when `plan_base` is refused.
+    pub plan_base: Option<PlanBaseView>,
+}
+
+/// The picker of *Plan without an item* (`plan_base`): a class, one of its
+/// base types and an item level.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlanBaseView {
+    /// Every item class, as the game writes it, in the data's order.
+    pub classes: Vec<String>,
+    /// The chosen class's base types, each name once; empty with no class.
+    pub bases: Vec<String>,
+    /// The chosen class; `None` until one is chosen and after an item is
+    /// grabbed.
+    pub class: Option<String>,
+    /// The base type last planned, while its class is the chosen one.
+    pub base: Option<String>,
+    /// The item level chosen, or the default.
+    pub item_level: u32,
+    /// The level at which every tier can roll: the highest in the data.
+    pub default_item_level: u32,
+}
+
+/// What the planning view says of an item nobody holds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ImaginaryView {
+    /// That nobody holds it, and that its routes start from a white item.
+    pub routes_note: String,
+    /// Why *Start crafting* is off.
+    pub start_off: String,
 }
 
 /// A modifier's side.
@@ -418,12 +452,13 @@ pub struct TargetChoice {
     pub floors: Vec<FloorOption>,
     /// `None` when it can be chosen; otherwise why not, the row's tooltip:
     /// `<Prefixes|Suffixes> full: <a> on the item + <b> chosen = <a+b> of
-    /// <limit>`, or, for a second essence-only modifier while one is
-    /// chosen, that an item holds one crafted modifier. A chosen choice is
+    /// <limit>`, or, for a second essence- or alloy-only modifier while one
+    /// is chosen, that an item holds one crafted modifier. A chosen choice is
     /// never disabled.
     pub disabled: Option<String>,
-    /// The essence that alone adds it (`Perfect Essence of Ice`), for a
-    /// modifier in the `essence` group (1.0.2); `None` for every other.
+    /// The essence (1.0.2) or alloy (1.0.7) that alone adds it (`Perfect
+    /// Essence of Ice`, `Swift Alloy`), for a modifier in the `essence`
+    /// group; `None` for every other.
     pub essence: Option<String>,
 }
 
@@ -435,9 +470,10 @@ pub struct TargetChoices {
     pub suffixes: Vec<TargetChoice>,
     /// Modifiers only desecration places, either side.
     pub desecrated: Vec<TargetChoice>,
-    /// Modifiers only an essence adds (a Perfect essence's own among them),
-    /// either side, each naming its essence (1.0.2). A craft holds at most
-    /// one: an item holds one crafted modifier.
+    /// Modifiers only an essence adds (a Perfect essence's own among them,
+    /// 1.0.2) or only an alloy (1.0.7), either side, each naming its essence
+    /// or alloy. A craft holds at most one: an item holds one crafted
+    /// modifier.
     pub essence: Vec<TargetChoice>,
     /// Since 1.0.5, the class's Bloodforged modifiers, which only a Bloodmark
     /// gives, at the Forgemaster's Bench. Absent (not `null`) for a class
@@ -481,7 +517,7 @@ pub struct ChosenTarget {
     pub side: ModSide,
     /// In the desecrated group.
     pub desecrated: bool,
-    /// In the essence group: the essence that alone adds it (1.0.2);
+    /// In the essence group: the essence or alloy that alone adds it;
     /// `None` otherwise.
     pub essence: Option<String>,
     pub text: String,
@@ -551,7 +587,8 @@ pub struct StepLineView {
     /// (a removal or a manual step). On a last-resort mark and on the forge
     /// after it, the target the forge is asked for.
     pub targets: Vec<String>,
-    /// The currency's name, then each omen's; empty for a manual step.
+    /// The currency's name, then each omen's, a slam's catalysts before both
+    /// (they go on first); empty for a manual step.
     pub uses: Vec<String>,
     /// The odds in short (`crate::craft::odds_percent`): `~14%`, `~5.0%`,
     /// `under 1%`, `certain`, `no chance` or `odds unknown`; `None` for a
@@ -573,7 +610,7 @@ pub struct StepLineView {
     /// pool and the exalt's chance of a target before and after
     /// (`crate::craft::blocker_line`); `None` on every other step.
     pub blocker: Option<String>,
-    /// On a state-ordered essence swap whose removal may take an unrevealed
+    /// On a state-ordered essence's or alloy's swap that may take an unrevealed
     /// desecrated modifier (`ch_engine::Survival`): the chance it survives
     /// and what to do if it stays and if it goes
     /// (`crate::craft::survival_line`); `None` on every other step.
@@ -982,8 +1019,13 @@ pub struct PlanningView {
     pub blocked: CraftBlockedView,
     /// `None` with no target.
     pub preview: Option<PreviewView>,
-    /// `accept_craft` would start: there is a previewed route.
+    /// `accept_craft` would start: there is a previewed route, and an item
+    /// in hand to guide it on.
     pub can_accept: bool,
+    /// The item is one nobody holds, built by `plan_base`; absent (not
+    /// `null`) on a grabbed one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub imaginary: Option<ImaginaryView>,
     /// The base price typed for this craft (`set_base_price`), in Exalted
     /// Orbs, as a number in words (`5`, `12.5`); absent (not `null`) when
     /// none is typed. Kept in memory for the craft, never saved.

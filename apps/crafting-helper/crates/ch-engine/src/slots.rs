@@ -184,37 +184,33 @@ pub(crate) fn at_risk(st: &State, takes: Takes) -> Vec<usize> {
 }
 
 /// The position in `st.mods` of the one modifier Omen of Whittling is
-/// certain to take on `side`: on a Rare item whose every modifier's level
-/// is known, the lowest level is held by exactly one, a removable
-/// non-target on `side`, and no fractured modifier is at or below it. Never
-/// beside a Forgemark or Bloodmark, whose level is not known
-/// (`whittling-beside-mark`, not established).
-pub(crate) fn whittle_certain(st: &State, side: Option<Kind>) -> Option<usize> {
+/// certain to take on `side` (docs/models/crafting-slots-spec.md,
+/// "Removals"); `omen` is the side an Erasure omen beside it keeps the
+/// removal to (`whittling-with-erasure`, simulator), when there is one. On a
+/// Rare item, among the modifiers that are not fractured (Whittling passes
+/// over those, `whittling-skips-fractured`, simulator), on the omen's side
+/// with one: every level is known, and the lowest is held by exactly one, a
+/// removable non-target on `side`. Never beside a Forgemark or Bloodmark, on
+/// either side (`whittling-beside-mark`, not established).
+pub(crate) fn whittle_certain(st: &State, side: Option<Kind>, omen: Option<Kind>) -> Option<usize> {
     let side = side?;
-    if st.rarity != Some(BpRarity::Rare) || st.mods.is_empty() {
+    if st.rarity != Some(BpRarity::Rare) || st.mods.iter().any(|m| m.mark.is_some()) {
         return None;
     }
-    if st.mods.iter().any(|m| m.unrevealed || m.filler || m.mark.is_some()) {
-        return None;
+    let mut levels: Vec<(u32, usize)> = Vec::new();
+    for (i, m) in st.mods.iter().enumerate() {
+        if m.fractured || omen.is_some_and(|s| m.side != s) {
+            continue;
+        }
+        if m.unrevealed || m.filler {
+            return None;
+        }
+        levels.push((m.level?, i));
     }
-    let levels: Vec<u32> = st.mods.iter().map(|m| m.level).collect::<Option<_>>()?;
-    let lowest = *levels.iter().min()?;
-    let mut holders = levels.iter().enumerate().filter(|(_, l)| **l == lowest);
-    let (only, _) = holders.next()?;
-    if holders.next().is_some() {
+    let &(lowest, only) = levels.iter().min()?;
+    if levels.iter().filter(|(l, _)| *l == lowest).count() > 1 {
         return None;
     }
     let m = &st.mods[only];
-    if m.side != side || !removable(m) {
-        return None;
-    }
-    if st
-        .mods
-        .iter()
-        .zip(&levels)
-        .any(|(m, l)| m.fractured && *l <= lowest)
-    {
-        return None;
-    }
-    Some(only)
+    (m.side == side && removable(m)).then_some(only)
 }

@@ -31,6 +31,17 @@ chain on the reroll case items and `rare-2p1s-prefix-missing.txt`).
   (absent: it shares none); on a last-resort step `marked` and `awaits`, and on a
   forge with awaited targets `awaits` and `miss`. See "Last-resort cases"
   below. Its owner and rule are `cases.json`'s too.
+- `catalysing-cases.json` is the same contract for the spec's §
+  "Catalysing Exaltation in state order", in the form of `cases.json` with
+  the six blueprints that have a side slam. Beside its keys: a case's `item`
+  (the case of `cases.json` whose item text and floors `slots.rs` uses),
+  `catalysing` (the orb grade the craft's switch names, absent: off) and
+  `item_level`; a target's `catalyst`, the one whose tag its modifier has;
+  and on such a slam `catalyst` and `catalysts` (how many on average). Beside
+  `cases` it holds `counts` (the catalysts from 0% to 20% quality by item
+  level) and `choices` (the switch picked from the four plans' costs, none of
+  them a market price). See "Catalysing cases" below. Its owner and rule are
+  `cases.json`'s too.
 - **Every item text here is constructed**, not copied from the game: it is
   written in the measured advanced layout (docs/RUNTIME_DATA_MODELS.md §
   "Item text"), with affix names, tiers and value ranges taken from
@@ -60,12 +71,16 @@ real target ids and floors behind each case's aliases.
 | `rare-wrong-reveal-same-side-exalt.txt` | `rare-wrong-reveal`'s ring without its Life prefix: Mana T5 and the desecrated Remnant effect prefix; Fire Resistance T5. One prefix slot free. | Mana T5, Life T4 (missing, the hardest), Fire T5. |
 | `rare-certain-removal-first.txt` | `rare-fractured`'s ring with Fire Resistance T5, the lowest level, and an unrevealed desecrated suffix. | Mana T4, Life T4 (missing), Fire T5, the desecrated Skill Speed suffix T1 (missing, the hardest). |
 | `rare-uncertain-removal-keeps-order.txt` | The same ring with its Mana not fractured. | As `rare-certain-removal-first`. |
+| `rare-uncertain-removal-keeps-order.txt` again | Two cases: `rare-uncertain-removal-keeps-order` blocks Omen of Sinistral Erasure, `whittle-erasure-certain` does not, and there the prefixes' lowest level, Accuracy Rating T3, is certain to go. | As `rare-certain-removal-first`. |
+| `rare-whittle-fractured-lowest.txt` | Rare ring: Mana T5, Rarity of Items T2, Accuracy Rating T3; a fractured Fire Resistance T6, the lowest level. The case is `whittle-over-fractured-lowest`. | Mana T5, Life T4 (missing), Fire T6. |
+| `reroll-swap-lowest-loss.txt` (below) | The cases `alloy-only-target` and `alloy-only-target-keeps-the-crafted-place`. | Mana T4 and Swift Alloy's own modifier (missing); the second case adds Mana Regeneration Rate T2 (missing), which Essence of Hysteria adds. |
 | `rare-prefixes-full.txt`, `rare-prefixes-full-dextral-blocked.txt` | Rare Amethyst Ring, item level 76: Mana T4, Life T1, Accuracy Rating T4, the lowest level; Fire Resistance T4. The prefixes are full. The same item twice; the second case blocks Omen of Dextral Exaltation. | Mana T4, Life T4, Accuracy Rating T4, Fire T4, Cold Resistance T2 (missing, the hardest), Lightning Resistance T3 (missing). |
 | `rare-suffixes-full.txt` | Rare ring: Mana T4; Fire Resistance T4, Cold Resistance T5, the lowest level, and a revealed desecrated Skill Speed suffix (`of Ulaman`). The suffixes are full. | Mana T4, Life T4 (missing, the hardest), Fire T4, Cold T5, the desecrated Skill Speed suffix T1. |
 
 ## Reroll case items
 
-One per case in `reroll-cases.json`, named by the case id, built the same
+One per case in `reroll-cases.json` (but one item two cases share), named
+by the case id, built the same
 way. `reroll.rs` keeps the real target ids and floors behind each case's
 aliases. The swap cases' targets are maximum Mana T4 (prefix) and Mana
 Regeneration Rate T2 (suffix), which Essence of Hysteria adds at T2 on
@@ -83,7 +98,9 @@ ring.
 | `reroll-safe-swap.txt`, `reroll-safe-swap-forced.txt` | Rare ring: a fractured Mana T4; Mana Regeneration Rate T5 (the target's lower tier), Lightning Resistance T5. The same item twice; the second case runs under `forced`. | Mana T4, Mana Regeneration Rate T2 (missing). |
 | `reroll-safe-swap-order.txt` | The same ring with its suffixes listed the other way round. | As `reroll-safe-swap`. |
 | `reroll-safe-swap-nested.txt` | `reroll-safe-swap`'s ring plus Cold Resistance T4. | As `reroll-safe-swap`. |
-| `reroll-swap-lowest-loss.txt` | Rare ring: Mana T4 (not fractured), Accuracy Rating T3; Cold Resistance T5. | As `reroll-safe-swap`. |
+| `reroll-swap-lowest-loss.txt` | Rare ring: Mana T4 (not fractured), Accuracy Rating T3; Cold Resistance T5. Two cases read it: this one, whose swap is certain with Omen of Dextral Crystallisation since 2026-12-23 (the name is older), and `reroll-swap-both-omens-blocked`, the lowest loss. | As `reroll-safe-swap`. |
+| `reroll-swap-omen-other-side.txt` | Rare ring: Mana T4 and Accuracy Rating T3, both throwaways; Fire Resistance T4. | Mana Regeneration Rate T2 (missing), Fire T4. |
+| `reroll-swap-targets-both-sides.txt` | Rare ring: Mana T4 and Accuracy Rating T3; Fire Resistance T4 and Cold Resistance T5. | Mana T4, Mana Regeneration Rate T2 (missing), Fire T4. |
 
 ## Marks cases
 
@@ -123,7 +140,8 @@ prefix target missing.
 
 | Case | What it pins |
 |---|---|
-| `last-resort-removal-could-take-target` | The annulment may take a target: Eternal Gold marks the junk, the target awaits it, the forge is next. |
+| `last-resort-removal-could-take-target` | The annulment may take a target, Omen of Sinistral Erasure blocked: Eternal Gold marks the junk, the target awaits it, the forge is next. |
+| `last-resort-erasure-whittle-first` | The same item with that omen not blocked: the junk is the prefixes' lowest level, so the whittle with it is a certain way out and nothing is marked. |
 | `last-resort-removals-blocked` | Every removal blocked: the same, once no other step is left. |
 | `last-resort-certain-removal-first` | A certain whittle: no mark. |
 | `last-resort-free-slot-add-first`, `last-resort-blocked-side-with-a-free-slot` | A free slot an add fits, on a side that is not blocked and on one that is: no mark. |
@@ -148,6 +166,20 @@ prefix target missing.
 | `bloodforged-target-family-not-markable`, `bloodforged-target-two-suffixes-of-its-family` | A junk prefix of its family, or two junk suffixes of it: one stays whatever is marked, so nothing is, and no route. |
 | `bloodforged-target-family-of-another-target` | Another target of its family: no route. |
 | `bloodforged-target-bloodmark-beside-its-family` | A Bloodmark already on the item beside a suffix of its family: awaited by nothing, so no forge and no route. |
+
+## Catalysing cases
+
+The cases of `catalysing-cases.json`, over items of the table above.
+
+| Case | Item | What it pins |
+|---|---|---|
+| `catalysing-prefix-slam` | `rare-2p1s-necromancy-blocked` | On Perfect: the omen, then the side omen, with the catalyst of the last target's tag, at the count of the item level above the item's. |
+| `catalysing-open-side-greater` | `rare-suffixes-full` | On Greater, the other side full: no side omen. |
+| `catalysing-switch-off` | `rare-suffixes-full` | The switch off: the Perfect slam it always had. |
+| `catalysing-omen-blocked`, `catalysing-catalyst-blocked` | `rare-suffixes-full` | The omen, or the target's catalyst, blocked: the plain slams. |
+| `catalysing-grade-blocked` | `rare-suffixes-full` | The switch's orb blocked: no other grade takes its place, the plain Greater slam is next. |
+| `catalysing-two-suffixes` | `rare-prefixes-full` | Two targets missing: one modifier per slam, never with Omen of Greater Exaltation. |
+| `catalysing-class-without` | `body-armour-prefix-no-pool` | A class no catalyst is used on: nothing changes. |
 
 ## Walk states (`walks/`)
 

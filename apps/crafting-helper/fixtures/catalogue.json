@@ -22,10 +22,6 @@
         "name": "Blacksmith's Whetstone"
       },
       {
-        "id": "bloodstone-of-sevira",
-        "name": "Bloodstone of Sevira"
-      },
-      {
         "id": "bloodvial-of-eldra",
         "name": "Bloodvial of Eldra"
       },
@@ -496,6 +492,10 @@
   {
     "entries": [
       {
+        "id": "bloodbound-essence",
+        "name": "Bloodbound Essence"
+      },
+      {
         "id": "essence-of-abrasion",
         "name": "Essence of Abrasion"
       },
@@ -594,6 +594,10 @@
       {
         "id": "essence-of-the-mind",
         "name": "Essence of the Mind"
+      },
+      {
+        "id": "essence-of-the-sanguar",
+        "name": "Essence of the Sanguar"
       },
       {
         "id": "greater-essence-of-abrasion",

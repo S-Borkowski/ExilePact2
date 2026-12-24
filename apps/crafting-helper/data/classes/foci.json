@@ -7,16 +7,19 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Foci",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "Idol": 1,
+        "Rune": 64,
+        "SoulCore": 6,
+        "UniqueRune": 11,
         "bonded": 69,
         "corrupted": 4,
-        "corruption_upgrade": 4,
-        "socketable": 82
+        "corruption_upgrade": 4
       },
       "unused_bases": 0,
       "placeholders": {
@@ -3663,5 +3666,78 @@
     }
   ],
   "liquid": [],
-  "bloodforged": []
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-increased-cooldown-recovery-rate",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "CooldownRecovery"
+      ],
+      "lines": [
+        "#% increased Cooldown Recovery Rate"
+      ],
+      "values": [
+        [
+          20,
+          30
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-to-maximum-number-of-summoned-totems",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "AdditionalTotems"
+      ],
+      "lines": [
+        "+# to maximum number of Summoned Totems"
+      ],
+      "values": [
+        [
+          1,
+          1
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-hits-against-you-have-reduced-critical-damage-bonus",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "EnemyCriticalMultiplier"
+      ],
+      "lines": [
+        "Hits against you have #% reduced Critical Damage Bonus"
+      ],
+      "values": [
+        [
+          75,
+          100
+        ]
+      ],
+      "tags": [
+        "conquerors_ezomyte_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

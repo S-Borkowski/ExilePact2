@@ -4,7 +4,8 @@
 //! shipped engine's plan, guide and outcomes.
 //!
 //! The four modes ([`CraftMode`]): none (nothing grabbed), refused (the last
-//! grab is not an item the engine plans for), planning and guiding.
+//! grab is not an item the engine plans for), planning (a grabbed item, or
+//! one nobody holds) and guiding.
 //!
 //! - **A grab** that passes M3's checks, in none, refused or planning,
 //!   becomes the planning item when the engine plans for it: the targets
@@ -18,6 +19,18 @@
 //!   step was shown on, the history grows and the guide moves on. A grab
 //!   whose text equals the item the step was shown on is not an outcome,
 //!   and one that is not a plannable item leaves the guide as it is.
+//! - **An imaginary item** ([`Craft::plan_base`]): in any mode but guiding,
+//!   a class, a base type and an item level become the planning item, a
+//!   white one `ch_engine::planned_item` builds, by the rules of a grab: the
+//!   targets still valid are kept, the others counted as dropped, and it has
+//!   no modifiers of its own to tick. It is planned as any item is, but it
+//!   cannot be guided: there is no item to watch. The first item the engine
+//!   plans for that is grabbed after it is the base bought for this craft:
+//!   it keeps this craft's blocked list, even with a refused grab between,
+//!   and its own modifiers are not ticked, as nobody asked for them. Every
+//!   later grab is as above. A name with several entries in the data uses
+//!   the first. No text is kept of the item, and neither its class nor its
+//!   base is logged.
 //! - **A change read from the screen** ([`Craft::screen_change`]), with an
 //!   active guide: classified the same way; a hit or a miss is kept with
 //!   the screen as its source and the read item (which has no copied text)
@@ -60,7 +73,8 @@
 //!   its own additions to the Settings list and its own exceptions from it,
 //!   so the effective list is the Settings list plus the additions minus the
 //!   exceptions, and a Settings change made meanwhile still reaches it. Both
-//!   clear when a grab starts planning from none or refused.
+//!   clear when a grab or a planned base starts planning from none or
+//!   refused (but see the imaginary item).
 //! - **The preview**: with targets, the engine's first applicable route, or
 //!   the one `choose_route` picked while it still applies, the other
 //!   applicable routes, or every blueprint's rejection when none applies.
@@ -116,7 +130,8 @@
 //!   best route first (ties to the hardest target), a base that could not
 //!   be built or planned with its reason, and [`FRACTURED_BASE_NOTE`].
 //!   The base price (`set_base_price`) is the craft's, in memory only: a
-//!   grab outside guiding clears it, and it is never saved.
+//!   grab outside guiding or a planned base clears it, and it is never
+//!   saved.
 //! - **The fracture offer** (1.0.2, [`fracture_offer_view`]): in planning,
 //!   when the engine's plan holds a route whose first step is the
 //!   Fracturing Orb (`fracture-first`, `chaos-reroll-fracture-first`), the
@@ -166,6 +181,13 @@
 //!   the reading, and `craft: windfalls not read at <step>: aims unknown`
 //!   ([`Craft::windfall_line`]). Mod ids, step ids and the engine's words
 //!   only, never item text.
+//! - **Catalysts** (1.0.7; docs/models/crafting-slots-spec.md § "Catalysing
+//!   Exaltation in state order"): with *Show average cost* on and the prices
+//!   read, the preview and the start take the plan
+//!   `ch_engine::Engine::plan_priced` picks, which may slam with catalysts
+//!   and Omen of Catalysing Exaltation; the guide holds the choice to the
+//!   craft's end. The step is one: a grab after the catalysts and before the
+//!   orb, whose modifiers are all as they were, changes nothing.
 //! - **The offer to mark a modifier** (1.0.4, and 1.0.5 for the last
 //!   resort; [`crate::marks`], docs/models/crafting-slots-spec.md § "Marks
 //!   as recovery" and § "The last-resort mark"): after a kept outcome that
@@ -189,7 +211,7 @@
 //! (shown split, [`odds_percent`] and [`odds_detail`]), [`chance_short`]
 //! and [`chance_detail`], the cost lines, the fracture offer's and the
 //! proposal's words ([`fracture_offer_view`], [`proposal_view`]),
-//! a reveal step's [`blocker_line`], an essence swap's [`survival_line`], [`fallback_line`], [`desecration_fallback_line`], [`floor_options`], the branch lines
+//! a reveal step's [`blocker_line`], an essence's or alloy's [`survival_line`], [`fallback_line`], [`desecration_fallback_line`], [`floor_options`], the branch lines
 //! ([`branch_lines`], [`state_branch_lines`]) and the history summary
 //! ([`summary`]).
 
@@ -201,13 +223,13 @@ use ch_engine::ch_blueprint::catalogue::{
 };
 use ch_engine::ch_blueprint::{Blueprint, Goal, Order, Side, Step, Transition};
 use ch_engine::ch_data::{
-    self, BloodforgedMod, JoinedMod, Kind, Odds, Section, ValidMod, WeightSources,
+    self, BloodforgedMod, ClassData, JoinedMod, Kind, Odds, Poe2dbWeights, Section, ValidMod, WeightSources,
 };
 use ch_engine::ch_item::{self, Item, Rarity};
 use ch_engine::chain::TOLERANCE;
 use ch_engine::cost::{self, BasePrice, Basis, Carried, LeftOut, NoPart, Per, PriceBook, Unpriced, NOT_ITEMS};
 use ch_engine::{
-    bloodforged_choices, catalogue_item, needs_last_resort, BaseBuilder, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
+    bloodforged_choices, catalogue_item, default_item_level, needs_last_resort, planned_item, BaseBuilder, BlockerAdvice, BlockerMod, BlockerPick, ChanceLabel, ChosenAction, Engine,
     EssenceSwap, FractureGamble, GambleTarget, Guide, Next, Outcome, OutcomeKind, Placed, Plan, Recommendation, Refusal, Route,
     Started, Status, StepMiss, StepView, SwapMod, SwapRefusal, Switches, Target, WantedMod, Windfall, WindfallWhy,
 };
@@ -216,12 +238,12 @@ use ch_watch::StepChange;
 use crate::marks::{self, Offered};
 use crate::prices::{NoPrice, Prices};
 use crate::settings::CatalogueEntry;
-use crate::trade::CraftTargets;
+use crate::trade::{CraftPlan, CraftTargets};
 use crate::view::{
     BlockedFrom, BloodforgedChoiceView, BloodforgedChoices, ChosenTarget, CostAmountView, CostShareView, CraftBlockedEntry, CraftBlockedView,
     CraftItemView, CraftMode, CraftView, CurrentStepView, FloorOption, GuideStatusView, GuidingView, HistoryEntry,
     FractureOfferView, FractureRouteView, FractureTargetView,
-    FracturedBaseEntry, FracturedBaseView, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanningView,
+    FracturedBaseEntry, FracturedBaseView, ImaginaryView, ItemModView, ModSide, NoticeView, OutcomeSource, OutcomeView, OutcomeWord, PlanBaseView, PlanningView,
     PreviewView, ProposalAlternativeView, ProposalColumnView, ProposalGainedView, ProposalKind,
     ProposalCostLineView, ProposalUseView, RecommendationView, RejectedLine, RelaxationView, RouteChoice, RouteCostView, RouteProposalView,
     RouteView, StepLineView, TargetChoice, TargetChoices,
@@ -232,12 +254,21 @@ use crate::view::{
 /// opens is the trade search link (`crate::trade::TRADE_SEARCH_URL`).
 pub const CRAFT_OF_EXILE_URL: &str = "https://beta.craftofexile.com/?game=poe2";
 
+/// The item levels a planned base may have.
+const PLAN_LEVELS: std::ops::RangeInclusive<u32> = 1..=100;
+
+/// What the planning view of an item nobody holds says of it.
+pub const IMAGINARY_NOTE: &str = "You do not hold this item. These routes start from a white one: a base you buy gets its own routes when you grab it.";
+
+/// Why an item nobody holds cannot be guided, as a refusal's reason.
+const NOTHING_TO_GUIDE: &str = "there is no item to guide yet: buy the base, then grab it";
+
 /// An item the engine plans for: grabbed (its text and the item parsed from
-/// it), or read from the screen (the item alone).
+/// it), read from the screen, or built from a base (the item alone).
 #[derive(Debug, Clone)]
 pub(crate) struct Grabbed {
     /// The normalised text (as the grab keeps it); `None` for an item the
-    /// screen watch read, which has no copied text.
+    /// screen watch read or `plan_base` built, which has no copied text.
     text: Option<String>,
     item: Item,
 }
@@ -377,12 +408,51 @@ pub(crate) struct Craft {
     /// The Settings ids this craft allows.
     excepted: Vec<String>,
     /// The base price typed for this craft (`set_base_price`); cleared by
-    /// a grab outside guiding, never saved.
+    /// a grab outside guiding or a planned base, never saved.
     base_price: Option<BasePrice>,
+    /// The craft was planned on an item nobody holds, and no item the engine
+    /// plans for was grabbed since: in planning, the planning item is that
+    /// one. A refused grab leaves it set, so that the bought base is still
+    /// known as one.
+    imaginary: bool,
+    /// What the picker of *Plan without an item* holds; cleared by a grab
+    /// that starts planning.
+    pick: BasePick,
     /// How the fractured-base note builds its bases: a test's builder
     /// (`crate::App::set_fractured_base_builder`), or `None` for
     /// `ch_engine::fractured_base_item`.
     pub(crate) base_builder: Option<BaseBuilder>,
+}
+
+/// The choice in the picker of *Plan without an item*, every part of it
+/// checked against the data ([`Craft::plan_base`]).
+#[derive(Debug, Clone, Default)]
+struct BasePick {
+    class: Option<&'static ClassData>,
+    /// The base type planned, one of `class`'s.
+    base: Option<String>,
+    /// `None`: the default level.
+    item_level: Option<u32>,
+}
+
+impl BasePick {
+    fn view(&self) -> PlanBaseView {
+        let mut bases: Vec<String> = Vec::new();
+        for b in self.class.iter().flat_map(|c| &c.bases) {
+            if !bases.contains(&b.name) {
+                bases.push(b.name.clone());
+            }
+        }
+        let default = default_item_level();
+        PlanBaseView {
+            classes: ch_data::index().classes.iter().map(|c| c.class.clone()).collect(),
+            bases,
+            class: self.class.map(|c| c.class.clone()),
+            base: self.base.clone(),
+            item_level: self.item_level.unwrap_or(default),
+            default_item_level: default,
+        }
+    }
 }
 
 /// What the costs read, with *Show average cost* on: the hour's prices by
@@ -445,7 +515,8 @@ pub(crate) enum GrabEffect {
     Planning { dropped: usize },
     /// It cannot be planned: mode refused.
     Refused,
-    /// While guiding: the item the step was shown on, again.
+    /// While guiding: the item the step was shown on, again, or that item
+    /// with only the quality a slam's catalysts gave it.
     Unchanged,
     /// While guiding: not a plannable item, or the guide is not waiting
     /// for a step's result; the guide is as it was.
@@ -490,21 +561,27 @@ pub(crate) struct Done {
     pub(crate) status: String,
 }
 
-/// Parses `text` and checks the engine plans for the item: the engine's
-/// refusals of the item itself, before any target is looked at.
+/// Why nothing can be planned with no engine.
+const NO_ENGINE: &str = "the shipped blueprints did not load, so nothing can be planned";
+
+/// Parses `text` and checks the engine plans for the item.
 fn plannable(engine: Option<&Engine>, text: &str) -> Result<Grabbed, String> {
-    let Some(engine) = engine else {
-        return Err("the shipped blueprints did not load, so nothing can be planned".to_string());
-    };
+    let engine = engine.ok_or(NO_ENGINE)?;
     let item = ch_item::parse(text)
         .map_err(|_| "the text is not an item copied with Ctrl+Alt+C in the game".to_string())?;
+    engine_takes(engine, &item)?;
+    Ok(Grabbed {
+        text: Some(text.to_string()),
+        item,
+    })
+}
+
+/// The engine's refusals of the item itself, before any target is looked at.
+fn engine_takes(engine: &Engine, item: &Item) -> Result<(), String> {
     // With no target the engine checks the item alone and then stops at
     // "no target": any other refusal is the item's.
-    match engine.plan(&item, &[], &[]) {
-        Err(Refusal::NoTargets) | Ok(_) => Ok(Grabbed {
-            text: Some(text.to_string()),
-            item,
-        }),
+    match engine.plan(item, &[], &[]) {
+        Err(Refusal::NoTargets) | Ok(_) => Ok(()),
         Err(why @ Refusal::UnknownMark { .. }) => {
             Err(format!("{why}. {} {}", marks::UNKNOWN_MARK, marks::REPORT_LINE))
         }
@@ -513,7 +590,7 @@ fn plannable(engine: Option<&Engine>, text: &str) -> Result<Grabbed, String> {
 }
 
 /// What the item's base can roll at its item level, and the modifiers only
-/// an essence adds to it there (1.0.2).
+/// an essence (1.0.2) or an alloy (1.0.7) adds to it there.
 fn valid_mods(item: &Item) -> Vec<ValidMod<'static>> {
     let Ok((data, variant)) = ch_data::variant_of(item) else {
         return Vec::new();
@@ -528,34 +605,24 @@ fn valid_mods(item: &Item) -> Vec<ValidMod<'static>> {
         .collect()
 }
 
-/// The name of the essence that alone adds `m` on the item's variant, for a
-/// modifier of the `essence` section (1.0.2): the class's essence entry
-/// whose match the load wrote in. `None` for every other modifier.
+/// The name of the essence or alloy that alone adds `m` on the item's
+/// variant, for a modifier of the `essence` section. `None` for every other
+/// modifier.
 fn essence_only_name(item: &Item, m: &ValidMod<'_>) -> Option<String> {
-    if m.section != Section::Essence {
-        return None;
-    }
-    let (data, variant) = ch_data::variant_of(item).ok()?;
-    data.essences
-        .iter()
-        .find(|e| {
-            e.matches
-                .get(variant)
-                .and_then(Option::as_ref)
-                .is_some_and(|x| x.mod_id == m.id)
-        })
-        .map(|e| e.name.clone())
+    let (data, _) = ch_data::variant_of(item).ok()?;
+    data.only_source(m.id).map(|e| e.name.clone())
 }
 
 /// What stands where a chance would that no source gives.
 pub const ODDS_UNKNOWN: &str = "odds unknown";
 
-/// Why a second essence-only modifier cannot be chosen while `chosen` is:
-/// an essence's modifier is crafted, and an item holds one
+/// Why a second essence- or alloy-only modifier cannot be chosen while
+/// `chosen` is: an essence's modifier is crafted, an alloy's too
+/// (`alloy-counts-as-crafted`, documented), and an item holds one
 /// (`one-crafted-one-desecrated`, documented).
 fn second_essence_only(chosen: &str) -> String {
     format!(
-        "Only one modifier an essence alone adds: an item holds one crafted modifier, and {chosen} is chosen"
+        "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and {chosen} is chosen"
     )
 }
 
@@ -579,6 +646,7 @@ fn switches(item: &Item, targets: &[Target]) -> Switches {
     Switches {
         marks: false,
         last_resort: needs_last_resort(item, targets),
+        ..Switches::default()
     }
 }
 
@@ -838,70 +906,171 @@ impl Craft {
             };
             return observe(engine, g, text, checked);
         }
-        // The base price belongs to the craft at hand: the next grab ends it.
-        self.base_price = None;
         match checked {
             Ok(grabbed) => {
-                if !matches!(self.mode, Mode::Planning(_)) {
-                    self.added.clear();
-                    self.excepted.clear();
-                }
-                let item = &grabbed.item;
-                let valid = valid_mods(item);
-                let before = self.targets.len();
-                // In list order: each target the item can roll, while its
-                // side has room.
-                let mut kept: Vec<Target> = Vec::new();
-                for t in std::mem::take(&mut self.targets) {
-                    if target_problem(item, &valid, &t).is_none()
-                        && bloodforged_problem(item, &kept, &t.mod_id).is_none()
-                        && has_room(item, &valid, &kept, &t)
-                    {
-                        kept.push(t);
-                    }
-                }
-                let dropped = before - kept.len();
-                self.targets = kept;
-                for own in own_targets(item) {
-                    let taken = self.targets.iter().any(|t| t.mod_id == own.mod_id);
-                    if !taken
-                        && target_problem(item, &valid, &own).is_none()
-                        && has_room(item, &valid, &self.targets, &own)
-                    {
-                        self.targets.push(own);
-                    }
-                }
-                self.mode = Mode::Planning(Box::new(grabbed));
+                // The base bought for an imaginary item's craft: nobody asked
+                // for the modifiers it came with.
+                let own = if self.imaginary {
+                    Vec::new()
+                } else {
+                    own_targets(&grabbed.item)
+                };
+                let dropped = self.start_planning(grabbed, own);
+                self.imaginary = false;
+                self.pick = BasePick::default();
                 GrabEffect::Planning { dropped }
             }
             Err(reason) => {
+                self.base_price = None;
                 self.mode = Mode::Refused(reason);
                 GrabEffect::Refused
             }
         }
     }
 
+    /// Makes `grabbed` the planning item: the targets it can take are kept
+    /// in list order while their side has room, then those of `own` that fit
+    /// and are not among them are ticked. Returns how many were dropped. The
+    /// base price belonged to the craft before; this craft's blocked changes
+    /// are kept when it goes on, from planning or from an imaginary item.
+    fn start_planning(&mut self, grabbed: Grabbed, own: Vec<Target>) -> usize {
+        self.base_price = None;
+        if !matches!(self.mode, Mode::Planning(_)) && !self.imaginary {
+            self.added.clear();
+            self.excepted.clear();
+        }
+        let item = &grabbed.item;
+        let valid = valid_mods(item);
+        let before = self.targets.len();
+        let mut kept: Vec<Target> = Vec::new();
+        for t in std::mem::take(&mut self.targets) {
+            if target_problem(item, &valid, &t).is_none()
+                && bloodforged_problem(item, &kept, &t.mod_id).is_none()
+                && has_room(item, &valid, &kept, &t)
+            {
+                kept.push(t);
+            }
+        }
+        let dropped = before - kept.len();
+        self.targets = kept;
+        for own in own {
+            let taken = self.targets.iter().any(|t| t.mod_id == own.mod_id);
+            if !taken
+                && target_problem(item, &valid, &own).is_none()
+                && has_room(item, &valid, &self.targets, &own)
+            {
+                self.targets.push(own);
+            }
+        }
+        self.mode = Mode::Planning(Box::new(grabbed));
+        dropped
+    }
+
+    /// `plan_base`: a white item of `base` at `item_level` (`None`: the
+    /// default) becomes the planning item, one nobody holds (see the module
+    /// doc); with no `base` only the picker's class and level change, which
+    /// is how the page gets a class's base types. A refusal changes nothing,
+    /// and says nothing of what was sent, since it is logged.
+    pub(crate) fn plan_base(
+        &mut self,
+        engine: Option<&Engine>,
+        class: &str,
+        base: Option<&str>,
+        item_level: Option<u32>,
+    ) -> CommandResult {
+        if matches!(self.mode, Mode::Guiding(_)) {
+            return Err("a craft is in progress; end it first".to_string());
+        }
+        let data =
+            ch_data::class_data_by_name(class).ok_or("the helper crafts no such item class")?;
+        if item_level.is_some_and(|l| !PLAN_LEVELS.contains(&l)) {
+            return Err(format!(
+                "an item level is from {} to {}",
+                PLAN_LEVELS.start(),
+                PLAN_LEVELS.end()
+            ));
+        }
+        let mut pick = BasePick {
+            class: Some(data),
+            base: None,
+            item_level,
+        };
+        let Some(base) = base else {
+            self.pick = pick;
+            return Ok(Done {
+                diag: "craft: a class chosen to plan a base of".to_string(),
+                status: format!("{class}: choose a base type."),
+            });
+        };
+        if !data.bases.iter().any(|b| b.name == base) {
+            return Err("this item class has no such base type".to_string());
+        }
+        let engine = engine.ok_or(NO_ENGINE)?;
+        let level = item_level.unwrap_or_else(default_item_level);
+        let item = planned_item(class, base, level, Rarity::Normal, &[])?;
+        engine_takes(engine, &item)?;
+        let dropped = self.start_planning(Grabbed { text: None, item }, Vec::new());
+        self.imaginary = true;
+        pick.base = Some(base.to_string());
+        self.pick = pick;
+        let lost = match dropped {
+            0 => String::new(),
+            n => format!(", {n} target{} dropped", plural(n)),
+        };
+        Ok(Done {
+            diag: format!("craft: a base planned{lost}"),
+            status: format!(
+                "Planning without an item: {base}, item level {level}.{}",
+                dropped_words(dropped)
+            ),
+        })
+    }
+
+    /// The planning item is one nobody holds, built by `plan_base`.
+    fn plans_imaginary(&self) -> bool {
+        self.imaginary && matches!(self.mode, Mode::Planning(_))
+    }
+
     /// What the trade panel fills from (`crate::trade::CraftTargets`): the
     /// planning or guiding item's class and base type and the targets with
     /// their floors in force, in list order; `None` in none or refused, or
     /// with no target. A Bloodforged one is left out: a base is not looked
-    /// for by what only the forge gives it.
+    /// for by what only the forge gives it. What the engine plans the craft
+    /// with goes along whole.
     pub(crate) fn trade_targets(&self, settings: &[String]) -> Option<CraftTargets> {
-        let (item, targets) = match &self.mode {
-            Mode::Planning(g) => (
-                &g.item,
-                resolved_targets(&g.item, &self.targets, &self.effective_blocked(settings)),
+        let (item, plan) = match &self.mode {
+            Mode::Planning(g) => {
+                let blocked = self.effective_blocked(settings);
+                let targets = resolved_targets(&g.item, &self.targets, &blocked);
+                let switches = switches(&g.item, &targets);
+                (
+                    &g.item,
+                    CraftPlan {
+                        targets,
+                        blocked,
+                        switches,
+                    },
+                )
+            }
+            Mode::Guiding(g) => (
+                &g.item.item,
+                CraftPlan {
+                    targets: g.guide.targets.clone(),
+                    blocked: g.guide.blocked.clone(),
+                    switches: g.guide.switches(),
+                },
             ),
-            Mode::Guiding(g) => (&g.item.item, g.guide.targets.clone()),
             Mode::None | Mode::Refused(_) => return None,
         };
-        let mut targets: Vec<(String, u32)> = target_floors(item, &targets);
+        let mut targets: Vec<(String, u32)> = target_floors(item, &plan.targets);
         targets.retain(|(id, _)| bloodforged_of(item, id).is_none());
         (!targets.is_empty()).then(|| CraftTargets {
             class: item.class.as_str().to_string(),
             base: item.base_type.clone(),
             targets,
             item_level: item.item_level.as_ref().map(|l| l.value),
+            imaginary: self.plans_imaginary(),
+            plan,
         })
     }
 
@@ -1108,9 +1277,20 @@ impl Craft {
         })
     }
 
-    /// `accept_craft`: starts the guide on the previewed route.
-    pub(crate) fn accept(&mut self, engine: Option<&Engine>, settings: &[String]) -> CommandResult {
+    /// `accept_craft`: starts the guide on the previewed route; refused on
+    /// an item nobody holds, which cannot be watched or grabbed. `costing` is
+    /// what the preview read, so the guide starts with that route's own choice
+    /// about catalysts and keeps it (`Guide::catalysing`).
+    pub(crate) fn accept(
+        &mut self,
+        engine: Option<&Engine>,
+        settings: &[String],
+        costing: Option<&Costing>,
+    ) -> CommandResult {
         let grabbed = self.planning_item()?.clone();
+        if self.plans_imaginary() {
+            return Err(NOTHING_TO_GUIDE.to_string());
+        }
         let engine = engine.ok_or("the shipped blueprints did not load")?;
         if self.targets.is_empty() {
             return Err("no target is chosen".to_string());
@@ -1118,13 +1298,14 @@ impl Craft {
         let blocked = self.effective_blocked(settings);
         let targets = resolved_targets(&grabbed.item, &self.targets, &blocked);
         let on = switches(&grabbed.item, &targets);
-        let plan = engine
-            .plan_with(&grabbed.item, &targets, &blocked, on)
+        let costing = costing.map(|c| (c, self.base_price));
+        let plan = priced_plan(engine, &grabbed.item, &targets, &blocked, on, costing)
             .map_err(|why| why.to_string())?;
         let Some(route) = previewed(&plan.routes, self.chosen_route.as_deref()) else {
             return Err("no route reaches these targets".to_string());
         };
         let id = route.blueprint.clone();
+        let on = on_route(on, route);
         let started = engine
             .start_with(&id, &grabbed.item, &targets, &blocked, on)
             .map_err(|e| e.to_string())?;
@@ -1319,6 +1500,7 @@ impl Craft {
             refusal: None,
             planning: None,
             guiding: None,
+            plan_base: (!matches!(self.mode, Mode::Guiding(_))).then(|| self.pick.view()),
         };
         match &self.mode {
             Mode::None => {}
@@ -1351,7 +1533,7 @@ impl Craft {
             essence: Vec::new(),
             bloodforged: bloodforged_group(item, &valid, counts.as_ref(), &self.targets),
         };
-        // The essence-only target chosen, if any: a craft holds one.
+        // The essence- or alloy-only target chosen, if any: a craft holds one.
         let essence_chosen = valid.iter().find(|m| {
             m.section == Section::Essence && self.targets.iter().any(|t| t.mod_id == m.id)
         });
@@ -1467,7 +1649,12 @@ impl Craft {
             )),
             _ => None,
         };
-        let can_accept = preview.as_ref().is_some_and(|p| p.route.is_some());
+        let imaginary = self.plans_imaginary().then(|| ImaginaryView {
+            routes_note: IMAGINARY_NOTE.to_string(),
+            start_off: sentence(NOTHING_TO_GUIDE),
+        });
+        let can_accept =
+            imaginary.is_none() && preview.as_ref().is_some_and(|p| p.route.is_some());
         PlanningView {
             item: item_view(item, &floors),
             choices,
@@ -1475,6 +1662,7 @@ impl Craft {
             blocked,
             preview,
             can_accept,
+            imaginary,
             base_price: self
                 .base_price
                 .filter(|_| costing.is_some())
@@ -1521,7 +1709,11 @@ fn bloodforged_group(
 /// text equals the grabbed item's the step was shown on is not an outcome;
 /// nor is one of the item the screen watch read (no text to compare), when
 /// its rarity and explicit modifiers (ids and tiers) are the read item's:
-/// the grab then replaces the read item.
+/// the grab then replaces the read item. While the step is a slam with
+/// catalysts, an item with the same modifiers is one before the slam: the
+/// catalysts are on it, or some of them are, and the exalt is still to come.
+/// The item the step was shown on is then kept as it was, since the omen
+/// spends the quality and the slam's result has none.
 fn observe(
     engine: &Engine,
     g: &mut Guiding,
@@ -1559,6 +1751,10 @@ fn observe(
         ));
     }
     let shown = shown_step(Some(engine), g);
+    let action = shown.as_ref().and_then(|s| s.step.action.as_ref());
+    if action.is_some_and(|a| a.catalyst.is_some()) && same_modifiers(&g.item.item, &after.item) {
+        return GrabEffect::Unchanged;
+    }
     match classify(engine, g, &after, shown.as_ref()) {
         Ok((outcome, guide)) => {
             let (result, step, summary) = keep(
@@ -1584,6 +1780,16 @@ fn observe(
 /// false when either has a modifier that does not join.
 fn same_key(a: &Item, b: &Item) -> bool {
     ch_watch::item_key(a).is_some_and(|k| Some(k) == ch_watch::item_key(b))
+}
+
+/// Two items with the same rarity and modifiers: by [`same_key`], or, where a
+/// modifier joins nothing, by their lines as shown.
+fn same_modifiers(a: &Item, b: &Item) -> bool {
+    let lines = |item: &Item| -> Vec<Vec<String>> {
+        let texts = |m: &ch_item::Modifier| m.lines.iter().map(|l| l.text.clone()).collect();
+        item.modifiers.iter().map(texts).collect()
+    };
+    same_key(a, b) || (a.rarity == b.rarity && lines(a) == lines(b))
 }
 
 /// The engine's outcome of the current step for `after`, run on a copy of
@@ -1804,6 +2010,33 @@ fn previewed<'a>(routes: &'a [Route], chosen: Option<&str>) -> Option<&'a Route>
         .or_else(|| routes.first())
 }
 
+/// The craft's plan as the preview shows it and as it is started: each route
+/// with catalysts where the prices *Show average cost* reads make that
+/// cheaper (`Engine::plan_priced`), the typed base price counted. With the
+/// cost off, or with no prices, no route takes any.
+fn priced_plan(
+    engine: &Engine,
+    item: &Item,
+    targets: &[Target],
+    blocked: &[String],
+    on: Switches,
+    costing: Option<(&Costing, Option<BasePrice>)>,
+) -> Result<Plan, Refusal> {
+    let (prices, base) = match costing {
+        Some((c, base)) => (c.book.as_ref(), base),
+        None => (None, None),
+    };
+    engine.plan_priced(item, targets, blocked, on, prices, base)
+}
+
+/// `on` with the orb `route` takes catalysts with, if it does.
+fn on_route(on: Switches, route: &Route) -> Switches {
+    Switches {
+        catalysing: route.catalysing,
+        ..on
+    }
+}
+
 fn preview(
     engine: &Engine,
     item: &Item,
@@ -1814,7 +2047,7 @@ fn preview(
     (builder, diag): (Option<BaseBuilder>, &mut Vec<String>),
 ) -> PreviewView {
     let on = switches(item, targets);
-    let plan = match engine.plan_with(item, targets, blocked, on) {
+    let plan = match priced_plan(engine, item, targets, blocked, on, costing) {
         Ok(plan) => plan,
         Err(why) => {
             return PreviewView {
@@ -1858,13 +2091,17 @@ fn preview(
             fracture_offer: None,
         };
     };
+    // The route's own choice about catalysts, for all that is planned again
+    // beside it.
+    let on = on_route(on, route);
     let blueprint = engine.blueprint(&route.blueprint).map(|r| r.blueprint());
     // The same blueprint's route with Omen of Whittling added to the list,
     // taken once, the first time a step asks for its annulment.
     let mut longer: Option<Option<Route>> = None;
     // The reveal that names a blocker, if the route has one.
+    let advised = on_route(Switches::default(), route);
     let advice = engine
-        .blocker_advice(item, targets, blocked, &route.blueprint)
+        .blocker_advice_with(item, targets, blocked, &route.blueprint, advised)
         .ok()
         .flatten();
     let mut steps = Vec::new();
@@ -2111,6 +2348,15 @@ fn gamble_words(gamble: &FractureGamble) -> (String, String) {
     (text, detail.join(" "))
 }
 
+/// ` Dropped <n> targets this item cannot roll.`, to end the status line of
+/// an item that starts planning; nothing for none.
+pub(crate) fn dropped_words(dropped: usize) -> String {
+    match dropped {
+        0 => String::new(),
+        n => format!(" Dropped {n} target{} this item cannot roll.", plural(n)),
+    }
+}
+
 /// `words` as a sentence: its first letter upper case, a full stop after.
 fn sentence(words: &str) -> String {
     let mut chars = words.chars();
@@ -2164,8 +2410,9 @@ pub(crate) fn fractured_base_view(
     if needs_last_resort(item, targets) {
         return None;
     }
+    let prices = costing.and_then(|c| c.book.as_ref());
     let bases = engine
-        .fractured_bases_with(item, targets, blocked, build)
+        .fractured_bases_priced(item, targets, blocked, build, prices)
         .ok()?;
     if bases.is_empty() {
         return None;
@@ -3146,7 +3393,9 @@ fn step_line(
         .action
         .as_ref()
         .map(|a| {
-            std::iter::once(a.name.clone())
+            let catalyst = a.catalyst.iter().map(|c| c.name.to_string());
+            catalyst
+                .chain(std::iter::once(a.name.clone()))
                 .chain(a.omen_names.iter().cloned())
                 .collect()
         })
@@ -3414,6 +3663,12 @@ pub fn step_targets(step: &StepView, item: &Item) -> Vec<String> {
 /// - `Perfect Exalted Orb with Omen of Greater Exaltation for +#% to Cold
 ///   Resistance or +#% to Lightning Resistance`.
 ///
+/// A slam with Omen of Catalysing Exaltation names its catalysts first, all
+/// one instruction ([`ch_engine::CatalystUse`]):
+///
+/// - `Flesh Catalysts to 20% quality (16.8 on average), then Greater Exalted
+///   Orb with Omen of Catalysing Exaltation for +# to maximum Life`.
+///
 /// A removal step with a currency names the modifiers it removes
 /// ([`removal_instruction`]); `wanted` (the craft's targets) tells which are
 /// unwanted. A fill step with a currency names it, `with` each omen, and the
@@ -3487,7 +3742,17 @@ pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> Stri
     let Some(action) = step.action.as_ref().filter(|_| !targets.is_empty()) else {
         return step.say.clone();
     };
-    let uses = uses_words(action);
+    let uses = match &action.catalyst {
+        // One instruction for the whole slam: the catalysts go on first.
+        Some(c) => format!(
+            "{}s to {}% quality ({}), then {}",
+            c.name,
+            c.quality,
+            c.average(),
+            uses_words(action)
+        ),
+        None => uses_words(action),
+    };
     let said = match step.side {
         // Tied to a side, an exalt's or a bone's targets all sit on it: no
         // side, and no `(prefix)` beside each target in its place.
@@ -3518,7 +3783,7 @@ pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> Stri
     }
 }
 
-/// An essence swap's removal in words ([`EssenceSwap`]): the modifiers it
+/// An essence's or alloy's removal in words ([`EssenceSwap`]): the modifiers it
 /// may take, by their text on the item (`one at random` when more than
 /// one), then the fractured ones it leaves. `None` when it may take none.
 ///
@@ -3554,7 +3819,7 @@ fn swap_words(swap: &EssenceSwap, step: &StepView, item: &Item) -> Option<String
     Some(said)
 }
 
-/// A modifier an essence swap may take or leaves, by its text on the item
+/// A modifier such a swap may take or leaves, by its text on the item
 /// (without the ` (fractured)` marker, which the words after it say); an
 /// unrevealed one, or one an earlier step of the preview placed, by what
 /// it is.
@@ -3574,17 +3839,18 @@ fn swap_mod_words(m: &SwapMod) -> String {
     }
 }
 
-/// An essence swap's survival line ([`ch_engine::Survival`]): the chance the
+/// Such a swap's survival line ([`ch_engine::Survival`]): the chance the
 /// unrevealed desecrated modifier its removal may take survives, then the
 /// instruction of the step the route takes next if it stays and if it goes
 /// ([`step_instruction`], on the item that outcome leaves). An annulment
-/// taken on "goes" may take the essence's modifier: the line gives its
+/// taken on "goes" may take the swap's own modifier: the line gives its
 /// chance of sparing it and says the route re-plans if it does not. `None`
 /// on a step without one.
 ///
 /// - `The unrevealed desecrated suffix survives the swap 1 in 2 (each
-///   modifier it may take equally likely; owner-stated, not established).
-///   If it stays, <reveal>. If it goes, Orb of Annulment with Omen of
+///   modifier it may take equally likely: not established; that it can take
+///   this one: simulator (Craft of Exile 2), not measured in game, tried
+///   with Essence of Hysteria and Swift Alloy). If it stays, <reveal>. If it goes, Orb of Annulment with Omen of
 ///   Dextral Annulment to remove +10(9-12) to Dexterity; it takes one
 ///   modifier at random, so it spares +#% increased Mana Regeneration Rate
 ///   1 in 2; if it takes it, the route re-plans when the item is read
@@ -3594,7 +3860,7 @@ pub fn survival_line(step: &StepView, item: &Item, wanted: &[Target]) -> Option<
     let survival = swap.survival.as_ref()?;
     let side = side_word(survival.side);
     let mut line = format!(
-        "The unrevealed desecrated {side} survives the swap {} (each modifier it may take equally likely; owner-stated, not established).",
+        "The unrevealed desecrated {side} survives the swap {} (each modifier it may take equally likely: not established; that it can take this one: simulator (Craft of Exile 2), not measured in game, tried with Essence of Hysteria and Swift Alloy).",
         hits_in_total(&survival.odds)
     );
     // "Stays": the removal took the first non-target it may take that is
@@ -3816,13 +4082,17 @@ pub(crate) fn uses_words(action: &ChosenAction) -> String {
 /// A removal step's instruction: the currency with its omens and the
 /// modifier it removes, by its text as the item shows it. A whittle (an
 /// omen that removes the lowest-level modifier) names the removable
-/// modifier of the lowest level, or each that shares it; any other removal
+/// modifier of the lowest level, or each that shares it, and says of which
+/// ones it is the lowest: a side's with an Erasure omen, those not fractured
+/// where a fractured one is lower still; any other removal
 /// names the unwanted removable modifiers and says the orb takes one at
 /// random. Fractured modifiers, and those off the action's side, are not
 /// removable.
 ///
 /// - `Chaos Orb with Omen of Whittling to remove +45(33-60) to Accuracy
 ///   Rating, the lowest-level modifier`;
+/// - `Chaos Orb with Omen of Whittling and Omen of Sinistral Erasure to
+///   remove +45(33-60) to Accuracy Rating, the lowest-level prefix`;
 /// - `Orb of Annulment to remove +95(90-104) to maximum Mana or
 ///   +200(168-236) to Accuracy Rating; it takes one modifier at random`.
 fn removal_instruction(action: &ChosenAction, item: &Item, wanted: &[Target]) -> String {
@@ -3851,6 +4121,7 @@ fn removal_instruction(action: &ChosenAction, item: &Item, wanted: &[Target]) ->
             .is_some_and(|o| o.change == OmenChange::RemoveLowestLevel)
     });
     if whittle {
+        let of = action.side.map_or("modifier", Side::name);
         let levels: Option<Vec<(u32, &JoinedMod)>> = removable
             .iter()
             .map(|m| m.matched().map(|found| (found.tier_ilvl, *m)))
@@ -3865,15 +4136,21 @@ fn removal_instruction(action: &ChosenAction, item: &Item, wanted: &[Target]) ->
                     .filter(|(level, _)| *level == lowest)
                     .map(|(_, m)| shown(m))
                     .collect();
+                let past = join.mods.iter().any(|m| {
+                    m.fractured
+                        && side.is_none_or(|s| s == m.kind)
+                        && m.matched().is_some_and(|found| found.tier_ilvl <= lowest)
+                });
+                let past = if past { " that is not fractured" } else { "" };
                 match at.as_slice() {
-                    [one] => format!("{uses} to remove {one}, the lowest-level modifier"),
+                    [one] => format!("{uses} to remove {one}, the lowest-level {of}{past}"),
                     _ => format!(
-                        "{uses} to remove the lowest-level modifier: {}",
+                        "{uses} to remove the lowest-level {of}{past}: {}",
                         word_list(&at, "or")
                     ),
                 }
             }
-            _ => format!("{uses} to remove the lowest-level modifier"),
+            _ => format!("{uses} to remove the lowest-level {of}"),
         };
     }
     let floors = target_floors(item, wanted);
@@ -4040,13 +4317,14 @@ pub fn blocker_line(advice: &BlockerAdvice) -> String {
 /// Where the weights a chance counts come from, one phrase per source, read
 /// from the chance's data (`ch-data`'s `WeightSources`), never from its
 /// basis text, which also holds a count of the pool's tiers: poe2db's
-/// pre-1.0 weights with their fetch date, then each other source with the
-/// date it was read. Nothing for a chance that counts no weight.
+/// weights with their fetch date, called pre-1.0 where they are, then each
+/// other source with the date it was read. Nothing for a chance that counts
+/// no weight.
 fn weight_sources(weights: &WeightSources) -> Vec<String> {
     weights
         .poe2db
         .iter()
-        .map(|fetched| format!("pre-1.0 weights from poe2db fetched {fetched}"))
+        .map(Poe2dbWeights::words)
         .chain(
             weights
                 .overrides
@@ -5461,8 +5739,8 @@ fn every_line(lines: &[StepLineView]) -> Vec<&StepLineView> {
     all
 }
 
-/// Uses as `<n> <name>, …`, in the route's order of first use (the
-/// currency, then its omens), any other after them by id.
+/// Uses as `<n> <name>, …`, in the route's order of first use (a slam's
+/// catalysts, the currency, then its omens), any other after them by id.
 fn uses_list(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> String {
     let words: Vec<String> = uses_entries(uses, steps)
         .into_iter()
@@ -5477,8 +5755,10 @@ fn uses_entries(uses: &BTreeMap<String, f64>, steps: &[StepView]) -> Vec<(String
     let mut order: Vec<&str> = Vec::new();
     for s in every_step(steps) {
         if let Some(a) = &s.action {
-            for id in std::iter::once(&a.uses).chain(&a.omens) {
-                if !order.contains(&id.as_str()) {
+            let catalyst = a.catalyst.iter().map(|c| c.id);
+            let rest = std::iter::once(&a.uses).chain(&a.omens).map(String::as_str);
+            for id in catalyst.chain(rest) {
+                if !order.contains(&id) {
                     order.push(id);
                 }
             }
@@ -5670,8 +5950,8 @@ fn chance_label(label: Option<ChanceLabel>, steps: &[StepView]) -> String {
         }
     }
     for w in &weights {
-        if let Some(fetched) = &w.poe2db {
-            let source = format!("pre-1.0 weights from poe2db fetched {fetched}");
+        if let Some(poe2db) = &w.poe2db {
+            let source = poe2db.words();
             if !parts.contains(&source) {
                 parts.push(source);
             }
@@ -5801,6 +6081,36 @@ mod tests {
         );
     }
 
+    /// A route whose only weights are poe2db's of a class that came with 1.0
+    /// still names their source, without calling them pre-1.0.
+    #[test]
+    fn a_route_on_a_class_since_1_0_names_poe2dbs_weights() {
+        let engine = listed_engine(&fill_blueprint());
+        let item = ch_engine::ch_item::parse(&fill_item("01-magic")).unwrap();
+        let targets = [Target::new("prefix-to-maximum-life", Some(8))];
+        let plan = engine.plan(&item, &targets, &[]).unwrap();
+        let mut step = plan.routes[0].steps[0].clone();
+        step.outcomes.clear();
+        let mut said = |pre_1_0, label| {
+            step.odds = Some(known(1, 4).with_weights(WeightSources {
+                poe2db: Some(Poe2dbWeights {
+                    fetched: "2026-12-24".into(),
+                    pre_1_0,
+                }),
+                ..Default::default()
+            }));
+            chance_label(Some(label), std::slice::from_ref(&step))
+        };
+        assert_eq!(
+            said(false, ChanceLabel::Poe2dbWeights),
+            "weights from poe2db fetched 2026-12-24"
+        );
+        assert_eq!(
+            said(true, ChanceLabel::PreReleaseWeights),
+            "pre-1.0 weights from poe2db fetched 2026-12-24"
+        );
+    }
+
     /// The retired `fill-desecrate-exalt`'s folder: its test copy, a listed
     /// blueprint whose two clean-up steps are whittle-or-annul steps, and the
     /// ring states `ch-engine`'s seed walk takes on it.
@@ -5853,7 +6163,7 @@ mod tests {
         if !blocked.is_empty() {
             craft.set_blocked(blocked.to_vec(), &[]).unwrap();
         }
-        craft.accept(Some(engine), &[]).unwrap();
+        craft.accept(Some(engine), &[], None).unwrap();
         let effect = craft.grab(Some(engine), &fill_item("07-fill-miss"), true);
         assert!(
             matches!(
@@ -6012,9 +6322,10 @@ mod tests {
     /// next step with the outcome's id; with neither, no windfall is read,
     /// no proposal raised, and the reading says the aims are unknown.
     ///
-    /// The quiver of `tests/better_route.rs`: the Chaos reroll's slam
-    /// landed Accuracy, the harder of its two aims, which raises a proposal
-    /// when the aims are known (the positive control). Through the app's
+    /// The quiver of `tests/better_route.rs`, with the omen blocked that
+    /// would let the reroll use Essence of Hysteria in place of its slam:
+    /// the slam landed Accuracy, the harder of its two aims, which raises a
+    /// proposal when the aims are known (the positive control). Through the app's
     /// commands the step shown and the guide's next step always carry the
     /// outcome's step id, so the unknown case is built here: the outcome
     /// classified as the app does, then kept with no step shown and the
@@ -6033,14 +6344,15 @@ mod tests {
         .iter()
         .map(|(id, floor)| Target::new(*id, Some(*floor)))
         .collect();
+        let blocked = ["omen-of-sinistral-crystallisation".to_string()];
         // Guiding the Chaos reroll on the quiver before its slam, the slam's
         // outcome kept with its aims `known` or not.
         let kept = |known: bool| -> (Guiding, String) {
             let mut craft = Craft::default();
             craft.grab(Some(&engine), &before, true);
-            craft.set_targets(Some(&engine), &targets, &[]).unwrap();
-            craft.choose_route(Some(&engine), "chaos-reroll", &[]).unwrap();
-            craft.accept(Some(&engine), &[]).unwrap();
+            craft.set_targets(Some(&engine), &targets, &blocked).unwrap();
+            craft.choose_route(Some(&engine), "chaos-reroll", &blocked).unwrap();
+            craft.accept(Some(&engine), &blocked, None).unwrap();
             let Mode::Guiding(mut g) = craft.mode else {
                 panic!("not guiding")
             };

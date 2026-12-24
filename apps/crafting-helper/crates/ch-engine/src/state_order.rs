@@ -19,6 +19,7 @@ use ch_blueprint::{Action, Binding, Goal, Rarity as BpRarity, SideRule, Spanned,
 use ch_data::{Kind, Odds, Section};
 
 use crate::bloodforged;
+use crate::catalysing;
 use crate::catalogue::data_entries;
 use crate::conflict;
 use crate::context::{
@@ -141,6 +142,21 @@ pub(crate) fn ensure_bindings(
 ) {
     let uses = |kind: Binding| steps.iter().any(|s| binding_of(s.get_ref()) == Some(kind));
     let missing = bloodforged::missing_ordinary(ctx, st);
+    // While a target only an essence or alloy adds is missing the item's one
+    // crafted place is its (the spec's "A target only an essence or alloy
+    // adds"): no other target takes an essence, and a claim made while it was
+    // on the item is dropped.
+    let kept = reroll::crafted_place_kept_for(ctx, st);
+    if kept.is_some() {
+        let held = bound(ctx, steps, bindings, Binding::Essence);
+        if held.is_some_and(|t| Some(t) != kept && missing.contains(&t)) {
+            for s in steps.iter().map(|s| s.get_ref()) {
+                if binding_of(s) == Some(Binding::Essence) {
+                    bindings.remove(s.id.get_ref());
+                }
+            }
+        }
+    }
     // On a Rare item only a Perfect or special essence (a swap) adds.
     if uses(Binding::Essence)
         && bound(ctx, steps, bindings, Binding::Essence).is_none()
@@ -153,9 +169,11 @@ pub(crate) fn ensure_bindings(
             .flat_map(|s| s.actions.iter().map(|a| a.get_ref()))
             .collect();
         // A normal target an essence also adds, or an essence-only one
-        // (1.0.2), which nothing but its essence places.
+        // (1.0.2), which nothing but its essence places: that one alone
+        // while the crafted place is kept for it.
         let found = missing.iter().copied().find(|&t| {
             matches!(ctx.targets[t].section, Some(Section::Normal | Section::Essence))
+                && kept.is_none_or(|k| k == t)
                 && actions.iter().any(|a| essence_action_adds(ctx, st, a, t))
         });
         if let Some(t) = found {
@@ -466,6 +484,55 @@ fn resolve_side(
         SideRule::ToMark => {
             bloodforged::suffix_to_mark(ctx, st).map(|()| Some(Kind::Suffix))
         }
+        // The side of the swap's Crystallisation omen, not where its
+        // modifier lands ([`lands_on`]).
+        SideRule::Safe => {
+            let aim = if is_swap_step(step) {
+                reroll::swap_aim(ctx, st)
+            } else {
+                step_target(ctx, step, bindings).map(|t| {
+                    let adds = step
+                        .actions
+                        .iter()
+                        .map(|a| a.get_ref())
+                        .find(|a| essence_action_adds(ctx, st, a, t));
+                    let id = adds.map_or(String::new(), |a| a.currency.get_ref().clone());
+                    (t, id)
+                })
+            };
+            aim.map(|(t, id)| Some(omen_side(ctx, st, &id, t)))
+                .ok_or_else(|| "no missing target a swap currency adds".to_string())
+        }
+    }
+}
+
+/// The side `safe` gives the Crystallisation omen of `currency`, adding
+/// target `t`: [`reroll::safe_side`]'s, but never the other side while the
+/// removal could take an unrevealed desecrated modifier there
+/// ([`swap_on_unrevealed`] says why). Under a `forced` conflict the removal
+/// takes the conflicting modifier alone.
+fn omen_side(ctx: &Ctx, st: &State, currency: &str, t: usize) -> Kind {
+    let own = ctx.targets[t].side;
+    let side = reroll::safe_side(ctx, st, currency, t);
+    let unrevealed = || {
+        at_risk(st, Takes::Any(Some(side)))
+            .into_iter()
+            .any(|i| st.mods[i].unrevealed)
+    };
+    if side != own && conflict::forced_removal(ctx, st, currency, Some(t)).is_none() && unrevealed()
+    {
+        return own;
+    }
+    side
+}
+
+/// The side the step's modifier lands on, `resolved` being what its side
+/// rule gave: under `safe` its target's, since that rule names the omen's
+/// side only (the spec's "Side rules").
+fn lands_on(ctx: &Ctx, step: &Step, resolved: Option<Kind>, target: Option<usize>) -> Option<Kind> {
+    match step.side_rule.as_ref().map(|r| *r.get_ref()) {
+        Some(SideRule::Safe) => target.map(|t| ctx.targets[t].side),
+        _ => resolved,
     }
 }
 
@@ -607,6 +674,12 @@ fn is_whittle(action: &ChosenAction) -> bool {
     has_omen_change(action, OmenChange::RemoveLowestLevel)
 }
 
+/// The modifier the whittle `action` of a step on `side` is certain to
+/// take, by the Erasure omen beside it when it has one ([`whittle_certain`]).
+fn whittled(st: &State, side: Option<Kind>, action: &ChosenAction) -> Option<usize> {
+    whittle_certain(st, side, action.side.map(kind_of))
+}
+
 /// Whether the alternative is a plain Chaos Orb's add on an `add-wanted`
 /// step (the spec's "Regal, Alchemy and Chaos in state order"): neither a
 /// whittle, the reroll nor a swap currency.
@@ -615,6 +688,34 @@ fn is_chaos_add(step: &Step, action: &ChosenAction) -> bool {
         && !action.data_backed
         && !is_whittle(action)
         && *step.goal.get_ref() == Goal::AddWanted
+}
+
+/// Why the safe swap `action`, adding target `t`, does not fit over an
+/// unrevealed desecrated modifier, whichever target that one waits for: its
+/// Crystallisation omen would keep the removal to a side with one, or, with
+/// or without the omen, the removal has nothing else to take. That modifier
+/// was paid for and is yet to be revealed, so on its own it is no
+/// reason to swap. That the removal can take one is a
+/// simulator (Craft of Exile 2) result, not measured in game (the spec's
+/// `crystallisation-special-essences`). With another modifier to take, the
+/// plain alternative is left as it is without the omen: the unrevealed one
+/// then counts as a non-target, and the step's `swap` says it may go.
+fn swap_on_unrevealed(
+    ctx: &Ctx,
+    st: &State,
+    action: &ChosenAction,
+    t: usize,
+) -> Option<&'static str> {
+    let (risk, _) = reroll::swap_at_risk(ctx, st, action, t);
+    let unrevealed = risk.iter().filter(|&&i| st.mods[i].unrevealed).count();
+    if unrevealed == 0 {
+        None
+    } else if action.side.is_some() {
+        Some("its omen would keep the removal to a side with an unrevealed modifier")
+    } else {
+        (unrevealed == risk.len())
+            .then_some("its removal has only an unrevealed modifier to take")
+    }
 }
 
 /// Whether alternative `index` fits the item (the spec's "Fitting" rules on
@@ -671,7 +772,15 @@ fn fit(
             if rarity != Some(BpRarity::Rare) {
                 return unfit("a swap currency needs a rare item");
             }
-            Ok(chosen)
+            // `can` is the one target it aims at.
+            let misfit = |&t: &usize| {
+                reroll::swap_misfit(ctx, st, &chosen, t)
+                    .or_else(|| swap_on_unrevealed(ctx, st, &chosen, t))
+            };
+            match can.first().and_then(misfit) {
+                Some(why) => unfit(why),
+                None => Ok(chosen),
+            }
         }
         // The reroll's Chaos Orb replaces the one unfractured modifier (the
         // spec's "Chaos reroll").
@@ -811,7 +920,7 @@ fn fit(
             Ok(chosen)
         }
         Effect::Swap if !chosen.data_backed && is_whittle(&chosen) => {
-            if whittle_certain(st, side).is_none() {
+            if whittled(st, side, &chosen).is_none() {
                 return unfit(if st.mods.iter().any(|m| m.mark.is_some()) {
                     "the whittle is not certain beside a Forgemark or Bloodmark \
                      (whittling-beside-mark: not established)"
@@ -929,6 +1038,33 @@ fn step_open(
     Ok(target)
 }
 
+/// [`fit`], with a slam that names Omen of Catalysing Exaltation read as not
+/// listed (`None`) unless it fits and is on offer, its catalyst then chosen
+/// for `aims` (the spec's "Catalysing Exaltation in state order").
+#[allow(clippy::too_many_arguments)]
+fn fit_listed(
+    ctx: &Ctx,
+    st: &State,
+    slots: &Slots,
+    step: &Step,
+    index: usize,
+    side: Option<Kind>,
+    target: Option<usize>,
+    essence_for: Option<usize>,
+    can: &[usize],
+) -> Option<Result<ChosenAction, AltProblem>> {
+    let action = step.actions[index].get_ref();
+    let fits = || fit(ctx, st, slots, step, index, side, target, essence_for, can);
+    if !catalysing::is_slam(action) {
+        return Some(fits());
+    }
+    if !catalysing::switched_on(ctx, action) {
+        return None;
+    }
+    let aims = target.map_or_else(|| can.to_vec(), |t| vec![t]);
+    catalysing::offered(ctx, st, fits().ok()?, &aims).map(Ok)
+}
+
 /// The id of the first step that can put a missing target of `side` into a
 /// free slot there: an `add-wanted` step (the safe swap aside) or a
 /// `desecrate` one, one with `side = "target"` and no binding asked for that
@@ -969,9 +1105,10 @@ pub(crate) fn places_on<'a>(
             }
         };
         let essence_for = (binding_of(step) == Some(Binding::Essence)).then_some(target).flatten();
-        here && at.is_none_or(|s| s == side)
+        here && lands_on(ctx, step, at, target).is_none_or(|s| s == side)
             && (0..step.actions.len())
-                .any(|i| fit(ctx, st, slots, step, i, at, target, essence_for, &can).is_ok())
+                .filter_map(|i| fit_listed(ctx, st, slots, step, i, at, target, essence_for, &can))
+                .any(|chosen| chosen.is_ok())
     };
     (0..steps.len())
         .find(|&i| fits(i))
@@ -1005,20 +1142,28 @@ pub(crate) fn evaluate(
         .flatten();
     let can = placeable(ctx, st, step, steps, bindings);
     let mut blocked = 0;
+    let mut listed = 0;
     let mut reasons = Vec::new();
+    // The safe swap's alternatives that fit: the first whose removal is
+    // certain, else the first (the spec's "Safe swaps", "With a
+    // Crystallisation omen").
+    let mut swap: Option<ChosenAction> = None;
     for i in 0..step.actions.len() {
-        match fit(ctx, st, slots, step, i, side, target, essence_for, &can) {
-            // The safe swap aims at its target, on that target's side.
+        let Some(chosen) = fit_listed(ctx, st, slots, step, i, side, target, essence_for, &can)
+        else {
+            continue;
+        };
+        listed += 1;
+        match chosen {
             Ok(action) if is_swap_step(step) => {
-                return Ok(Pick {
-                    index,
-                    side: can.first().map(|&t| ctx.targets[t].side),
-                    target: can.first().copied(),
-                    aims: can,
-                    action,
-                    mark: None,
-                    awaits: Vec::new(),
-                });
+                let certain = can
+                    .first()
+                    .is_some_and(|&t| reroll::swap_loss(ctx, st, &action, t).0 == 0);
+                if certain {
+                    swap = Some(action);
+                    break;
+                }
+                swap.get_or_insert(action);
             }
             // The reroll aims at the targets its Chaos Orb can add.
             Ok(action) if *step.goal.get_ref() == Goal::Reroll => {
@@ -1070,7 +1215,7 @@ pub(crate) fn evaluate(
                 let aims = target.map_or(can, |t| vec![t]);
                 return Ok(Pick {
                     index,
-                    side,
+                    side: lands_on(ctx, step, side, target),
                     target,
                     aims,
                     action,
@@ -1082,9 +1227,24 @@ pub(crate) fn evaluate(
             Err(AltProblem::Unfit(why)) => reasons.push(why),
         }
     }
+    // It aims at its target, on that target's side, whichever side its omen
+    // keeps the removal to.
+    if let Some(action) = swap {
+        return Ok(Pick {
+            index,
+            side: can.first().map(|&t| ctx.targets[t].side),
+            target: can.first().copied(),
+            aims: can,
+            action,
+            mark: None,
+            awaits: Vec::new(),
+        });
+    }
     if step.actions.is_empty() {
         Err("it has no action".to_string())
-    } else if blocked == step.actions.len() {
+    } else if listed == 0 {
+        Err("no alternative is on offer".to_string())
+    } else if blocked == listed {
         Err("every alternative is blocked".to_string())
     } else {
         Err(format!("no alternative fits ({})", reasons.join("; ")))
@@ -1314,7 +1474,10 @@ fn rerolls(steps: &[Spanned<Step>]) -> bool {
 /// blueprint with no `reroll` step (the spec's "Only where it is certain"),
 /// and for a target left to a Forgemark on the item, there is no lowest-loss
 /// fallback, and a state where an unrevealed
-/// modifier waits for the swap's target is no swap state.
+/// modifier waits for the swap's target is no swap state. On every blueprint
+/// the swap does not fit where its removal has only an unrevealed modifier
+/// to take, nor with its Crystallisation omen where that would keep the
+/// removal to a side with one ([`swap_on_unrevealed`]).
 pub(crate) fn swap_spot(
     ctx: &Ctx,
     st: &State,
@@ -1381,8 +1544,8 @@ pub(crate) fn swap_spot(
 
 /// The step as the player sees it. On an item the projection changed, the
 /// odds are read off it and say "if the earlier steps hit". Taken in place
-/// of the last-target desecration, it carries why; an essence swap carries
-/// its removal and, when that may take an unrevealed modifier, the step
+/// of the last-target desecration, it carries why; an essence's or alloy's
+/// swap carries its removal and, when that may take an unrevealed modifier, the step
 /// taken next on each outcome ([`swap::essence_swap`]).
 pub(crate) fn view(
     ctx: &Ctx,
@@ -1394,7 +1557,7 @@ pub(crate) fn view(
     view_with(ctx, st, steps, bindings, pick, true)
 }
 
-/// [`view`]; `outcomes` false leaves an essence swap's outcomes out (the
+/// [`view`]; `outcomes` false leaves such a swap's outcomes out (the
 /// view of a step an outcome leads to).
 pub(crate) fn view_with(
     ctx: &Ctx,
@@ -1669,7 +1832,7 @@ pub(crate) fn place(ctx: &Ctx, st: &mut State, t: usize) {
 /// side (both sides, prefix first, with none) in [`take_rank`]'s order.
 fn removal_takes(st: &State, pick: &Pick) -> Option<usize> {
     if is_whittle(&pick.action) {
-        return whittle_certain(st, pick.side);
+        return whittled(st, pick.side, &pick.action);
     }
     if takes(&pick.action) == Takes::Desecrated {
         return st.mods.iter().position(|m| {
@@ -2372,4 +2535,271 @@ fn project_list(
         states,
         complete,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use ch_blueprint::Side;
+
+    use crate::{Engine, Placed, Plan, Route, StepView, Target};
+
+    const MANA: &str = "prefix-to-maximum-mana";
+    const FIRE: &str = "suffix-to-fire-resistance";
+    /// Essence of Hysteria's modifier on rings, at T2.
+    const REGEN: &str = "suffix-increased-mana-regeneration-rate";
+    const OMENS: [&str; 2] = [
+        "omen-of-sinistral-crystallisation",
+        "omen-of-dextral-crystallisation",
+    ];
+    /// The blueprints with a `swap` step that start on a rare ring with no
+    /// fractured modifier.
+    const ON_A_RARE_RING: [&str; 4] = [
+        "chaos-reroll",
+        "close-a-side",
+        "essence-desecrate-double-slam",
+        "rare-clean-then-slam",
+    ];
+    /// Rare ring: Mana T4 and Accuracy Rating T3; Fire Resistance T4.
+    const RING: &str = include_str!("../tests/items/slots/reroll-swap-omen-other-side.txt");
+    const MANA_LINES: &str = "{ Prefix Modifier \"Chalybeous\" (Tier: 4) }\n+114(105-124) to maximum Mana\n";
+    const ACCURACY_LINES: &str = "{ Prefix Modifier \"Steady\" (Tier: 3) }\n+202(168-236) to Accuracy Rating\n";
+    const UNREVEALED: &str = "{ Unrevealed Desecrated Prefix Modifier }\n";
+    const FIRE_LINES: &str =
+        "{ Suffix Modifier \"of the Furnace\" (Tier: 4) }\n+27(26-30)% to Fire Resistance";
+    const FIRE_FRACTURED: &str = "{ Fractured Suffix Modifier \"of the Furnace\" (Tier: 4) }\n\
+         +27(26-30)% to Fire Resistance (fractured)";
+    /// The modifier only Swift Alloy adds on rings.
+    const SWIFT: &str = "essence-suffix-swift-alloy";
+
+    /// The plan for Mana, Fire Resistance and Mana Regeneration Rate on
+    /// [`RING`] with `prefixes` for its own two.
+    fn plan(prefixes: &str, blocked: &[&str]) -> Plan {
+        plan_for(prefixes, FIRE_LINES, Target::new(REGEN, Some(2)), blocked)
+    }
+
+    /// The plan for Mana, Fire Resistance and `third` on [`RING`] with
+    /// `prefixes` and `suffix` for its own.
+    fn plan_for(prefixes: &str, suffix: &str, third: Target, blocked: &[&str]) -> Plan {
+        let own = [MANA_LINES, ACCURACY_LINES].concat();
+        let text = RING.replace("\r\n", "\n");
+        assert!(text.contains(&own) && text.contains(FIRE_LINES), "{text}");
+        let text = text.replace(&own, prefixes).replace(FIRE_LINES, suffix);
+        let item = ch_item::parse(&text).expect("item text");
+        let targets = [Target::new(MANA, Some(4)), Target::new(FIRE, Some(4)), third];
+        let blocked: Vec<String> = blocked.iter().map(|s| s.to_string()).collect();
+        Engine::shipped()
+            .expect("the shipped blueprints load")
+            .plan(&item, &targets, &blocked)
+            .expect("a ring the engine plans")
+    }
+
+    fn route<'a>(plan: &'a Plan, blueprint: &str) -> &'a Route {
+        plan.routes
+            .iter()
+            .find(|r| r.blueprint == blueprint)
+            .unwrap_or_else(|| panic!("no {blueprint} route: {:?}", plan.rejected))
+    }
+
+    /// Every step of the route, each outcome of a split removal included.
+    fn every_step<'a>(steps: &'a [StepView], out: &mut Vec<&'a StepView>) {
+        for s in steps {
+            out.push(s);
+            for o in &s.outcomes {
+                every_step(&o.steps, out);
+            }
+        }
+    }
+
+    /// The route's steps as (id, omens, percent), or `None` with no route.
+    fn told(plan: &Plan, blueprint: &str) -> Option<Vec<(String, Vec<String>, Option<f64>)>> {
+        let route = plan.routes.iter().find(|r| r.blueprint == blueprint)?;
+        let mut steps = Vec::new();
+        every_step(&route.steps, &mut steps);
+        let of = |s: &&StepView| {
+            let omens = s.action.as_ref().map(|a| a.omens.clone()).unwrap_or_default();
+            (s.id.clone(), omens, s.odds.as_ref().and_then(|o| o.percent()))
+        };
+        Some(steps.iter().map(of).collect())
+    }
+
+    /// The bone's unrevealed prefix waits for Mana, and the swap aims at Mana
+    /// Regeneration Rate: Omen of Sinistral Crystallisation would hold the
+    /// removal to the side of the modifier just paid for. Alone there or
+    /// beside a throwaway, every route is the one planned with the omens
+    /// blocked.
+    #[test]
+    fn the_omen_never_holds_the_removal_to_an_unrevealed_modifier() {
+        for prefixes in [UNREVEALED.to_string(), [ACCURACY_LINES, UNREVEALED].concat()] {
+            let with = plan(&prefixes, &[]);
+            let without = plan(&prefixes, &OMENS);
+            let planned = ON_A_RARE_RING.iter().filter(|bp| told(&with, bp).is_some()).count();
+            assert_eq!(planned, 3, "all but close-a-side, whose start needs a closable side");
+            for bp in ON_A_RARE_RING {
+                assert_eq!(told(&with, bp), told(&without, bp), "{bp}: {prefixes}");
+            }
+        }
+        // Control: with a throwaway in its place the omen is taken at once.
+        let control = plan(ACCURACY_LINES, &[]);
+        for bp in ["chaos-reroll", "essence-desecrate-double-slam", "rare-clean-then-slam"] {
+            let step = &route(&control, bp).steps[0];
+            let action = step.action.as_ref().unwrap();
+            assert_eq!(step.id, "swap", "{bp}");
+            assert_eq!(action.omens, [OMENS[0]], "{bp}");
+            assert_eq!(action.side, Some(Side::Prefix), "{bp}");
+            assert_eq!(step.placed, Some(Placed::Certain), "{bp}");
+        }
+    }
+
+    /// A target only an alloy adds is never what the bone's modifier waits
+    /// for. With nothing else its removal can take, no route swaps before
+    /// the reveal, with the omen or, beside a fractured modifier, without:
+    /// the bone would only feed the alloy.
+    #[test]
+    fn no_swap_has_only_an_unrevealed_modifier_to_take() {
+        for prefixes in ["", UNREVEALED] {
+            for suffix in [FIRE_LINES, FIRE_FRACTURED] {
+                let hidden = plan_for(prefixes, suffix, Target::new(SWIFT, None), &[]);
+                for bp in ON_A_RARE_RING {
+                    for (i, (id, omens, percent)) in told(&hidden, bp).into_iter().flatten().enumerate() {
+                        let sure = id == "swap" && percent == Some(100.0);
+                        assert!(!sure, "{bp}: step {i} {omens:?}: {prefixes}{suffix}");
+                    }
+                }
+                // The one way this route had was the swap that ate the bone.
+                assert_eq!(told(&hidden, "essence-desecrate-double-slam"), None, "{prefixes}{suffix}");
+            }
+        }
+        // The same for an ordinary target the unrevealed one does not wait for.
+        let regen = plan_for(UNREVEALED, FIRE_FRACTURED, Target::new(REGEN, Some(2)), &[]);
+        assert_ne!(route(&regen, "rare-clean-then-slam").steps[0].id, "swap");
+        // Control: with a throwaway in its place the swap is taken at once.
+        let control = plan_for(ACCURACY_LINES, FIRE_FRACTURED, Target::new(SWIFT, None), &[]);
+        for bp in ["chaos-reroll", "essence-desecrate-double-slam", "rare-clean-then-slam"] {
+            let step = &route(&control, bp).steps[0];
+            assert_eq!((step.id.as_str(), step.placed), ("swap", Some(Placed::Certain)), "{bp}");
+        }
+    }
+
+    /// With a throwaway beside the unrevealed modifier the plain swap still
+    /// places its target for certain and takes either, one in two: an alloy's
+    /// step says so as an essence's does, with the chance the unrevealed one
+    /// survives and the step taken next on each outcome.
+    #[test]
+    fn an_alloy_swap_says_it_may_take_an_unrevealed_modifier() {
+        let prefixes = [ACCURACY_LINES, UNREVEALED].concat();
+        let alloy = plan_for(&prefixes, FIRE_FRACTURED, Target::new(SWIFT, None), &[]);
+        for bp in ["chaos-reroll", "essence-desecrate-double-slam", "rare-clean-then-slam"] {
+            let step = &route(&alloy, bp).steps[0];
+            let action = step.action.as_ref().unwrap();
+            assert_eq!((step.id.as_str(), action.uses.as_str()), ("swap", "swift-alloy"), "{bp}");
+            assert_eq!((&action.omens[..], step.placed), (&[][..], Some(Placed::Certain)), "{bp}");
+            let swap = step.swap.as_ref().unwrap_or_else(|| panic!("{bp}: the step says nothing"));
+            let removes: Vec<(bool, &str)> = swap
+                .removes
+                .iter()
+                .map(|m| (m.unrevealed, m.lines.first().map_or("", String::as_str)))
+                .collect();
+            assert_eq!(removes, [(false, "+202(168-236) to Accuracy Rating"), (true, "")], "{bp}");
+            assert_eq!((swap.side, swap.fractured.len()), (None, 1), "{bp}");
+            let survival = swap.survival.as_ref().unwrap_or_else(|| panic!("{bp}: no survival"));
+            assert_eq!(survival.side, Side::Prefix, "{bp}");
+            assert_eq!(survival.odds.percent(), Some(50.0), "{bp}");
+            assert!(survival.stays.is_some() && survival.goes.is_some(), "{bp}: {survival:?}");
+        }
+        // Control: with the throwaway alone there the removal is named, and
+        // nothing survives or not.
+        let control = plan_for(ACCURACY_LINES, FIRE_FRACTURED, Target::new(SWIFT, None), &[]);
+        for bp in ["chaos-reroll", "essence-desecrate-double-slam", "rare-clean-then-slam"] {
+            let step = &route(&control, bp).steps[0];
+            assert_eq!((step.id.as_str(), step.placed), ("swap", Some(Placed::Certain)), "{bp}");
+            let swap = step.swap.as_ref().unwrap_or_else(|| panic!("{bp}: the step says nothing"));
+            assert_eq!((swap.removes.len(), swap.survival.is_none()), (1, true), "{bp}");
+        }
+    }
+
+    /// The preview's own hit may take the unrevealed modifier (the prefixes
+    /// come first): "stays" is told on the item that keeps it all the same,
+    /// for an alloy as for an essence.
+    #[test]
+    fn stays_keeps_the_unrevealed_modifier_the_projection_takes() {
+        const COLD_LINES: &str = "{ Suffix Modifier \"of the Yeti\" (Tier: 5) }\n\
+             +23(21-25)% to Cold Resistance\n";
+        let suffixes = [COLD_LINES, FIRE_FRACTURED].concat();
+        for (third, uses) in [
+            (Target::new(SWIFT, None), "swift-alloy"),
+            (Target::new(REGEN, Some(2)), "essence-of-hysteria"),
+        ] {
+            let plan = plan_for(UNREVEALED, &suffixes, third, &[]);
+            let step = &route(&plan, "chaos-reroll").steps[0];
+            assert_eq!(step.action.as_ref().unwrap().uses, uses);
+            let survival = step.swap.as_ref().and_then(|s| s.survival.as_ref()).expect(uses);
+            assert_eq!(survival.odds.percent(), Some(50.0), "{uses}");
+            let next = |s: &Option<Box<StepView>>| s.as_deref().map(|s| (s.id.clone(), s.goal));
+            assert_ne!(next(&survival.stays), next(&survival.goes), "{uses}");
+        }
+    }
+
+    /// The limit the guide names: a liquid emotion's step says nothing of
+    /// what it removes, though on a jewel whose prefixes are a throwaway and
+    /// an unrevealed modifier its removal takes one of the two.
+    #[test]
+    fn a_liquid_emotions_step_does_not_name_its_removal() {
+        const THROWAWAY: &str = "10(8-12)% increased Spell Damage\n";
+        let text = include_str!("../tests/items/crystallised/jewel-liquid.txt").replace("\r\n", "\n");
+        assert!(text.contains(THROWAWAY), "{text}");
+        let text = text.replace(THROWAWAY, &[THROWAWAY, UNREVEALED].concat());
+        let item = ch_item::parse(&text).expect("item text");
+        let targets = [
+            Target::new("suffix-increased-curse-duration", Some(1)),
+            Target::new("prefix-increased-area-of-effect", Some(1)),
+        ];
+        let engine = Engine::shipped().expect("the shipped blueprints load");
+        let plan = engine.plan(&item, &targets, &[]).expect("a jewel the engine plans");
+        let step = &route(&plan, "chaos-reroll").steps[0];
+        assert_eq!(step.action.as_ref().unwrap().uses, "concentrated-liquid-suffering");
+        assert_eq!(step.placed, Some(Placed::Certain));
+        match step.odds.as_ref() {
+            Some(ch_data::Odds::Known { hits, total, .. }) => assert_eq!((*hits, *total), (2, 2)),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(step.swap, None);
+    }
+
+    /// A pasted unrevealed suffix is tied to the one missing target, the
+    /// swap's own (`mark_waiting`): off the chaos reroll the route reveals
+    /// it before it swaps, though the plain swap could take no target.
+    #[test]
+    fn a_swap_waits_for_the_reveal_of_its_own_target() {
+        let first = |hidden: &str| {
+            let own = [MANA_LINES, ACCURACY_LINES].concat();
+            let text = RING.replace("\r\n", "\n").replace(&own, ACCURACY_LINES);
+            let text = text.replace(FIRE_LINES, &[hidden, FIRE_FRACTURED].concat());
+            let item = ch_item::parse(&text).expect("item text");
+            let targets = [Target::new(FIRE, Some(4)), Target::new(REGEN, Some(2))];
+            let engine = Engine::shipped().expect("the shipped blueprints load");
+            let plan = engine.plan(&item, &targets, &[]).expect("a ring the engine plans");
+            route(&plan, "rare-clean-then-slam").steps[0].id.clone()
+        };
+        assert_ne!(first("{ Unrevealed Desecrated Suffix Modifier }\n"), "swap");
+        // Control: with nothing unrevealed the swap goes at once.
+        assert_eq!(first(""), "swap");
+    }
+
+    /// `fractured-essence-swap`'s crystallised step shares the side rule: it
+    /// does not turn to the other side for an unrevealed modifier either.
+    #[test]
+    fn the_essence_swap_leaves_the_other_sides_unrevealed_modifier() {
+        let bp = "fractured-essence-swap";
+        let prefixes = [ACCURACY_LINES, UNREVEALED].concat();
+        let with = told(&plan(&prefixes, &[]), bp);
+        assert!(with.is_some());
+        assert_eq!(with, told(&plan(&prefixes, &OMENS), bp));
+        // Control: with the throwaway alone there, it does.
+        let control = plan(ACCURACY_LINES, &[]);
+        let step = &route(&control, bp).steps[0];
+        let action = step.action.as_ref().unwrap();
+        assert_eq!(step.id, "essence-crystallised");
+        assert_eq!(action.omens, [OMENS[0]]);
+        assert_eq!(action.side, Some(Side::Prefix));
+    }
 }

@@ -1,7 +1,7 @@
 //! The item-level breakpoints the community PoE2 Crafting Codex gives
 //! (`https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#breakpoints`,
 //! read 2026-10-30, issue #40), checked against the embedded data
-//! (2026-12-17 extraction) and the trade link's item-level floor
+//! (2026-12-24 extraction) and the trade link's item-level floor
 //! (`suggested_item_level`).
 //!
 //! Four of the codex's six breakpoints agree with the data. Movement

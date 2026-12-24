@@ -40,6 +40,13 @@
 //!   and the route planned on it, or why the base could not be built or
 //!   planned, with its start weight; [`headline`] picks the entry with the
 //!   best route (ties to the rarest, [`hardest`]).
+//! - [`planned_item`]: an item nobody holds yet, built from a class, a base
+//!   type, an item level, a rarity and the modifiers it carries, parsed from
+//!   item text so it plans like a grabbed one; [`default_item_level`] is the
+//!   level every tier can roll at. [`Engine::start_kinds`]: which kinds of
+//!   base, Magic and Rare, finish the craft from every one of the picks
+//!   ([`StartKinds`]), for the trade search, and which picks leave Magic out
+//!   only as a weak magic start ([`StartRoutes`]).
 //! - [`Engine::fracture_gamble`]: a Fracturing Orb on the item read as a
 //!   gamble, when it fits (a rare with no fractured modifier, four it can
 //!   fracture and a target among them): the pool, each target in it with
@@ -97,8 +104,9 @@
 //!   if the target is not offered, each with the exalt's chance of a target
 //!   before and after ([`BlockerAdvice`]); the route keeps that modifier
 //!   through the exalt (Omen of Light waits for it).
-//! - State order's essence swap: a [`StepView`] whose action is a Perfect or
-//!   special essence carries its removal ([`EssenceSwap`]): what it may take
+//! - State order's essence or alloy swap: a [`StepView`] whose action is a
+//!   Perfect or special essence, or an alloy, carries its removal
+//!   ([`EssenceSwap`]): what it may take
 //!   and, when that includes an unrevealed desecrated modifier, the chance
 //!   it survives and the step the route takes next if it stays and if it
 //!   goes ([`Survival`]).
@@ -131,6 +139,13 @@
 //!   ([`cost::carried`]: `1 Divine, 3 Chaos, 15 Exalted`), and the
 //!   routes compared by cost only when every currency of every compared
 //!   route has a price, by uses otherwise.
+//! - Catalysts with Omen of Catalysing Exaltation
+//!   (docs/models/crafting-slots-spec.md, "Catalysing Exaltation in state
+//!   order"): [`Switches::catalysing`] names the orb grade a craft slams
+//!   with them, off by default, and [`Engine::plan_priced`] picks it per
+//!   route by the lowest cost per finished item. Such a step names its
+//!   catalyst and the average count ([`CatalystUse`]), and its odds count
+//!   the favour, `catalysing-favour`, a simulator reading.
 //!
 //! Every type M5 renders derives `Serialize`; the guide's state ([`Guide`])
 //! derives `Deserialize` too. `ch_data`, `ch_blueprint` and `ch_item` are
@@ -178,6 +193,7 @@ pub use ch_item;
 mod better_route;
 mod blocker;
 mod bloodforged;
+mod catalysing;
 mod catalogue;
 pub mod chain;
 mod chance;
@@ -192,6 +208,7 @@ mod guide;
 mod last_resort;
 mod marks;
 mod odds;
+mod planned_item;
 mod relax;
 mod reroll;
 mod route;
@@ -202,6 +219,10 @@ mod swap;
 pub use better_route::{windfalls_of, Weighed, Windfall, WindfallWhy};
 pub use blocker::{BlockerAdvice, BlockerMod, BlockerPick, BLOCKER_LIMIT};
 pub use bloodforged::{bloodforged_choices, needs_last_resort, BloodforgedChoice};
+pub use catalysing::{
+    catalyst_count, catalyst_tag, cheapest, CatalystUse, ExaltGrade, CATALYSING_OMEN,
+    CATALYST_FAVOUR, CATALYST_QUALITY,
+};
 pub use catalogue::{catalogue, catalogue_item, CatalogueItem};
 pub use ch_data::Odds;
 pub use chain::{ChanceLabel, Recommendation};
@@ -219,6 +240,9 @@ pub use marks::{
 };
 pub use odds::{
     reveal_chance, reveal_chance_with, reveal_draw_level, CATALYST_NOTE, EXCLUSIVE_EQUAL_WEIGHT,
+};
+pub use planned_item::{
+    default_item_level, planned_item, CarriedMod, StartKinds, StartRoutes, WeakMagicPick,
 };
 pub use relax::Relaxation;
 pub use route::{

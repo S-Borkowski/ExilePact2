@@ -1,0 +1,4100 @@
+{
+  "craft": {
+    "guiding": null,
+    "mode": "planning",
+    "plan_base": {
+      "base": null,
+      "bases": [],
+      "class": null,
+      "classes": [
+        "Gloves",
+        "Boots",
+        "Helmets",
+        "Body Armours",
+        "Tower Shields",
+        "Crest Shields",
+        "Targes",
+        "Quivers",
+        "Bucklers",
+        "Foci",
+        "Wands",
+        "One Hand Maces",
+        "One Hand Swords",
+        "Daggers",
+        "Sceptres",
+        "Spears",
+        "Bows",
+        "Staves",
+        "Two Hand Maces",
+        "Two Hand Swords",
+        "Quarterstaves",
+        "Crossbows",
+        "Talismans",
+        "Traps",
+        "Belts",
+        "Amulets",
+        "Rings",
+        "Jewels"
+      ],
+      "default_item_level": 82,
+      "item_level": 82
+    },
+    "planning": {
+      "blocked": {
+        "allowed": [],
+        "blocked": []
+      },
+      "can_accept": true,
+      "choices": {
+        "bloodforged": {
+          "choices": [
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-increased-reservation-efficiency-of-skills",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "#% increased Reservation Efficiency of Skills"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-increased-skill-speed-while-in-storm-skills-you-use-yourself",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "#% increased Skill Speed while in Storm Skills you use yourself"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-to-level-of-all-wind-skill-gems",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "+# to Level of all Wind Skill Gems"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-break-of-armour-on-heavy-stunning-an-enemy",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Break #% of Armour on Heavy Stunning an Enemy"
+            },
+            {
+              "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+              "mod_id": "bloodforged-suffix-enemies-in-your-storms-have-to-all-elemental-resistances",
+              "odds": "odds unknown",
+              "side": "suffix",
+              "text": "Enemies in your Storms have #% to all Elemental Resistances"
+            }
+          ],
+          "note": "Each needs a Bloodmark: with every other target in place, a Bloodvial marks one suffix, and the Forgemaster's Bench turns it into one of these at random. Forging is final. Choosing one turns the last resort on for this craft."
+        },
+        "desecrated": [
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-attack-damage-while-on-low-life",
+            "side": "prefix",
+            "text": "#% increased Attack Damage while on Low Life"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-freeze-buildup-if-you-ve-consumed-an-power-charge-recently",
+            "side": "prefix",
+            "text": "#% increased Freeze Buildup if you've consumed an Power Charge Recently"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-magnitude-of-ignite-if-you-ve-consumed-an-endurance-charge-recently",
+            "side": "prefix",
+            "text": "#% increased Magnitude of Ignite if you've consumed an Endurance Charge Recently"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-magnitude-of-shock-if-you-ve-consumed-a-frenzy-charge-recently",
+            "side": "prefix",
+            "text": "#% increased Magnitude of Shock if you've consumed a Frenzy Charge Recently"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-increased-spell-damage-while-on-full-energy-shield",
+            "side": "prefix",
+            "text": "#% increased Spell Damage while on Full Energy Shield"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-minions-deal-increased-damage-if-you-ve-hit-recently",
+            "side": "prefix",
+            "text": "Minions deal #% increased Damage if you've Hit Recently"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-prefix-remnants-you-create-have-increased-effect",
+            "side": "prefix",
+            "text": "Remnants you create have #% increased effect"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-amount-of-life-leeched",
+            "side": "suffix",
+            "text": "#% increased amount of Life Leeched"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-amount-of-mana-leeched",
+            "side": "suffix",
+            "text": "#% increased amount of Mana Leeched"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-cooldown-recovery-rate",
+            "side": "suffix",
+            "text": "#% increased Cooldown Recovery Rate"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-exposure-effect",
+            "side": "suffix",
+            "text": "#% increased Exposure Effect"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-skill-effect-duration",
+            "side": "suffix",
+            "text": "#% increased Skill Effect Duration"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-increased-skill-speed",
+            "side": "suffix",
+            "text": "#% increased Skill Speed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-dexterity-and-intelligence",
+            "side": "suffix",
+            "text": "+# to Dexterity and Intelligence"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-strength-and-dexterity",
+            "side": "suffix",
+            "text": "+# to Strength and Dexterity"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-strength-and-intelligence",
+            "side": "suffix",
+            "text": "+# to Strength and Intelligence"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-cold-and-chaos-resistances",
+            "side": "suffix",
+            "text": "+#% to Cold and Chaos Resistances"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-fire-and-chaos-resistances",
+            "side": "suffix",
+            "text": "+#% to Fire and Chaos Resistances"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-to-lightning-and-chaos-resistances",
+            "side": "suffix",
+            "text": "+#% to Lightning and Chaos Resistances"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-recover-of-maximum-life-on-kill",
+            "side": "suffix",
+            "text": "Recover #% of maximum Life on Kill"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-recover-of-maximum-mana-on-kill",
+            "side": "suffix",
+            "text": "Recover #% of maximum Mana on Kill"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "desecrated-suffix-remnants-can-be-collected-from-further-away",
+            "side": "suffix",
+            "text": "Remnants can be collected from #% further away"
+          }
+        ],
+        "essence": [
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Perfect Essence of the Mind",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-perfect-essence-of-the-mind",
+            "side": "prefix",
+            "text": "#% increased maximum Mana"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Runic Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-runic-alloy",
+            "side": "prefix",
+            "text": "+# to maximum Runic Ward"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Sovereign Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-sovereign-alloy",
+            "side": "prefix",
+            "text": "#% increased Explicit Resistance Modifier magnitudes"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": "Swift Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-swift-alloy",
+            "side": "suffix",
+            "text": "#% increased Attack Speed"
+          }
+        ],
+        "prefixes": [
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "prefix-increased-chaos-damage",
+            "side": "prefix",
+            "text": "#% increased Chaos Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "prefix-increased-cold-damage",
+            "side": "prefix",
+            "text": "#% increased Cold Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "prefix-increased-fire-damage",
+            "side": "prefix",
+            "text": "#% increased Fire Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "prefix-increased-lightning-damage",
+            "side": "prefix",
+            "text": "#% increased Lightning Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              }
+            ],
+            "mod_id": "prefix-increased-rarity-of-items-found",
+            "side": "prefix",
+            "text": "#% increased Rarity of Items found"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "prefix-to-accuracy-rating",
+            "side": "prefix",
+            "text": "+# to Accuracy Rating"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-to-evasion-rating",
+            "side": "prefix",
+            "text": "+# to Evasion Rating"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T3 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "prefix-to-maximum-life",
+            "side": "prefix",
+            "text": "+# to maximum Life"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T5 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              },
+              {
+                "floor": 10,
+                "label": "At least T10"
+              },
+              {
+                "floor": 11,
+                "label": "At least T11"
+              },
+              {
+                "floor": 12,
+                "label": "At least T12"
+              }
+            ],
+            "mod_id": "prefix-to-maximum-mana",
+            "side": "prefix",
+            "text": "+# to maximum Mana"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-adds-to-cold-damage-to-attacks",
+            "side": "prefix",
+            "text": "Adds # to # Cold damage to Attacks"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-adds-to-fire-damage-to-attacks",
+            "side": "prefix",
+            "text": "Adds # to # Fire damage to Attacks"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-adds-to-lightning-damage-to-attacks",
+            "side": "prefix",
+            "text": "Adds # to # Lightning damage to Attacks"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              },
+              {
+                "floor": 9,
+                "label": "At least T9"
+              }
+            ],
+            "mod_id": "prefix-adds-to-physical-damage-to-attacks",
+            "side": "prefix",
+            "text": "Adds # to # Physical Damage to Attacks"
+          }
+        ],
+        "suffixes": [
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              }
+            ],
+            "mod_id": "suffix-life-regeneration-per-second",
+            "side": "suffix",
+            "text": "# Life Regeneration per second"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              }
+            ],
+            "mod_id": "suffix-increased-cast-speed",
+            "side": "suffix",
+            "text": "#% increased Cast Speed"
+          },
+          {
+            "best_tier": 2,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-increased-mana-regeneration-rate",
+            "side": "suffix",
+            "text": "#% increased Mana Regeneration Rate"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              }
+            ],
+            "mod_id": "suffix-increased-mana-regeneration-rate-2",
+            "side": "suffix",
+            "text": "#% increased Mana Regeneration Rate / #% increased Light Radius"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              }
+            ],
+            "mod_id": "suffix-increased-rarity-of-items-found",
+            "side": "suffix",
+            "text": "#% increased Rarity of Items found"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              }
+            ],
+            "mod_id": "suffix-to-all-attributes",
+            "side": "suffix",
+            "text": "+# to all Attributes"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T3 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-dexterity",
+            "side": "suffix",
+            "text": "+# to Dexterity"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T3 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-intelligence",
+            "side": "suffix",
+            "text": "+# to Intelligence"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1, T3 accepted)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-strength",
+            "side": "suffix",
+            "text": "+# to Strength"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              }
+            ],
+            "mod_id": "suffix-to-all-elemental-resistances",
+            "side": "suffix",
+            "text": "+#% to all Elemental Resistances"
+          },
+          {
+            "best_tier": 2,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2, T3 accepted)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-to-chaos-resistance",
+            "side": "suffix",
+            "text": "+#% to Chaos Resistance"
+          },
+          {
+            "best_tier": 2,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2, T3 accepted)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-cold-resistance",
+            "side": "suffix",
+            "text": "+#% to Cold Resistance"
+          },
+          {
+            "best_tier": 2,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2, T3 accepted)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-fire-resistance",
+            "side": "suffix",
+            "text": "+#% to Fire Resistance"
+          },
+          {
+            "best_tier": 2,
+            "disabled": null,
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T2, T3 accepted)"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              },
+              {
+                "floor": 7,
+                "label": "At least T7"
+              },
+              {
+                "floor": 8,
+                "label": "At least T8"
+              }
+            ],
+            "mod_id": "suffix-to-lightning-resistance",
+            "side": "suffix",
+            "text": "+#% to Lightning Resistance"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-gain-life-per-enemy-killed",
+            "side": "suffix",
+            "text": "Gain # Life per enemy killed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              },
+              {
+                "floor": 3,
+                "label": "At least T3"
+              },
+              {
+                "floor": 4,
+                "label": "At least T4"
+              },
+              {
+                "floor": 5,
+                "label": "At least T5"
+              },
+              {
+                "floor": 6,
+                "label": "At least T6"
+              }
+            ],
+            "mod_id": "suffix-gain-mana-per-enemy-killed",
+            "side": "suffix",
+            "text": "Gain # Mana per enemy killed"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              }
+            ],
+            "mod_id": "suffix-leech-of-physical-attack-damage-as-life",
+            "side": "suffix",
+            "text": "Leech #% of Physical Attack Damage as Life"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": null,
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              },
+              {
+                "floor": 2,
+                "label": "At least T2"
+              }
+            ],
+            "mod_id": "suffix-leech-of-physical-attack-damage-as-mana",
+            "side": "suffix",
+            "text": "Leech #% of Physical Attack Damage as Mana"
+          }
+        ]
+      },
+      "item": {
+        "base_type": "Amethyst Ring",
+        "class": "Rings",
+        "item_level": 76,
+        "modifiers": [
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+95(90-104) to maximum Mana"
+            ],
+            "meets_target": false,
+            "side": "prefix",
+            "tier": 5,
+            "unrevealed": false
+          },
+          {
+            "desecrated": false,
+            "fractured": false,
+            "lines": [
+              "+18(17-20) to Strength"
+            ],
+            "meets_target": false,
+            "side": "suffix",
+            "tier": 5,
+            "unrevealed": false
+          }
+        ],
+        "name": "Doom Loop",
+        "rarity": "Rare"
+      },
+      "preview": {
+        "fractured": null,
+        "fractured_base": {
+          "headline": {
+            "mod_id": "suffix-to-fire-resistance",
+            "result": "chance unknown",
+            "route": "Rings: flat attack damage and resistances",
+            "text": "From a base with +#% to Fire Resistance fractured at T3"
+          },
+          "note": "Not counted: the fractured base's price, and the annulments to clear an item down to it.",
+          "others": [
+            {
+              "mod_id": "suffix-to-cold-resistance",
+              "result": "chance unknown",
+              "route": "Rings: flat attack damage and resistances",
+              "text": "From a base with +#% to Cold Resistance fractured at T3"
+            },
+            {
+              "mod_id": "suffix-to-lightning-resistance",
+              "result": "chance unknown",
+              "route": "Rings: flat attack damage and resistances",
+              "text": "From a base with +#% to Lightning Resistance fractured at T3"
+            }
+          ]
+        },
+        "other_routes": [
+          {
+            "blueprint": "rings-flat-attack",
+            "chance": "chance unknown",
+            "name": "Rings: flat attack damage and resistances",
+            "number": 1,
+            "recommended": false
+          },
+          {
+            "blueprint": "close-a-side",
+            "chance": "certain",
+            "name": "Close the finished side, then slam the open one",
+            "number": 3,
+            "recommended": false
+          },
+          {
+            "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
+            "name": "Essence, desecrate the hardest, then side slams",
+            "number": 4,
+            "recommended": false
+          },
+          {
+            "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
+            "name": "Clean a rare, then side slams",
+            "number": 5,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 6,
+            "recommended": false
+          }
+        ],
+        "recommendation": null,
+        "rejected": [],
+        "relaxation": null,
+        "route": {
+          "blueprint": "rings-resist-whittle",
+          "chance": "chance unknown",
+          "chance_detail": "A listed route follows its blueprint's transitions, and the route chance is worked only for a route that picks its next step from the item.",
+          "chance_words": "chance unknown",
+          "name": "Rings: resistances by whittling",
+          "source": "Discord post 10, owner's paste, 2026-10-28",
+          "steps": [
+            {
+              "blocker": null,
+              "fallback": null,
+              "id": "chaos",
+              "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
+              "number": 1,
+              "odds": "~4.2%",
+              "odds_detail": "(6000 of 141950 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 36 of 178 tier weights from Craft of Exile 2 read 2026-12-24) times (2 of 2 removable modifiers are not wanted)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
+              "survival": null,
+              "targets": [
+                "+#% to Fire Resistance",
+                "+#% to Cold Resistance",
+                "+#% to Lightning Resistance"
+              ],
+              "tries": null,
+              "uses": [
+                "Chaos Orb"
+              ]
+            },
+            {
+              "blocker": null,
+              "fallback": null,
+              "id": "whittle",
+              "instruction": "Chaos Orb with Omen of Whittling for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
+              "number": 2,
+              "odds": "~4.2%",
+              "odds_detail": "(6000 of 141950 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 36 of 178 tier weights from Craft of Exile 2 read 2026-12-24) times (the lowest modifier level (33) is unique)",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
+              "survival": null,
+              "targets": [
+                "+#% to Fire Resistance",
+                "+#% to Cold Resistance",
+                "+#% to Lightning Resistance"
+              ],
+              "tries": null,
+              "uses": [
+                "Chaos Orb",
+                "Omen of Whittling"
+              ]
+            },
+            {
+              "blocker": null,
+              "fallback": null,
+              "id": "desecrate",
+              "instruction": "Use Omen of Dextral Necromancy, then apply the Preserved Collarbone; the desecrated modifier will be a suffix, for +#% to Fire Resistance, +#% to Cold Resistance or +#% to Lightning Resistance",
+              "note": null,
+              "number": 3,
+              "odds": "odds unknown",
+              "odds_detail": "a desecration only adds an unrevealed modifier: whether it becomes a target is the reveal's chance",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
+              "survival": null,
+              "targets": [
+                "+#% to Fire Resistance",
+                "+#% to Cold Resistance",
+                "+#% to Lightning Resistance"
+              ],
+              "tries": null,
+              "uses": [
+                "Preserved Collarbone",
+                "Omen of Dextral Necromancy"
+              ]
+            },
+            {
+              "blocker": null,
+              "fallback": null,
+              "id": "reveal",
+              "instruction": "Reveal at the Well of Souls for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
+              "note": null,
+              "number": 4,
+              "odds": "~15%",
+              "odds_detail": "an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 7.65% of the time (6000 of 78450 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 12 of 90 tier weights from Craft of Exile 2 read 2026-12-24); rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights",
+              "outcomes": [],
+              "reach": null,
+              "risk": null,
+              "survival": null,
+              "targets": [
+                "+#% to Fire Resistance",
+                "+#% to Cold Resistance",
+                "+#% to Lightning Resistance"
+              ],
+              "tries": null,
+              "uses": [
+                "Reveal at the Well of Souls"
+              ]
+            }
+          ],
+          "uses": null
+        },
+        "route_number": 2,
+        "routes": [
+          {
+            "blueprint": "rings-flat-attack",
+            "chance": "chance unknown",
+            "name": "Rings: flat attack damage and resistances",
+            "number": 1,
+            "recommended": false
+          },
+          {
+            "blueprint": "rings-resist-whittle",
+            "chance": "chance unknown",
+            "name": "Rings: resistances by whittling",
+            "number": 2,
+            "recommended": false
+          },
+          {
+            "blueprint": "close-a-side",
+            "chance": "certain",
+            "name": "Close the finished side, then slam the open one",
+            "number": 3,
+            "recommended": false
+          },
+          {
+            "blueprint": "essence-desecrate-double-slam",
+            "chance": "chance unknown",
+            "name": "Essence, desecrate the hardest, then side slams",
+            "number": 4,
+            "recommended": false
+          },
+          {
+            "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
+            "name": "Clean a rare, then side slams",
+            "number": 5,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 6,
+            "recommended": false
+          }
+        ]
+      },
+      "targets": [
+        {
+          "best_tier": 2,
+          "desecrated": false,
+          "essence": null,
+          "floor": 3,
+          "floor_in_force": 3,
+          "mod_id": "suffix-to-fire-resistance",
+          "side": "suffix",
+          "text": "+#% to Fire Resistance"
+        },
+        {
+          "best_tier": 2,
+          "desecrated": false,
+          "essence": null,
+          "floor": 3,
+          "floor_in_force": 3,
+          "mod_id": "suffix-to-cold-resistance",
+          "side": "suffix",
+          "text": "+#% to Cold Resistance"
+        },
+        {
+          "best_tier": 2,
+          "desecrated": false,
+          "essence": null,
+          "floor": 3,
+          "floor_in_force": 3,
+          "mod_id": "suffix-to-lightning-resistance",
+          "side": "suffix",
+          "text": "+#% to Lightning Resistance"
+        }
+      ]
+    },
+    "refusal": null
+  },
+  "grab": {
+    "line_count": 16,
+    "looks_like_item": true,
+    "source": "paste",
+    "text": "Item Class: Rings\nRarity: Rare\nDoom Loop\nAmethyst Ring\n--------\nRequires: Level 20\n--------\nItem Level: 76\n--------\n{ Implicit Modifier — Chaos, Resistance }\n+7(7-13)% to Chaos Resistance\n--------\n{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n{ Suffix Modifier \"of the Lion\" (Tier: 5) — Attribute }\n+18(17-20) to Strength"
+  },
+  "hotkey": "Ctrl+Alt+X",
+  "overlay": {
+    "guide": null,
+    "position": "top-center",
+    "visible": false
+  },
+  "status": null,
+  "theme": "exile",
+  "trade": {
+    "base_limit": null,
+    "bases": [
+      "Adherent Cuffs",
+      "Adorned Gloves",
+      "Adorned Wraps",
+      "Aged Cuffs",
+      "Ancient Cuffs",
+      "Ancient Gauntlets",
+      "Ancient Mitts",
+      "Bandage Wraps",
+      "Barbed Bracers",
+      "Baroque Gloves",
+      "Blacksteel Gauntlets",
+      "Bolstered Mitts",
+      "Bound Bracers",
+      "Bound Cuffs",
+      "Braided Cuffs",
+      "Buckled Wraps",
+      "Burnished Gauntlets",
+      "Cambric Wraps",
+      "Captain Gauntlets",
+      "Commander Gauntlets",
+      "Cultist Gauntlets",
+      "Destroyer Mitts",
+      "Detailed Mitts",
+      "Doubled Gauntlets",
+      "Elegant Mitts",
+      "Elegant Wraps",
+      "Embellished Gloves",
+      "Embroidered Gloves",
+      "Engraved Bracers",
+      "Feathered Mitts",
+      "Fine Bracers",
+      "Firm Bracers",
+      "Furtive Wraps",
+      "Gauze Wraps",
+      "Gleaming Cuffs",
+      "Gold Gloves",
+      "Goldcast Cuffs",
+      "Grand Bracers",
+      "Grim Gloves",
+      "Hardened Bracers",
+      "Heirloom Cuffs",
+      "Hunting Bracers",
+      "Intricate Gloves",
+      "Ironmail Gauntlets",
+      "Jewelled Gloves",
+      "Kalguuran Cuffs",
+      "Knightly Mitts",
+      "Layered Gauntlets",
+      "Linen Wraps",
+      "Massive Mitts",
+      "Moulded Mitts",
+      "Ominous Gloves",
+      "Opulent Gloves",
+      "Ornate Cuffs",
+      "Ornate Gauntlets",
+      "Ornate Mitts",
+      "Pauascale Gloves",
+      "Plate Gauntlets",
+      "Plated Mitts",
+      "Polished Bracers",
+      "Refined Bracers",
+      "Righteous Cuffs",
+      "Ringmail Gauntlets",
+      "Riveted Mitts",
+      "Rope Cuffs",
+      "Runeforged Adherent Cuffs",
+      "Runeforged Adorned Gloves",
+      "Runeforged Adorned Wraps",
+      "Runeforged Aged Cuffs",
+      "Runeforged Ancient Cuffs",
+      "Runeforged Ancient Mitts",
+      "Runeforged Barbed Bracers",
+      "Runeforged Baroque Gloves",
+      "Runeforged Blacksteel Gauntlets",
+      "Runeforged Bolstered Mitts",
+      "Runeforged Bound Bracers",
+      "Runeforged Bound Cuffs",
+      "Runeforged Buckled Wraps",
+      "Runeforged Burnished Gauntlets",
+      "Runeforged Commander Gauntlets",
+      "Runeforged Cultist Gauntlets",
+      "Runeforged Destroyer Mitts",
+      "Runeforged Detailed Mitts",
+      "Runeforged Doubled Gauntlets",
+      "Runeforged Elegant Wraps",
+      "Runeforged Embroidered Gloves",
+      "Runeforged Engraved Bracers",
+      "Runeforged Feathered Mitts",
+      "Runeforged Fine Bracers",
+      "Runeforged Firm Bracers",
+      "Runeforged Furtive Wraps",
+      "Runeforged Gauze Wraps",
+      "Runeforged Gleaming Cuffs",
+      "Runeforged Gold Gloves",
+      "Runeforged Goldcast Cuffs",
+      "Runeforged Grand Bracers",
+      "Runeforged Grim Gloves",
+      "Runeforged Hardened Bracers",
+      "Runeforged Intricate Gloves",
+      "Runeforged Jewelled Gloves",
+      "Runeforged Kalguuran Cuffs",
+      "Runeforged Knightly Mitts",
+      "Runeforged Layered Gauntlets",
+      "Runeforged Linen Wraps",
+      "Runeforged Massive Mitts",
+      "Runeforged Moulded Mitts",
+      "Runeforged Opulent Gloves",
+      "Runeforged Ornate Cuffs",
+      "Runeforged Ornate Gauntlets",
+      "Runeforged Ornate Mitts",
+      "Runeforged Pauascale Gloves",
+      "Runeforged Plate Gauntlets",
+      "Runeforged Polished Bracers",
+      "Runeforged Refined Bracers",
+      "Runeforged Righteous Cuffs",
+      "Runeforged Ringmail Gauntlets",
+      "Runeforged Riveted Mitts",
+      "Runeforged Rope Cuffs",
+      "Runeforged Sectioned Bracers",
+      "Runeforged Secured Wraps",
+      "Runeforged Signet Cuffs",
+      "Runeforged Sirenscale Gloves",
+      "Runeforged Sombre Gloves",
+      "Runeforged Spiked Bracers",
+      "Runeforged Spined Bracers",
+      "Runeforged Spiral Wraps",
+      "Runeforged Stalking Bracers",
+      "Runeforged Steelmail Gauntlets",
+      "Runeforged Stitched Gloves",
+      "Runeforged Stocky Mitts",
+      "Runeforged Suede Bracers",
+      "Runeforged Tempered Mitts",
+      "Runeforged Titan Mitts",
+      "Runeforged Torn Gloves",
+      "Runeforged Utility Wraps",
+      "Runeforged Vaal Gloves",
+      "Runeforged Vaal Mitts",
+      "Runeforged Vaal Wraps",
+      "Runeforged War Wraps",
+      "Runeforged Zealot Gauntlets",
+      "Runemastered Aged Cuffs",
+      "Runemastered Bolstered Mitts",
+      "Runemastered Buckled Wraps",
+      "Runemastered Burnished Gauntlets",
+      "Runemastered Destroyer Mitts",
+      "Runemastered Doubled Gauntlets",
+      "Runemastered Embroidered Gloves",
+      "Runemastered Fine Bracers",
+      "Runemastered Firm Bracers",
+      "Runemastered Furtive Wraps",
+      "Runemastered Goldcast Cuffs",
+      "Runemastered Intricate Gloves",
+      "Runemastered Jewelled Gloves",
+      "Runemastered Layered Gauntlets",
+      "Runemastered Linen Wraps",
+      "Runemastered Moulded Mitts",
+      "Runemastered Pauascale Gloves",
+      "Runemastered Plate Gauntlets",
+      "Runemastered Ringmail Gauntlets",
+      "Runemastered Riveted Mitts",
+      "Runemastered Rope Cuffs",
+      "Runemastered Sectioned Bracers",
+      "Runemastered Sombre Gloves",
+      "Runemastered Spined Bracers",
+      "Runemastered Spiral Wraps",
+      "Runemastered Stitched Gloves",
+      "Runemastered Stocky Mitts",
+      "Runemastered Suede Bracers",
+      "Runemastered Tempered Mitts",
+      "Runemastered Titan Mitts",
+      "Runemastered Torn Gloves",
+      "Runemastered Utility Wraps",
+      "Runemastered Verisium Cuffs",
+      "Sectioned Bracers",
+      "Secured Wraps",
+      "Signet Cuffs",
+      "Sirenscale Gloves",
+      "Sombre Gloves",
+      "Spiked Bracers",
+      "Spined Bracers",
+      "Spiral Wraps",
+      "Stalking Bracers",
+      "Steelmail Gauntlets",
+      "Stitched Gloves",
+      "Stocky Mitts",
+      "Suede Bracers",
+      "Swift Bracers",
+      "Tempered Mitts",
+      "Tethering Bands",
+      "Titan Mitts",
+      "Torn Gloves",
+      "Utility Wraps",
+      "Vaal Gloves",
+      "Vaal Mitts",
+      "Vaal Wraps",
+      "War Wraps",
+      "Zealot Gauntlets"
+    ],
+    "can_add_base": true,
+    "can_pick": true,
+    "can_search": false,
+    "classes": [
+      "Gloves",
+      "Boots",
+      "Helmets",
+      "Body Armours",
+      "Tower Shields",
+      "Crest Shields",
+      "Targes",
+      "Quivers",
+      "Bucklers",
+      "Foci",
+      "Wands",
+      "One Hand Maces",
+      "One Hand Swords",
+      "Daggers",
+      "Sceptres",
+      "Spears",
+      "Bows",
+      "Staves",
+      "Two Hand Maces",
+      "Two Hand Swords",
+      "Quarterstaves",
+      "Crossbows",
+      "Talismans",
+      "Traps",
+      "Belts",
+      "Amulets",
+      "Rings",
+      "Jewels"
+    ],
+    "count_line": null,
+    "craft_mods": [],
+    "craft_mods_help": null,
+    "league": "Conquerors of Wraeclast",
+    "league_note": null,
+    "link": null,
+    "not_searchable": [
+      {
+        "mod_id": "prefix-increased-armour-2",
+        "reason": "more than one line; the trade site lists each line as its own stat",
+        "side": "prefix",
+        "text": "#% increased Armour / +# to maximum Life"
+      },
+      {
+        "mod_id": "prefix-increased-armour-and-energy-shield-2",
+        "reason": "more than one line; the trade site lists each line as its own stat",
+        "side": "prefix",
+        "text": "#% increased Armour and Energy Shield / +# to maximum Life"
+      },
+      {
+        "mod_id": "prefix-increased-armour-and-evasion-2",
+        "reason": "more than one line; the trade site lists each line as its own stat",
+        "side": "prefix",
+        "text": "#% increased Armour and Evasion / +# to maximum Life"
+      },
+      {
+        "mod_id": "prefix-increased-energy-shield-2",
+        "reason": "more than one line; the trade site lists each line as its own stat",
+        "side": "prefix",
+        "text": "#% increased Energy Shield / +# to maximum Life"
+      },
+      {
+        "mod_id": "prefix-increased-evasion-and-energy-shield-2",
+        "reason": "more than one line; the trade site lists each line as its own stat",
+        "side": "prefix",
+        "text": "#% increased Evasion and Energy Shield / +# to maximum Life"
+      },
+      {
+        "mod_id": "prefix-increased-evasion-rating-2",
+        "reason": "more than one line; the trade site lists each line as its own stat",
+        "side": "prefix",
+        "text": "#% increased Evasion Rating / +# to maximum Life"
+      },
+      {
+        "mod_id": "prefix-to-armour-2",
+        "reason": "more than one line; the trade site lists each line as its own stat",
+        "side": "prefix",
+        "text": "+# to Armour / +# to Evasion Rating"
+      },
+      {
+        "mod_id": "prefix-to-armour-3",
+        "reason": "more than one line; the trade site lists each line as its own stat",
+        "side": "prefix",
+        "text": "+# to Armour / +# to maximum Energy Shield"
+      },
+      {
+        "mod_id": "prefix-to-evasion-rating-2",
+        "reason": "more than one line; the trade site lists each line as its own stat",
+        "side": "prefix",
+        "text": "+# to Evasion Rating / +# to maximum Energy Shield"
+      },
+      {
+        "mod_id": "suffix-reduced-attribute-requirements",
+        "reason": "no trade site stat for this text",
+        "side": "suffix",
+        "text": "#% reduced Attribute Requirements"
+      }
+    ],
+    "pick_limit": null,
+    "prefixes": [
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Evasion",
+          "Energy Shield",
+          "Armour and Evasion",
+          "Armour and Energy Shield",
+          "Evasion and Energy Shield"
+        ],
+        "mod_id": "prefix-increased-armour",
+        "picked": true,
+        "side": "prefix",
+        "text": "#% increased Armour",
+        "weight": "9.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Armour",
+          "Evasion",
+          "Energy Shield",
+          "Armour and Evasion",
+          "Evasion and Energy Shield"
+        ],
+        "mod_id": "prefix-increased-armour-and-energy-shield",
+        "picked": false,
+        "side": "prefix",
+        "text": "#% increased Armour and Energy Shield",
+        "weight": "8.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Armour",
+          "Evasion",
+          "Energy Shield",
+          "Armour and Energy Shield",
+          "Evasion and Energy Shield"
+        ],
+        "mod_id": "prefix-increased-armour-and-evasion",
+        "picked": false,
+        "side": "prefix",
+        "text": "#% increased Armour and Evasion",
+        "weight": "8.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Armour",
+          "Evasion",
+          "Armour and Evasion",
+          "Armour and Energy Shield",
+          "Evasion and Energy Shield"
+        ],
+        "mod_id": "prefix-increased-energy-shield",
+        "picked": false,
+        "side": "prefix",
+        "text": "#% increased Energy Shield",
+        "weight": "9.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Armour",
+          "Evasion",
+          "Energy Shield",
+          "Armour and Evasion",
+          "Armour and Energy Shield"
+        ],
+        "mod_id": "prefix-increased-evasion-and-energy-shield",
+        "picked": false,
+        "side": "prefix",
+        "text": "#% increased Evasion and Energy Shield",
+        "weight": "8.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Armour",
+          "Energy Shield",
+          "Armour and Evasion",
+          "Armour and Energy Shield",
+          "Evasion and Energy Shield"
+        ],
+        "mod_id": "prefix-increased-evasion-rating",
+        "picked": true,
+        "side": "prefix",
+        "text": "#% increased Evasion Rating",
+        "weight": "9.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          },
+          {
+            "floor": 9,
+            "label": "At least T9"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "prefix-to-accuracy-rating",
+        "picked": false,
+        "side": "prefix",
+        "text": "+# to Accuracy Rating",
+        "weight": "9.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Evasion",
+          "Energy Shield",
+          "Armour and Evasion",
+          "Armour and Energy Shield",
+          "Evasion and Energy Shield"
+        ],
+        "mod_id": "prefix-to-armour",
+        "picked": false,
+        "side": "prefix",
+        "text": "+# to Armour",
+        "weight": "9.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Armour",
+          "Energy Shield",
+          "Armour and Evasion",
+          "Armour and Energy Shield",
+          "Evasion and Energy Shield"
+        ],
+        "mod_id": "prefix-to-evasion-rating",
+        "picked": false,
+        "side": "prefix",
+        "text": "+# to Evasion Rating",
+        "weight": "9.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Armour",
+          "Evasion",
+          "Armour and Evasion",
+          "Armour and Energy Shield",
+          "Evasion and Energy Shield"
+        ],
+        "mod_id": "prefix-to-maximum-energy-shield",
+        "picked": false,
+        "side": "prefix",
+        "text": "+# to maximum Energy Shield",
+        "weight": "9.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          },
+          {
+            "floor": 9,
+            "label": "At least T9"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "prefix-to-maximum-life",
+        "picked": false,
+        "side": "prefix",
+        "text": "+# to maximum Life",
+        "weight": "6.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          },
+          {
+            "floor": 9,
+            "label": "At least T9"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "prefix-to-maximum-mana",
+        "picked": false,
+        "side": "prefix",
+        "text": "+# to maximum Mana",
+        "weight": "6.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          },
+          {
+            "floor": 9,
+            "label": "At least T9"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "prefix-adds-to-cold-damage-to-attacks",
+        "picked": false,
+        "side": "prefix",
+        "text": "Adds # to # Cold damage to Attacks",
+        "weight": "15.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          },
+          {
+            "floor": 9,
+            "label": "At least T9"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "prefix-adds-to-fire-damage-to-attacks",
+        "picked": false,
+        "side": "prefix",
+        "text": "Adds # to # Fire damage to Attacks",
+        "weight": "15.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          },
+          {
+            "floor": 9,
+            "label": "At least T9"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "prefix-adds-to-lightning-damage-to-attacks",
+        "picked": false,
+        "side": "prefix",
+        "text": "Adds # to # Lightning damage to Attacks",
+        "weight": "15.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          },
+          {
+            "floor": 9,
+            "label": "At least T9"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "prefix-adds-to-physical-damage-to-attacks",
+        "picked": false,
+        "side": "prefix",
+        "text": "Adds # to # Physical Damage to Attacks",
+        "weight": "7.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
+        "weight_source": "spawn"
+      }
+    ],
+    "search_notes": [],
+    "searches": [],
+    "selection": {
+      "any_base": true,
+      "bases": [],
+      "both_slots": true,
+      "class": "Gloves",
+      "item_level": null,
+      "open": true,
+      "picks": [
+        {
+          "floor": null,
+          "mod_id": "prefix-increased-armour"
+        },
+        {
+          "floor": null,
+          "mod_id": "prefix-increased-evasion-rating"
+        }
+      ],
+      "search_for": "magic",
+      "strength": "as_good_as_hardest"
+    },
+    "skip_line": null,
+    "suffixes": [
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-increased-attack-speed",
+        "picked": false,
+        "side": "suffix",
+        "text": "#% increased Attack Speed",
+        "weight": "38.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-increased-critical-hit-chance",
+        "picked": false,
+        "side": "suffix",
+        "text": "#% increased Critical Hit Chance",
+        "weight": "20.4",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Armour",
+          "Evasion",
+          "Armour and Evasion"
+        ],
+        "mod_id": "suffix-increased-energy-shield-recharge-rate",
+        "picked": false,
+        "side": "suffix",
+        "text": "#% increased Energy Shield Recharge Rate",
+        "weight": "80.5",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-increased-rarity-of-items-found",
+        "picked": false,
+        "side": "suffix",
+        "text": "#% increased Rarity of Items found",
+        "weight": "25.5",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          },
+          {
+            "floor": 9,
+            "label": "At least T9"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-to-dexterity",
+        "picked": false,
+        "side": "suffix",
+        "text": "+# to Dexterity",
+        "weight": "8.5",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Armour",
+          "Evasion",
+          "Armour and Evasion"
+        ],
+        "mod_id": "suffix-to-intelligence",
+        "picked": false,
+        "side": "suffix",
+        "text": "+# to Intelligence",
+        "weight": "10.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-to-level-of-all-melee-skills",
+        "picked": false,
+        "side": "suffix",
+        "text": "+# to Level of all Melee Skills",
+        "weight": "102.0",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Evasion",
+          "Energy Shield",
+          "Evasion and Energy Shield"
+        ],
+        "mod_id": "suffix-to-strength",
+        "picked": false,
+        "side": "suffix",
+        "text": "+# to Strength",
+        "weight": "10.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Evasion",
+          "Energy Shield",
+          "Evasion and Energy Shield"
+        ],
+        "mod_id": "suffix-of-armour-also-applies-to-elemental-damage",
+        "picked": false,
+        "side": "suffix",
+        "text": "+#% of Armour also applies to Elemental Damage",
+        "weight": "16.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-to-chaos-resistance",
+        "picked": false,
+        "side": "suffix",
+        "text": "+#% to Chaos Resistance",
+        "weight": "51.0",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-to-cold-resistance",
+        "picked": false,
+        "side": "suffix",
+        "text": "+#% to Cold Resistance",
+        "weight": "9.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-to-fire-resistance",
+        "picked": false,
+        "side": "suffix",
+        "text": "+#% to Fire Resistance",
+        "weight": "9.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-to-lightning-resistance",
+        "picked": false,
+        "side": "suffix",
+        "text": "+#% to Lightning Resistance",
+        "weight": "9.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-gain-life-per-enemy-hit-with-attacks",
+        "picked": false,
+        "side": "suffix",
+        "text": "Gain # Life per Enemy Hit with Attacks",
+        "weight": "19.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-gain-life-per-enemy-killed",
+        "picked": false,
+        "side": "suffix",
+        "text": "Gain # Life per enemy killed",
+        "weight": "12.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          },
+          {
+            "floor": 6,
+            "label": "At least T6"
+          },
+          {
+            "floor": 7,
+            "label": "At least T7"
+          },
+          {
+            "floor": 8,
+            "label": "At least T8"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-gain-mana-per-enemy-killed",
+        "picked": false,
+        "side": "suffix",
+        "text": "Gain # Mana per enemy killed",
+        "weight": "12.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          },
+          {
+            "floor": 5,
+            "label": "At least T5"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [
+          "Armour",
+          "Energy Shield",
+          "Armour and Energy Shield"
+        ],
+        "mod_id": "suffix-gain-deflection-rating-equal-to-of-evasion-rating",
+        "picked": false,
+        "side": "suffix",
+        "text": "Gain Deflection Rating equal to #% of Evasion Rating",
+        "weight": "15.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-leech-of-physical-attack-damage-as-life",
+        "picked": false,
+        "side": "suffix",
+        "text": "Leech #% of Physical Attack Damage as Life",
+        "weight": "19.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      },
+      {
+        "default_reason": null,
+        "floor": null,
+        "floors": [
+          {
+            "floor": null,
+            "label": "Any tier"
+          },
+          {
+            "floor": 1,
+            "label": "At least T1"
+          },
+          {
+            "floor": 2,
+            "label": "At least T2"
+          },
+          {
+            "floor": 3,
+            "label": "At least T3"
+          },
+          {
+            "floor": 4,
+            "label": "At least T4"
+          }
+        ],
+        "fractured_reason": null,
+        "lacked_by": [],
+        "mod_id": "suffix-leech-of-physical-attack-damage-as-mana",
+        "picked": false,
+        "side": "suffix",
+        "text": "Leech #% of Physical Attack Damage as Mana",
+        "weight": "19.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
+        "weight_source": "spawn"
+      }
+    ],
+    "suggested_item_level": null,
+    "why_not": {
+      "kind": "error",
+      "text": "No Gloves base can roll all 2 modifiers together: remove one."
+    }
+  },
+  "update_available": null
+}

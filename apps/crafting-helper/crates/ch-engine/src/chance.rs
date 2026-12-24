@@ -278,7 +278,8 @@ fn key_of(st: &State, bindings: &Bindings) -> String {
 }
 
 /// Spends what one use of the step spends: its currency and each omen
-/// once; nothing for a manual step, nor at the Forgemaster's Bench.
+/// once, and the catalysts a Catalysing slam takes on average; nothing for a
+/// manual step, nor at the Forgemaster's Bench.
 fn uses_of(goal: Goal, pick: &Pick) -> BTreeMap<String, f64> {
     let action = &pick.action;
     let mut uses = BTreeMap::new();
@@ -289,12 +290,16 @@ fn uses_of(goal: Goal, pick: &Pick) -> BTreeMap<String, f64> {
     for omen in &action.omens {
         *uses.entry(omen.clone()).or_insert(0.0) += 1.0;
     }
+    if let Some(c) = &action.catalyst {
+        *uses.entry(c.id.to_string()).or_insert(0.0) += c.count;
+    }
     uses
 }
 
 /// The weakest link of a step's odds, read from the data on its chance: a
 /// reveal or a counted tier flagged `estimate` is an estimate; an override
-/// source's weights are a simulator's; poe2db's are from before 1.0.
+/// source's weights are a simulator's; poe2db's are from before 1.0, or, on
+/// a class that came with it, not.
 fn label_of(action_effect: Effect, odds: Option<&Odds>) -> Option<ChanceLabel> {
     if action_effect == Effect::Reveal {
         return Some(ChanceLabel::Estimate);
@@ -304,10 +309,14 @@ fn label_of(action_effect: Effect, odds: Option<&Odds>) -> Option<ChanceLabel> {
         Some(ChanceLabel::Estimate)
     } else if !weights.overrides.is_empty() {
         Some(ChanceLabel::SimulatorWeights)
-    } else if weights.poe2db.is_some() {
-        Some(ChanceLabel::PreReleaseWeights)
     } else {
-        None
+        weights.poe2db.as_ref().map(|poe2db| {
+            if poe2db.pre_1_0 {
+                ChanceLabel::PreReleaseWeights
+            } else {
+                ChanceLabel::Poe2dbWeights
+            }
+        })
     }
 }
 
@@ -618,6 +627,7 @@ impl Builder<'_, '_> {
             &pick.aims,
             &sides,
             pick.action.min_modifier_level,
+            None,
         )?;
         let mut out = Vec::new();
         let mut hit = 0.0;
@@ -684,7 +694,9 @@ impl Builder<'_, '_> {
                     .copied()
                     .filter(|t| missing.contains(t))
                     .collect();
-                let draw = add_draw(ctx, &item, &aims, &sides, action.min_modifier_level)?;
+                let level = action.min_modifier_level;
+                let tag = action.catalyst.as_ref().map(|c| c.tag);
+                let draw = add_draw(ctx, &item, &aims, &sides, level, tag)?;
                 for (t, chance) in draw.hits {
                     let mut placed = item.clone();
                     state_order::place(ctx, &mut placed, t);
@@ -702,5 +714,53 @@ impl Builder<'_, '_> {
             .into_iter()
             .map(|(item, weight)| (self.lead_to(item, bindings.clone()), weight))
             .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ch_data::{CountedSource, Poe2dbWeights, WeightSources};
+
+    use super::*;
+
+    /// A chance's label is read from the weights it counts, the weakest of
+    /// them; poe2db's say themselves whether they are from before 1.0.
+    #[test]
+    fn a_chance_is_labelled_by_the_weakest_weights_it_counts() {
+        let label = |weights: &WeightSources| {
+            let odds = Odds::known(1, 4, "weight").with_weights(weights.clone());
+            label_of(Effect::Swap, Some(&odds))
+        };
+        let poe2db = |pre_1_0| WeightSources {
+            poe2db: Some(Poe2dbWeights {
+                fetched: "2026-12-24".into(),
+                pre_1_0,
+            }),
+            ..Default::default()
+        };
+        assert_eq!(label(&poe2db(true)), Some(ChanceLabel::PreReleaseWeights));
+        assert_eq!(label(&poe2db(false)), Some(ChanceLabel::Poe2dbWeights));
+        let mut mixed = poe2db(false);
+        mixed.overrides.push(CountedSource::default());
+        assert_eq!(label(&mixed), Some(ChanceLabel::SimulatorWeights));
+        mixed.estimate = true;
+        assert_eq!(label(&mixed), Some(ChanceLabel::Estimate));
+        assert_eq!(label(&WeightSources::default()), None);
+        // Weakest first, each under the name the chain file uses.
+        let mut order = [
+            ChanceLabel::Poe2dbWeights,
+            ChanceLabel::PreReleaseWeights,
+            ChanceLabel::SimulatorWeights,
+            ChanceLabel::Estimate,
+            ChanceLabel::Unknown,
+        ];
+        order.sort();
+        assert_eq!(
+            order.map(ChanceLabel::name),
+            ["unknown", "estimate", "simulator-weights", "pre-1.0-weights", "poe2db-weights"]
+        );
+        for label in order {
+            assert_eq!(ChanceLabel::from_name(label.name()), Some(label));
+        }
     }
 }

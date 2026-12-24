@@ -102,7 +102,7 @@
             "better": "More likely",
             "blueprint": "close-a-side",
             "chance": "certain",
-            "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 3 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.68% of the time; pre-1.0 weights from poe2db fetched 2026-12-17).",
+            "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 3 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.68% of the time; pre-1.0 weights from poe2db fetched 2026-12-24).",
             "chance_words": "always finishes (misses are retried)",
             "cost": {
               "amounts": [
@@ -152,7 +152,7 @@
               "complete": true,
               "detail": [
                 "The base is not counted.",
-                "(an estimate: the first option one of 3 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.68% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
+                "(an estimate: the first option one of 3 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 11.68% of the time; pre-1.0 weights from poe2db fetched 2026-12-24)"
               ],
               "text": "3 Chaos, 2 Exalted per attempt",
               "thin": null
@@ -326,7 +326,7 @@
         ],
         "lead": "Best: Another route from this item, always finishes, against ~85% to finish this route.",
         "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
-        "text": "+# to Accuracy Rating (T4) landed: the harder of the targets this step aimed at (1 in 14.4, against 1 in 12.6 for #% increased Damage with Bow Skills; pre-1.0 weights from poe2db fetched 2026-12-17)."
+        "text": "+# to Accuracy Rating (T4) landed: the harder of the targets this step aimed at (1 in 14.4, against 1 in 12.6 for #% increased Damage with Bow Skills; pre-1.0 weights from poe2db fetched 2026-12-24)."
       },
       "reasons": [],
       "route_name": "Annul down, then Chaos Orb the last one",
@@ -347,7 +347,7 @@
           "outcomes": [],
           "reach": null,
           "risk": "Takes a target 1 in 2: +# to Accuracy Rating. No point of the route leaves only non-targets for it to take; this one risks least.",
-          "survival": "The unrevealed desecrated prefix survives the swap 1 in 2 (each modifier it may take equally likely; owner-stated, not established). If it stays, read the item again for the next step. If it goes, read the item again for the next step.",
+          "survival": "The unrevealed desecrated prefix survives the swap 1 in 2 (each modifier it may take equally likely: not established; that it can take this one: simulator (Craft of Exile 2), not measured in game, tried with Essence of Hysteria and Swift Alloy). If it stays, Reveal at the Well of Souls with Omen of Abyssal Echoes for +# to Accuracy Rating (prefix). If it goes, read the item again for the next step.",
           "targets": [
             "#% increased Damage with Bow Skills"
           ],
@@ -364,6 +364,7 @@
       }
     },
     "mode": "guiding",
+    "plan_base": null,
     "planning": null,
     "refusal": null
   },
@@ -410,7 +411,7 @@
     "league": "Conquerors of Wraeclast",
     "league_changed": false,
     "line": "Prices: Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17.",
-    "priced": 237,
+    "priced": 238,
     "state": "ready"
   },
   "status": {
@@ -419,7 +420,9 @@
   },
   "theme": "exile",
   "trade": {
+    "base_limit": null,
     "bases": [],
+    "can_add_base": true,
     "can_pick": true,
     "can_search": false,
     "classes": [],
@@ -432,15 +435,20 @@
     "not_searchable": [],
     "pick_limit": null,
     "prefixes": [],
+    "search_notes": [],
+    "searches": [],
     "selection": {
-      "base": null,
+      "any_base": false,
+      "bases": [],
       "both_slots": true,
       "class": null,
-      "fractured": false,
       "item_level": null,
       "open": false,
-      "picks": []
+      "picks": [],
+      "search_for": "magic",
+      "strength": "as_good_as_hardest"
     },
+    "skip_line": null,
     "suffixes": [],
     "suggested_item_level": null,
     "why_not": null

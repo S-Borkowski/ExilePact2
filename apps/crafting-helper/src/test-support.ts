@@ -57,6 +57,8 @@ export const CRAFT_FIXTURE_NAMES = [
   'craft-last-resort-step',
   'craft-forge-awaited',
   'craft-bloodforged-target',
+  'craft-imaginary',
+  'craft-imaginary-targets',
   'grab-unknown-mark',
 ] as const;
 
@@ -70,6 +72,10 @@ export const TRADE_FIXTURE_NAMES = [
   'trade-floor',
   'trade-fractured',
   'trade-from-craft',
+  'trade-craft-start',
+  'trade-several-bases',
+  'trade-any-base',
+  'trade-any-none-fits',
 ] as const;
 
 /**

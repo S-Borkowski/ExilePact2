@@ -1,4 +1,4 @@
-//! ch-data against the embedded data (2026-12-17 extraction) and the real
+//! ch-data against the embedded data (2026-12-24 extraction) and the real
 //! item texts in `ch-item`'s `fixtures/real/`, read in place.
 
 mod common;
@@ -12,7 +12,8 @@ use ch_data::{
 };
 use ch_item::{Item, ItemClass};
 use common::{
-    at_least_level, hits, placeholders, raw_fetched, raw_level, raw_rows, total, weight_basis,
+    at_least_level, counted_basis, counted_rows, hits, placeholders, raw_fetched, raw_level,
+    raw_rows, raw_tier, total,
 };
 
 fn real_fixture(name: &str) -> Item {
@@ -457,13 +458,19 @@ fn ring_life_exalt_odds_match_the_weights() {
         ..Default::default()
     };
     let life = "prefix-to-maximum-life";
-    let rows = raw_rows("Rings", "all", 76, "prefix");
+    let rows = counted_rows("Rings", "all", 76, "prefix");
     let fetched = raw_fetched("Rings", "all");
     assert_eq!(placeholders(&rows), 0);
     let expect = |rows: &[common::Row], floor: u32| {
         let (h, t) = (hits(rows, life, floor), total(rows));
-        (h as f64 * 100.0 / t as f64, weight_basis(h, t, &fetched))
+        (h as f64 * 100.0 / t as f64, counted_basis(h, rows, &fetched))
     };
+    // The game's patch 1.0.1 made the rings' damage prefixes half as likely
+    // again, so the side weighs more than poe2db's page says and life is
+    // rarer on it.
+    let poe2db = raw_rows("Rings", "all", 76, "prefix");
+    assert!(total(&rows) > total(&poe2db));
+    assert_eq!(hits(&rows, life, 1), hits(&poe2db, life, 1));
     for floor in [8, 1] {
         let (percent, basis) = expect(&rows, floor);
         assert_percent(&add_odds(&ring, life, floor, &prefix), percent, &basis);
@@ -553,11 +560,13 @@ fn odds_unknown_without_spawn_weights() {
 }
 
 /// The seven classes patch 1.0 added: their constructed texts join to the
-/// data, tier by tier. poe2db has no weight for any of their rows, so an
-/// add on them counts Craft of Exile 2's weights alone and says so; without
-/// those rows it is unknown, for want of spawn weights.
+/// data, tier by tier. poe2db has no weight for any of their rows but the
+/// daggers', so an add on the others counts Craft of Exile 2's weights alone
+/// and says so; without those rows it is unknown, for want of spawn weights.
+/// The daggers' weights are poe2db's since the fetch of 2026-12-24, and none
+/// of them is from before 1.0.
 #[test]
-fn new_1_0_classes_join_and_count_only_looked_up_weights() {
+fn new_1_0_classes_join_and_say_whose_weights_they_count() {
     for (file, class_name) in [
         ("tower-shields-rare-corrupted.txt", "Tower Shields"),
         ("crest-shields-rare.txt", "Crest Shields"),
@@ -590,6 +599,15 @@ fn new_1_0_classes_join_and_count_only_looked_up_weights() {
             .find(|v| v.family.iter().all(|f| !carried.contains(f)))
             .unwrap();
         match add_odds(&item, target.id, 1, &AddOptions::default()) {
+            Odds::Known { basis, weights, .. } if class_name == "Daggers" => {
+                let fetched = raw_fetched("Daggers", "all");
+                assert!(
+                    basis.ends_with(&format!(" weight, weights from poe2db fetched {fetched}")),
+                    "{file}: {basis}"
+                );
+                assert!(weights.overrides.is_empty(), "{file}: {weights:?}");
+                assert!(!weights.poe2db.unwrap().pre_1_0, "{file}");
+            }
             Odds::Known { basis, weights, .. } => {
                 assert!(
                     basis.ends_with(", poe2db has no weight for this pool"),
@@ -642,4 +660,128 @@ fn essence_guarantee_found_for_its_tier() {
         .liquids_for(&matched.mod_id, &variant, matched.tier)
         .iter()
         .any(|e| e.essence.name == liquid.name));
+}
+
+/// Letter case is no difference between an item's line and the data's: the
+/// two sources spell one trap modifier `Cooldown Uses` and `Cooldown uses`,
+/// and which the game copies is not established. Any other difference is one.
+#[test]
+fn a_line_joins_in_either_letter_case() {
+    const ID: &str = "desecrated-prefix-skills-which-throw-traps-have-cooldown-uses";
+    let trap = |line: &str| {
+        let text = format!(
+            "Item Class: Traps\nRarity: Rare\nGale Snare\nConduit Trap\n--------\n\
+             Item Level: 82\n--------\n\
+             {{ Desecrated Prefix Modifier \"Kurgal's\" (Tier: 1) }}\n{line}\n"
+        );
+        join(&ch_item::parse(&text).unwrap()).mods.remove(0).result
+    };
+    for line in [
+        "Skills which Throw Traps have +1 Cooldown Uses",
+        "Skills which Throw Traps have +1 Cooldown uses",
+    ] {
+        match trap(line) {
+            JoinResult::Matched(m) => assert_eq!((m.mod_id.as_str(), m.tier), (ID, 1), "{line}"),
+            other => panic!("{line}: {other:?}"),
+        }
+    }
+    let no_candidate = JoinResult::Unmatched {
+        reason: Unmatched::NoCandidate,
+    };
+    for line in [
+        "Skills which Throw Traps have +1 Cooldown Use",
+        "Skills which Throw Traps have +1 Cooldown Uses\nSkills which Throw Traps have +1 Cooldown Uses",
+    ] {
+        assert_eq!(trap(line), no_candidate, "{line}");
+    }
+}
+
+/// What ignoring letter case rests on: in no class do two modifiers of one
+/// side and section on one variant differ by it alone, nor do two of the
+/// Bloodforged ones.
+#[test]
+fn no_two_modifiers_differ_by_letter_case_alone() {
+    let mut compared = 0;
+    for c in &index().classes {
+        let data = class(&c.class);
+        let mut seen = std::collections::HashMap::new();
+        for m in &data.mods {
+            for variant in m.tiers.keys() {
+                let folded: Vec<String> = m.lines.iter().map(|l| l.to_ascii_lowercase()).collect();
+                let first = seen
+                    .entry((m.section, m.kind, variant, folded))
+                    .or_insert(&m.lines);
+                assert_eq!(*first, &m.lines, "{} {variant}: {}", data.class, m.id);
+                compared += 1;
+            }
+        }
+        for (i, a) in data.bloodforged.iter().enumerate() {
+            for b in &data.bloodforged[i + 1..] {
+                assert!(
+                    !ch_data::same_lines(&a.lines, &b.lines),
+                    "{} {}",
+                    a.id,
+                    b.id
+                );
+            }
+        }
+    }
+    assert!(compared > 1000, "{compared}");
+}
+
+/// A ring rolled before the game's patch 1.0.1 raised the range of its tier
+/// keeps the old value. Its advanced copy names the affix, and that alone
+/// gives the tier; without the name the value fits none. An amulet's old
+/// Spell Damage reads one tier lower then: its value is inside the range the
+/// tier below has now.
+#[test]
+fn a_ring_rolled_before_1_0_1_keeps_its_named_tier() {
+    const FIRE: &str = "prefix-increased-fire-damage";
+    const SPELL: &str = "prefix-increased-spell-damage";
+    let pasted = |class: &str, base: &str, header: &str, line: &str| {
+        let text = format!(
+            "Item Class: {class}\nRarity: Rare\nDoom Loop\n{base}\n--------\nItem Level: 80\n\
+             --------\n{header}{line}\n"
+        );
+        ch_item::parse(&text).unwrap()
+    };
+    let tier_of = |item: &Item| match join(item).mods.remove(0).result {
+        JoinResult::Matched(m) => (m.mod_id, m.tier, m.decided_by),
+        other => panic!("{other:?}"),
+    };
+    let nameless = |item: &Item| {
+        let mut item = item.clone();
+        item.modifiers[0].affix_name = None;
+        item
+    };
+
+    // 8 to 11 was the lowest tier's range; it is 12 to 14 now.
+    let ring = pasted(
+        "Rings",
+        "Amethyst Ring",
+        "{ Prefix Modifier \"Searing\" (Tier: 6) — Damage, Elemental, Fire }\n",
+        "9(8-11)% increased Fire Damage",
+    );
+    assert_eq!(raw_tier("Rings", "all", FIRE, 6)["values"][0][0], 12);
+    assert_eq!(tier_of(&ring), (FIRE.to_string(), 6, TierRule::AffixName));
+    let found = join(&nameless(&ring)).mods.remove(0).result;
+    assert!(
+        matches!(
+            found,
+            JoinResult::Unmatched {
+                reason: Unmatched::NoTier { .. }
+            }
+        ),
+        "{found:?}"
+    );
+
+    // 15 to 20 was tier 5's range; tier 6 rolls 14 to 18 now.
+    let amulet = pasted(
+        "Amulets",
+        "Jade Amulet",
+        "{ Prefix Modifier \"Adept's\" (Tier: 5) — Damage, Caster }\n",
+        "16(15-20)% increased Spell Damage",
+    );
+    assert_eq!(tier_of(&amulet), (SPELL.to_string(), 5, TierRule::AffixName));
+    assert_eq!(tier_of(&nameless(&amulet)), (SPELL.to_string(), 6, TierRule::Values));
 }

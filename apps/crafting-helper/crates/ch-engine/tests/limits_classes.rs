@@ -44,6 +44,8 @@ const SIN_NEC: &str = "omen-of-sinistral-necromancy";
 const SIN_EX: &str = "omen-of-sinistral-exaltation";
 const CATALYSING: &str = "omen-of-catalysing-exaltation";
 const SOVEREIGN: &str = "omen-of-the-sovereign";
+const LIEGE: &str = "omen-of-the-liege";
+const BLACKBLOODED: &str = "omen-of-the-blackblooded";
 
 const SWAP: &str = "fractured-essence-swap";
 const CATALYST: &str = "jewellery-catalyst-exalt";
@@ -152,11 +154,14 @@ fn a_sword_rare_clean_route_desecrates_with_a_jawbone() {
 }
 
 /// Target: a dagger whose missing target is Ulaman's desecrated prefix. The
-/// desecration takes the jawbone with Sinistral Necromancy and no lord
-/// omen: Daggers are no lord class (`LORD_CLASSES`, a kept limit), so
-/// `lord-omen` resolves to nothing there, though the modifier is one lord's.
+/// desecration takes the jawbone with Sinistral Necromancy and Omen of the
+/// Sovereign: the game's patch 1.0.1 made the lord omens work on swords,
+/// traps and daggers, so Daggers are a lord class (`LORD_CLASSES`). The
+/// slot case is `dagger-rare-clean-lord-target`; the control, a belt that
+/// still names none, is `belt-rare-clean-lord-target` and
+/// `tests/lord_omen.rs`'s `a_belt_desecration_takes_no_lord_omen`.
 #[test]
-fn a_dagger_desecration_names_no_lord_omen() {
+fn a_dagger_desecration_names_its_lord_omen() {
     let plan = plan(
         DAGGER,
         &[
@@ -172,9 +177,53 @@ fn a_dagger_desecration_names_no_lord_omen() {
         (id.as_str(), bone.as_str()),
         ("desecrate-last", "preserved-jawbone")
     );
-    assert_eq!(omens, [SIN_NEC]);
-    assert!(!omens.iter().any(|o| o == SOVEREIGN), "{omens:?}");
+    assert_eq!(omens, [SIN_NEC, SOVEREIGN]);
     assert_eq!(first.target.as_deref(), Some(AMBUSH));
+}
+
+/// Target: the same on the other classes the patch added, over their own
+/// data: on a One Hand Sword and a Trap, whichever lord's desecrated prefix
+/// is missing, the desecration names that lord's omen.
+#[test]
+fn a_sword_and_a_trap_desecration_name_each_lords_omen() {
+    let sword = [
+        (PHYS_PCT, Some(3)),
+        (PHYS_ADDS, Some(4)),
+        (ATTACK_SPEED, Some(3)),
+    ];
+    let trap = [
+        (PHYS_PCT, Some(3)),
+        (PHYS_ADDS, Some(3)),
+        (CRIT, Some(3)),
+    ];
+    for (rel, kept) in [(SWORD, sword), (TRAP, trap)] {
+        for (missing, omen) in [
+            (
+                "desecrated-prefix-hits-with-this-weapon-penetrate-lightning-resistance",
+                SOVEREIGN,
+            ),
+            (
+                "desecrated-prefix-hits-with-this-weapon-penetrate-fire-resistance",
+                LIEGE,
+            ),
+            (
+                "desecrated-prefix-hits-with-this-weapon-penetrate-cold-resistance",
+                BLACKBLOODED,
+            ),
+        ] {
+            let list = [kept.as_slice(), &[(missing, None)]].concat();
+            let plan = plan(rel, &list);
+            let first = &route(&plan, "rare-clean-then-slam").steps[0];
+            let (id, bone, omens) = uses(first);
+            assert_eq!(
+                (id.as_str(), bone.as_str()),
+                ("desecrate-last", "preserved-jawbone"),
+                "{rel}, {missing}"
+            );
+            assert_eq!(omens, [SIN_NEC, omen], "{rel}, {missing}");
+            assert_eq!(first.target.as_deref(), Some(missing));
+        }
+    }
 }
 
 /// Target: on a rare Trap with a prefix target missing, no bone route is

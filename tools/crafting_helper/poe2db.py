@@ -28,8 +28,8 @@ tracked.
 rows (essences and alloys), the `liquid` rows (liquid emotions, jewels only)
 and the `bloodmark` rows (the Bloodforged modifiers a forged Bloodmark leaves,
 the class file's `bloodforged` list), and counts every other non-empty group
-under the page's `ignored` (corruption outcomes, rune and soul-core augments,
-league pools). The base types come from the page's `...Item` tab (or, on a
+under the page's `ignored` (corruption outcomes, everything that goes into a
+socket, league pools). The base types come from the page's `...Item` tab (or, on a
 jewel page, the page's own item); a base poe2db marks `[DNT-UNUSED]` is not in
 the game, so it is dropped and counted under the page's `unused_bases`. A tier row of weight 1
 is poe2db's placeholder, not a weight it knows, and each page records how many
@@ -46,11 +46,21 @@ level and the same value ranges, exactly one such tier, and null otherwise (a
 lone tier with other values is not what the entry adds; line text is not
 compared). A Bloodforged row is a suffix of modifier level 65 with at least one
 faction tag (`conquerors_..._mod`); any other row in that group stops the run.
+On the classes a catalyst fits (`TAGGED_CLASSES`) every `normal` modifier has
+`tags`: which of the thirteen catalyst tags (`CATALYST_TAGS`) the page's own
+`fossil_no` mod tags give its rows, sorted, `[]` for none. They are read, never
+worked out from the wording; rows of one modifier that disagree stop the run.
 Rows alike on several variants are one modifier listing them. It has no tiers,
 and never a weight: every one read shows poe2db's placeholder. A value that
 holds a keyword link and no digit is text, not a number, and stays in the
 line; a keyword poe2db left in the game's own markup (`[Shown]`) reads as the
-word it shows. Every class file is checked with `check_data` before anything is
+word it shows. A row with no displayed line stops the run, but for the rows
+`BLANK_ROWS` names (page, group, name, level and family), each a hole seen on
+one page while another page of the same class shows the same row whole: such a
+row takes its text from the one row on another page of its class, in the same
+cache, that agrees with it on every other field. No such row, or two with
+different texts, stops the run. `extract` prints each borrowing, and says when
+a listed row has its text back. Every class file is checked with `check_data` before anything is
 written, and nothing at all is written unless every class passes;
 a page whose structure the tool does not know (no ModsView, an unexpected
 item class or variant list, an unknown non-empty row group, a missing key, an
@@ -69,9 +79,13 @@ prints each problem and exits 1 on any, 0 when the files keep the schema. When
 poe2db shows only its placeholder for, written by `py -3 -m
 tools.crafting_helper.weight_overrides import`, never by `extract`), it must
 hold `schema` 1, `source_note` and `rows`, each row exactly the keys
-`OVERRIDE_ROW_KEYS` plus an optional `estimate`, written as the import writes
-it; whether each row fits the class data is `weight_overrides check`'s rule,
-and `ch-data`'s when it loads the file.
+`OVERRIDE_ROW_KEYS` plus an optional `estimate`, or `patch` as its last key on
+a row that replaces a real poe2db weight, with the `patches` those rows name
+before `rows`, written as the import writes it. A row without `patch` replaces
+the placeholder and nothing else, and one with it is held here too to
+`weight_overrides.PATCHES`, the reviewed table, and to the class file's own
+weight; whether every other row fits the class data is `weight_overrides
+check`'s rule, and `ch-data`'s when it loads the file.
 
 `diff` compares two data folders (the older may predate a field or a class) and
 prints, as Markdown, what changed per class: modifiers added, removed and moved
@@ -121,8 +135,11 @@ CACHE_INDEX = "index.json"
 DATA_INDEX = "index.json"
 CATALOGUE_FILE = "catalogue-seen.json"
 OVERRIDES_FILE = "weight-overrides.json"
-# A row of OVERRIDES_FILE holds these keys, and may hold `estimate` (true) besides.
+# A row of OVERRIDES_FILE holds these keys, and besides at most one of `estimate`
+# (true) and `patch`, its last key, on a row that replaces a real poe2db weight.
 OVERRIDE_ROW_KEYS = ("class", "variant", "mod", "tier", "weight", "source", "url", "read", "poe2db")
+# The file's keys, in order, without and with a row that names a patch.
+OVERRIDE_FILE_KEYS = (["schema", "source_note", "rows"], ["schema", "source_note", "patches", "rows"])
 DEFAULT_DATA = Path(__file__).resolve().parents[2] / "apps" / "crafting-helper" / "data"
 
 SCHEMA = 1
@@ -374,11 +391,13 @@ ESSENCE_GROUPS = ("essence", "perfect_essence")
 BLOODFORGED_KIND = "suffix"
 BLOODFORGED_ILVL = 65
 # Dropped on purpose, counted under the page's `ignored`: corruption outcomes,
-# rune and soul-core augments, and league pools whose crafting source is not
-# established.
+# what goes into a socket, and league pools whose crafting source is not
+# established. poe2db showed the socketables as one group, `socketable`, and
+# since patch 1.0.1 as the six in the last line.
 IGNORED_GROUPS = frozenset({
     "corrupted", "corruption_upgrade", "socketable", "bonded", "marksman", "decay", "soul",
     "destruction", "berserking", "chronomancy", "rotmother",
+    "Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye", "CongealedMist",
 })
 IGNORED_PREFIXES = ("breach_",)
 # Legacy groups every page carries empty; a non-empty one is a surprise.
@@ -400,6 +419,12 @@ ROW_KEYS = {
     "liquid": ("Name", "Level", "ModGenerationTypeID", "ModFamilyList", "str"),
     "bloodmark": ("Name", "Level", "ModGenerationTypeID", "ModFamilyList", "str", "fossil_no"),
 }
+# The rows seen without their text, each on one page while another page of the
+# class showed the same row whole. A blank row not named here stops the run.
+BlankRow = namedtuple("BlankRow", "page group name level family")
+BLANK_ROWS = (
+    BlankRow("Time-Lost_Emerald", "normal", "of Reloading", 1, ("CrossbowReloadSpeed",)),  # 2026-12-24
+)
 WEIGHTS = ("spawn", "not-established", "none")
 # What poe2db shows for a row whose weight it does not have.
 PLACEHOLDER_WEIGHT = 1
@@ -418,6 +443,14 @@ _FACTION_RE = re.compile(r"^conquerors_[a-z]+_mod$")
 # it unresolved (docs/quest-tracker/quest-tracker-research.md has the form as
 # the client writes it).
 _KEYWORD_MARKUP_RE = re.compile(r"\[(?:[A-Za-z]+\|)?([A-Za-z][A-Za-z' ]*)\]")
+# The mod tags a catalyst names: one per catalyst, the plain and the Refined
+# alike (docs/models/crafting-slots-spec.md, `catalysing-favour`), and the
+# classes a catalyst fits, whose `normal` modifiers keep them.
+CATALYST_TAGS = frozenset({
+    "life", "mana", "defences", "physical", "fire", "cold", "lightning", "chaos", "attack", "caster",
+    "speed", "attribute", "minion",
+})
+TAGGED_CLASSES = ("Amulets", "Rings", "Jewels")
 _COUNT_RE = re.compile(r"/\s*(\d+)\s*$")
 _LEVEL_RE = re.compile(r"\bLevel\s+(\d+)\b")
 _SKIP_TEXT_TAGS = frozenset({"script", "style", "template"})
@@ -553,6 +586,59 @@ def _lines(row: dict, where: str) -> tuple[list[str], list[list]]:
     return lines, values
 
 
+def _is_listed(row, listed: BlankRow) -> bool:
+    return isinstance(row, dict) and isinstance(row.get("Name"), str) \
+        and " ".join(row["Name"].split()) == listed.name and str(row.get("Level")).strip() == str(listed.level) \
+        and row.get("ModFamilyList") == list(listed.family)
+
+
+def _is_blank(row: dict) -> bool:
+    """Whether a row shows no line at all; a text that will not parse is not blank."""
+    try:
+        return isinstance(row.get("str"), str) and not mod_text(row["str"])[0]
+    except ValueError:
+        return False
+
+
+def fill_blank_rows(item_class: ItemClass, views: dict[str, dict]) -> list[str]:
+    """Give each `BLANK_ROWS` row of the class's pages (`views`, by slug) its sister's text, in place.
+
+    The sister is the row of the same group on another page of the class that
+    agrees on every field but the text. Returns what there is to say of the
+    listed rows; raises when a blank one has no sister, or sisters with
+    different texts.
+    """
+    said = []
+    for listed in BLANK_ROWS:
+        rows = views.get(listed.page, {}).get(listed.group)
+        for n, row in enumerate(rows if isinstance(rows, list) else [], 1):
+            if not _is_listed(row, listed):
+                continue
+            where = "%s %s row %d" % (listed.page, listed.group, n)
+            if not _is_blank(row):
+                said.append("%s: the text is back; BLANK_ROWS need not name this row" % where)
+                continue
+            rest = {key: value for key, value in row.items() if key != "str"}
+            texts: dict[str, list[str]] = {}
+            for slug, view in views.items():
+                others = view.get(listed.group) if slug != listed.page else None
+                for other in others if isinstance(others, list) else []:
+                    if isinstance(other, dict) and isinstance(other.get("str"), str) and not _is_blank(other) \
+                            and {key: value for key, value in other.items() if key != "str"} == rest:
+                        texts.setdefault(other["str"], []).append(slug)
+            if not texts:
+                raise ExtractError("%s: no displayed line, and no other %s page shows the same row with one"
+                                   % (where, item_class.name))
+            if len(texts) > 1:
+                raise ExtractError("%s: no displayed line, and the same row has %d different texts on %s"
+                                   % (where, len(texts), ", ".join(s for slugs in texts.values() for s in slugs)))
+            (text, slugs), = texts.items()
+            row["str"] = text
+            said.append("%s: no displayed line; its text is taken from the same row on %s"
+                        % (where, " and ".join(slugs)))
+    return said
+
+
 def _factions(value, where: str) -> list[str]:
     """The faction tags among a row's mod tags, sorted, each once."""
     found = sorted({t for t in value if isinstance(t, str) and _FACTION_RE.match(t)}) \
@@ -562,7 +648,15 @@ def _factions(value, where: str) -> list[str]:
     return found
 
 
-def _row(group: str, row, where: str) -> dict:
+def _catalyst_tags(row: dict, where: str) -> list[str]:
+    """Which catalyst tags a `normal` row carries, sorted, each once."""
+    value = row.get("fossil_no")
+    if not isinstance(value, list) or not all(isinstance(t, str) for t in value):
+        raise ExtractError("%s: fossil_no %r is not a list of mod tags" % (where, value))
+    return sorted(CATALYST_TAGS & set(value))
+
+
+def _row(group: str, row, where: str, tagged: bool = False) -> dict:
     if not isinstance(row, dict):
         raise ExtractError("%s: the row is not an object" % where)
     missing = [key for key in ROW_KEYS[group] if key not in row]
@@ -575,6 +669,8 @@ def _row(group: str, row, where: str) -> dict:
         out["name"] = _plain(row["Name"], where)
         chance = row.get("DropChance")
         out["weight"] = None if chance is None else _int(chance, "DropChance", where)
+        if tagged and group == "normal":
+            out["tags"] = _catalyst_tags(row, where)
     elif group == "bloodmark":
         if (out["kind"], out["ilvl"]) != (BLOODFORGED_KIND, BLOODFORGED_ILVL):
             raise ExtractError("%s: a %s of level %d, not the %s of level %d a Bloodforged modifier is"
@@ -679,10 +775,12 @@ def parse_list(html: str, page: ListPage) -> list[str]:
     return sorted(names, key=_name_key)
 
 
-def parse_page(html: str, item_class: ItemClass, page: Page, fetched: str) -> dict:
-    """What one cached page holds, reduced: its record, bases and kept rows by group."""
+def parse_page(html: str, item_class: ItemClass, page: Page, fetched: str, view: dict | None = None) -> dict:
+    """What one cached page holds, reduced: its record, bases and kept rows by group.
+
+    `view` is the page's ModsView when the caller has read it already."""
     where = page.slug
-    view = mods_view(html, where)
+    view = mods_view(html, where) if view is None else view
     opt = view.get("opt") if isinstance(view.get("opt"), dict) else {}
     if opt.get("ItemClassesCode") != item_class.code:
         raise ExtractError("%s: opt.ItemClassesCode is %r, not %r" % (where, opt.get("ItemClassesCode"),
@@ -699,7 +797,8 @@ def parse_page(html: str, item_class: ItemClass, page: Page, fetched: str) -> di
         if not isinstance(value, list) or key in NOT_GROUPS:
             continue
         if key in KEPT_GROUPS:
-            rows[key] = [_row(key, row, "%s %s row %d" % (where, key, n)) for n, row in enumerate(value, 1)]
+            tagged = item_class.name in TAGGED_CLASSES
+            rows[key] = [_row(key, row, "%s %s row %d" % (where, key, n), tagged) for n, row in enumerate(value, 1)]
         elif not value:
             continue
         elif key in IGNORED_GROUPS or key.startswith(IGNORED_PREFIXES):
@@ -822,7 +921,10 @@ def build_class(item_class: ItemClass, pages: list[dict]) -> dict:
             for row in parsed["rows"][section]:
                 key = (section, row["kind"], tuple(row["family"]), tuple(row["lines"]))
                 group = groups.setdefault(key, {"section": section, "kind": row["kind"], "family": row["family"],
-                                                "lines": row["lines"], "tiers": {}})
+                                                "lines": row["lines"], "tags": row.get("tags"), "tiers": {}})
+                if row.get("tags") != group["tags"]:
+                    raise ExtractError("%s: rows of %r disagree on their catalyst tags: %r and %r"
+                                       % (parsed["page"]["url"], row["lines"], group["tags"], row.get("tags")))
                 group["tiers"].setdefault(variant, []).append(
                     {"name": row["name"], "ilvl": row["ilvl"], "weight": row["weight"], "values": row["values"]})
         for source, target in (("essence", "essence"), ("perfect_essence", "essence"), ("liquid", "liquid")):
@@ -854,8 +956,11 @@ def build_class(item_class: ItemClass, pages: list[dict]) -> dict:
                                                -1 if r["weight"] is None else -r["weight"]))
             tiers[variant] = [{"tier": n, "name": r["name"], "ilvl": r["ilvl"], "weight": r["weight"],
                                "values": r["values"]} for n, r in enumerate(rows, 1)]
-        mods.append({"id": ident, "section": group["section"], "kind": group["kind"], "family": group["family"],
-                     "lines": group["lines"], "tiers": tiers})
+        mod = {"id": ident, "section": group["section"], "kind": group["kind"], "family": group["family"],
+               "lines": group["lines"]}
+        if group["tags"] is not None:
+            mod["tags"] = group["tags"]
+        mods.append(dict(mod, tiers=tiers))
 
     def finish(found: dict) -> list[dict]:
         done = []
@@ -903,6 +1008,8 @@ PAGE_KEYS = ["variant", "url", "fetched", "weights", "ignored", "unused_bases", 
 CATALOGUE_KEYS = ["schema", "source_note", "fetched", "pages", "names"]
 BASE_KEYS = ["name", "variant", "req_level", "implicits"]
 MOD_KEYS = ["id", "section", "kind", "family", "lines", "tiers"]
+# An ordinary modifier of a class a catalyst fits (`TAGGED_CLASSES`).
+TAGGED_MOD_KEYS = ["id", "section", "kind", "family", "lines", "tags", "tiers"]
 TIER_KEYS = ["tier", "name", "ilvl", "weight", "values"]
 ESSENCE_KEYS = ["name", "slug", "group", "perfect", "alloy", "removes", "kind", "ilvl", "family", "lines",
                 "values", "variants", "matches"]
@@ -921,6 +1028,11 @@ def _is_int(value) -> bool:
 
 def _is_number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _mod_keys(item_class, mod: dict) -> list[str]:
+    """The keys a modifier of this class and section is written with."""
+    return TAGGED_MOD_KEYS if item_class in TAGGED_CLASSES and mod.get("section") == "normal" else MOD_KEYS
 
 
 def _check_text(where: str, lines, values, problems: list[str]) -> None:
@@ -1043,9 +1155,16 @@ def check_data(data: dict, item_class: ItemClass | None = None) -> list[str]:
     keys: set[tuple] = set()
     for n, mod in enumerate(mods):
         where = "mod %d (%s)" % (n, mod.get("id") if isinstance(mod, dict) else "?")
-        if not isinstance(mod, dict) or list(mod) != MOD_KEYS:
-            problems.append("%s: keys are not %s" % (where, MOD_KEYS))
+        if not isinstance(mod, dict):
+            problems.append("%s: not an object" % where)
             continue
+        if list(mod) != _mod_keys(data["class"], mod):
+            problems.append("%s: keys are not %s" % (where, _mod_keys(data["class"], mod)))
+            continue
+        tags = mod.get("tags", [])
+        if not isinstance(tags, list) or not all(isinstance(t, str) and t in CATALYST_TAGS for t in tags) \
+                or tags != sorted(set(tags)):
+            problems.append("%s: tags %r are not catalyst tags, sorted, each once" % (where, tags))
         ident = mod["id"]
         if not isinstance(ident, str) or not _ID_RE.match(ident):
             problems.append("%s: id is not a kebab slug" % where)
@@ -1105,7 +1224,7 @@ def check_data(data: dict, item_class: ItemClass | None = None) -> list[str]:
             ilvls = [r["ilvl"] for r in rows if _is_int(r["ilvl"])]
             if ilvls != sorted(ilvls, reverse=True):
                 problems.append("%s: tier 1 is not the highest item level" % at)
-    if mods and all(isinstance(m, dict) and list(m) == MOD_KEYS for m in mods) \
+    if mods and all(isinstance(m, dict) and list(m) == _mod_keys(data["class"], m) for m in mods) \
             and not _sorted_by(mods, mod_sort_key):
         problems.append("mods are not sorted by content")
     # Counted again from the tiers, which only a well-formed file allows.
@@ -1254,25 +1373,49 @@ def check_catalogue(data: dict, lists=LIST_PAGES) -> list[str]:
     return problems
 
 
-def check_overrides(data: dict) -> list[str]:
-    """The shape `weight-overrides.json` is held to here: `schema` 1, `source_note` and `rows`, each row
-    the keys `OVERRIDE_ROW_KEYS` and at most `estimate` (true) besides. Whether a row fits the class data
-    is `tools.crafting_helper.weight_overrides check`'s rule."""
-    if not isinstance(data, dict) or set(data) != {"schema", "source_note", "rows"}:
-        return ["the file holds exactly schema, source_note and rows"]
+def override_row_problem(row: dict) -> str | None:
+    """What is wrong with the keys of one row of `weight-overrides.json`, or None."""
+    extra = set(row) - set(OVERRIDE_ROW_KEYS) - {"estimate", "patch"}
+    missing = set(OVERRIDE_ROW_KEYS) - set(row)
+    if extra or missing:
+        return "its keys are %s" % ", ".join(sorted(row))
+    if "estimate" in row and row["estimate"] is not True:
+        return "estimate is true or absent"
+    if "patch" in row and "estimate" in row:
+        return "a row with patch is never an estimate"
+    if "patch" in row and list(row)[-1] != "patch":
+        return "patch is not its last key"
+    return None
+
+
+def check_overrides(data: dict, classes: dict[str, dict] | None = None) -> list[str]:
+    """What `weight-overrides.json` is held to here: `schema` 1, `source_note` and `rows`, each row the keys
+    `OVERRIDE_ROW_KEYS` and at most `estimate` (true) or `patch` besides; a row without `patch` replaces the
+    placeholder, one with it a real weight, as `weight_overrides.PATCHES` and, when given, the class files
+    `classes` have it. Whether a row without `patch` fits the class data is
+    `tools.crafting_helper.weight_overrides check`'s rule."""
+    # Imported here: weight_overrides, which owns the reviewed table and the rule, imports this module.
+    from tools.crafting_helper import weight_overrides
+
+    if not isinstance(data, dict) or list(data) not in OVERRIDE_FILE_KEYS:
+        return ["the file holds exactly schema, source_note and rows, with patches before rows when a row names one"]
     problems = []
     if data["schema"] != SCHEMA:
         problems.append("schema is %r, not %d" % (data["schema"], SCHEMA))
     rows = data["rows"]
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         return problems + ["rows is not a list of objects"]
+    problems += weight_overrides.patches_problems(data)
+    tiers = weight_overrides.Tiers(classes) if classes is not None else None
     for i, row in enumerate(rows):
-        extra = set(row) - set(OVERRIDE_ROW_KEYS) - {"estimate"}
-        missing = set(OVERRIDE_ROW_KEYS) - set(row)
-        if extra or missing:
-            problems.append("rows[%d]: keys missing %s, unknown %s" % (i, sorted(missing), sorted(extra)))
-        elif "estimate" in row and row["estimate"] is not True:
-            problems.append("rows[%d]: estimate is true or absent" % i)
+        problem = override_row_problem(row)
+        if problem is None and "patch" in row:
+            problem = weight_overrides.patch_misfit(row, tiers)
+        elif problem is None and row["poe2db"] != PLACEHOLDER_WEIGHT:
+            problem = "poe2db is %r, not the placeholder %d, and the row names no patch" % (row["poe2db"],
+                                                                                         PLACEHOLDER_WEIGHT)
+        if problem is not None:
+            problems.append("rows[%d] %s: %s" % (i, weight_overrides.row_label(row), problem))
     return problems
 
 
@@ -1300,6 +1443,8 @@ def check_dir(data_dir: Path, table=CLASS_TABLE, lists=LIST_PAGES) -> list[str]:
     if text != dumps(index):
         problems.append("index.json is not written as extract writes it")
     by_name = {c.name: c for c in table}
+    classes: dict[str, dict] = {}
+    before = len(problems)
     for entry in index.get("classes") or []:
         if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
             continue
@@ -1315,10 +1460,13 @@ def check_dir(data_dir: Path, table=CLASS_TABLE, lists=LIST_PAGES) -> list[str]:
         problems.extend("%s: %s" % (entry["file"], p) for p in check_data(data, by_name.get(entry.get("class"))))
         if text != dumps(data):
             problems.append("%s: not written as extract writes it" % entry["file"])
+        classes[entry.get("class")] = data
+    # Class files that break their own rules cannot hold a row to anything; they are named above.
+    held = classes if len(problems) == before else None
     # `extract` writes the catalogue; `weight_overrides import` writes the overrides, which are optional.
     for name, required, writer, rules in (
             (CATALOGUE_FILE, True, "extract", lambda data: check_catalogue(data, lists)),
-            (OVERRIDES_FILE, False, "weight_overrides import", check_overrides)):
+            (OVERRIDES_FILE, False, "weight_overrides import", lambda data: check_overrides(data, held))):
         file = data_dir / name
         if not file.is_file():
             if required and lists:
@@ -1361,11 +1509,13 @@ def extract(cache: Path, out_dir: Path | None = None, out=None, table=CLASS_TABL
         raise ToolError("no cached page for %s in %s; run `fetch` first" % (", ".join(missing), cache))
     files: dict[str, dict] = {}
     problems: list[str] = []
+    said: list[str] = []
     for item_class in table:
-        parsed = []
-        for page in item_class.pages:
-            record = index["pages"][page.slug]
-            parsed.append(parse_page(_cached(cache, record), item_class, page, record["fetched"]))
+        pages = {page.slug: _cached(cache, index["pages"][page.slug]) for page in item_class.pages}
+        views = {slug: mods_view(html, slug) for slug, html in pages.items()}
+        said += fill_blank_rows(item_class, views)
+        parsed = [parse_page(pages[page.slug], item_class, page, index["pages"][page.slug]["fetched"],
+                             views[page.slug]) for page in item_class.pages]
         data = build_class(item_class, parsed)
         problems.extend("%s: %s" % (item_class.name, p) for p in check_data(data, item_class))
         files[class_file(item_class)] = data
@@ -1386,6 +1536,8 @@ def extract(cache: Path, out_dir: Path | None = None, out=None, table=CLASS_TABL
         with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(dumps(data))
         os.replace(tmp, path)
+    for line in said:
+        print(line, file=out)
     for item_class in table:
         data = files[class_file(item_class)]
         print("%s: %d bases, %d mods, %d essences, %d liquid, %d Bloodforged; %d unused bases dropped, "

@@ -101,10 +101,9 @@ change.
   (simulator). A Greater or Perfect currency's minimum is its lowest item
   level too: poe2db documents that for a currency with a Minimum Modifier
   Level, and that it holds for these is our reading. The
-  three Sanguar currencies and Bloodstone of Sevira have no `MarkSpec`, so no
-  blueprint may name them on any goal. What a Sanguar currency leaves is
-  raised by one tier at the forge, but its text does not say which modifier
-  that is; what the Bloodstone does is not established.
+  three Sanguar currencies have no `MarkSpec`, so no blueprint may name them
+  on any goal. What one leaves is raised by one tier at the forge, but its
+  text does not say which modifier that is.
   The 14 are for a `mark` or a `last-resort` step alone.
 
 - **Ids**: the English name in lower kebab case, apostrophes dropped
@@ -114,14 +113,17 @@ change.
   their ids come from the data's `name`, and `ch-engine` checks that one
   exists for the blueprint's classes. This crate recognises them by shape
   (`data_backed`: `lesser-`/`greater-`/`perfect-essence-of-…`,
-  `essence-of-…`, `…-alloy`, `…liquid-…`), which also gives their effect:
-  Lesser, plain and Greater essences upgrade Magic to Rare; Perfect and the
-  six special essences, alloys and liquids swap.
+  `essence-of-…`, `…-alloy`, `…liquid-…`; the eight special essences by
+  their whole ids, `bloodbound-essence` among them), which also gives their
+  effect: Lesser, plain and Greater essences upgrade Magic to Rare; Perfect
+  and special essences, alloys and liquids swap.
 - **Placeholders**: `desecrate` as a currency is the bones that fit the
   item, tried Preserved, Ancient, Gnawed (`bones_for`); `reveal` is the
   reveal at the Well of Souls, which nothing blocks; `side-omen` among the
   omens is the Sinistral or Dextral omen of the action's currency for the
-  bound target's side (`Currency::side_omen`); `greater-omen`, on an
+  bound target's side (`Currency::side_omen`; for a swap currency the
+  Crystallisation omen, of the side `side = "safe"` picks since 1.0.7);
+  `greater-omen`, on an
   Exalted Orb of any grade only, is Omen of Greater Exaltation where the
   step's side has two free slots and it can use two, and nothing
   otherwise (the spec's "`greater-omen`"). Both may go on one action.
@@ -157,13 +159,19 @@ change.
   documented flux row near the top of the table, and
   `chaos-only-fractured-adds` (simulator) after `chaos-replacement-side`;
   `full-desecration-same-side` became a simulator row and stays.
+  1.0.7 relabelled `whittling-mod-level`, `crystallisation-special-essences`
+  and `catalysing-with-side-omen` from not established to simulator, which
+  keeps them in the list, and added `whittling-skips-fractured`,
+  `whittling-tied-level`, `whittling-with-erasure`, `catalysing-favour` and
+  `catalyst-quality-per-use` (all simulator).
   Among 1.0.2's additions, `ancient-bone-reveal-level` comes last and no
   blueprint names it: a reveal's estimate does.
 - **Readings, not measurements**: which group Sceptres, Foci and Bucklers
   belong to for the bones and the Refined catalysts' spelling are this
-  crate's readings. The new weapon classes of 1.0 are left out of
-  `LORD_CLASSES`: whether a lord omen works on them is not established. Shards are left out:
-  they are not used on an item.
+  crate's readings. The new weapon classes of 1.0 are in `LORD_CLASSES`
+  since 1.0.7: the notes of the game's patch 1.0.1 say that the lord omens
+  work on swords, traps and daggers. That Belts and Quivers take none stays
+  this crate's reading. Shards are left out: they are not used on an item.
 
 ## The error format
 
@@ -215,10 +223,13 @@ next starts:
    fracture is the existing goal check (`Effect::serves`). Since 1.0 pass 3
    refuses the class `Shields` with the three names that took its place,
    a Forgemark or Bloodmark currency on any goal but `mark` and `last-resort`
-   (1.0.4; and the three Sanguar currencies and Bloodstone of Sevira on
-   those too), a `mark`, `last-resort` or `forge` step in a listed blueprint,
+   (1.0.4; and the three Sanguar currencies on those too), a `mark`, `last-resort` or `forge` step in a listed blueprint,
    a `mark` or `last-resort` step with a `side` or a `bind`
-   (`check_mark_keys`), `side = "to-mark"` on any goal but `fill` (1.0.5), anything crafted or a Fracturing Orb
+   (`check_mark_keys`), `side = "to-mark"` on any goal but `fill` (1.0.5),
+   `side = "safe"` on any but an `add-wanted` step of swap currencies that
+   names a `side-omen` (`check_safe_side`, 1.0.7), a `swap` step with
+   anything but `swap` alone or `swap` then `swap` with `side-omen` and
+   `side = "safe"` (`check_swap_alternatives`, 1.0.7), anything crafted or a Fracturing Orb
    after a Breach or Contempt step (`check_permanent_crafted`). Since 1.0.3 the
    orb after Essence of the Abyss is accepted on any start: the mark counts
    towards its four (`abyss-mark-fracturable`).
@@ -269,7 +280,7 @@ reads the two count keys). It also reads the spec's facts table against
 grade and item levels (`each_mark_currency_names_its_classes_and_levels`)
 and where one may stand (`a_mark_currency_is_accepted_on_the_mark_goals`,
 `a_mark_currency_is_refused_on_every_other_goal`,
-`upgrading_forgemarks_and_bloodstone_of_sevira_stay_refused`,
+`upgrading_forgemark_currencies_stay_refused`,
 `mark_and_forge_goals_are_state_order_only`), that `to-mark` is a fill's
 side (`to_mark_is_a_fill_steps_side`), and that a shipped blueprint has the
 steps for marks all or not at all, in their order

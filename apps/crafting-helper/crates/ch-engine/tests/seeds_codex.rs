@@ -221,19 +221,29 @@ fn a_plain_slam_carries_no_catalyst_note_baseline() {
     );
     let (_, _, basis) = known(&plain.odds);
     assert!(!basis.contains(CATALYST_NOTE), "{basis}");
+    assert!(!basis.contains("Catalyst"), "{basis}");
 }
 
-/// A slam with Omen of Catalysing Exaltation has the plain slam's numbers
-/// (the favour is not counted) and a basis that says so.
+/// A slam with Omen of Catalysing Exaltation counts the favour of the bound
+/// target's catalyst (Life's, 1.0.7): five times its weight, in a pool that
+/// grew by four times the weight of every life modifier, and a basis that
+/// names the catalyst.
 #[test]
-fn a_catalysing_slam_says_the_favour_is_not_counted() {
+fn a_catalysing_slam_counts_its_targets_catalyst() {
     let catalysing = slam(&[]);
     assert_eq!(catalysing.action.as_ref().unwrap().alternative, 0);
     let (hits, total, basis) = known(&catalysing.odds);
-    assert!(basis.ends_with(CATALYST_NOTE), "{basis}");
-    let (plain_hits, plain_total, plain_basis) = known(&slam(&[CATALYSING]).odds);
-    assert_eq!((hits, total), (plain_hits, plain_total));
-    assert_eq!(basis, format!("{plain_basis}, {CATALYST_NOTE}"));
+    assert!(basis.contains("Flesh Catalyst to 20% quality"), "{basis}");
+    assert!(!basis.contains(CATALYST_NOTE), "{basis}");
+    let (plain_hits, plain_total, _) = known(&slam(&[CATALYSING]).odds);
+    assert_eq!(hits, 5 * plain_hits);
+    assert!(total >= plain_total + 4 * plain_hits, "{total} from {plain_total}");
+    // No catalyst that favours the target left: the plain slam's numbers, and
+    // the note that says why.
+    let noted = slam(&["flesh-catalyst"]);
+    let (h, t, basis) = known(&noted.odds);
+    assert_eq!((h, t), (plain_hits, plain_total));
+    assert!(basis.contains(CATALYST_NOTE), "{basis}");
     // The plain Exalted Orb with Catalysing (Greater blocked) says it too.
     let cheaper = slam(&["greater-exalted-orb"]);
     assert_eq!(
@@ -241,13 +251,13 @@ fn a_catalysing_slam_says_the_favour_is_not_counted() {
         owned("exalted-orb", &[CATALYSING, SINISTRAL_EXALTATION])
     );
     let (_, _, basis) = known(&cheaper.odds);
-    assert!(basis.ends_with(CATALYST_NOTE), "{basis}");
+    assert!(basis.contains("Flesh Catalyst to 20% quality"), "{basis}");
 }
 
 /// The suffix slam of the walk: known, counting poe2db's weights and Craft
 /// of Exile 2's for cast speed, which poe2db has none for, and naming both;
-/// with Omen of Catalysing Exaltation, its basis ends with the note that the
-/// favour is not counted, as every catalysing slam's does.
+/// with Omen of Catalysing Exaltation, its basis names the catalyst whose
+/// favour it counts, and so does the manual step before it.
 #[test]
 fn a_suffix_slam_on_a_ring_counts_both_weight_sources() {
     let engine = codex();
@@ -265,5 +275,9 @@ fn a_suffix_slam_on_a_ring_counts_both_weight_sources() {
         basis.contains("tier weights from Craft of Exile 2 read"),
         "{basis}"
     );
-    assert!(basis.ends_with(CATALYST_NOTE), "{basis}");
+    assert_eq!(step.target.as_deref(), Some("suffix-to-cold-resistance"));
+    let catalyst = "Tul's Catalyst";
+    assert!(basis.contains(&format!("{catalyst} to 20% quality")), "{basis}");
+    let manual = plan.routes[0].steps.iter().find(|s| s.id == "catalyst").unwrap();
+    assert!(manual.say.contains(&format!("{catalyst}s")), "{}", manual.say);
 }

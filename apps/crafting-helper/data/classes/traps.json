@@ -7,17 +7,20 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Traps",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 67,
+        "Idol": 4,
+        "Rune": 56,
+        "SoulCore": 33,
+        "UniqueRune": 24,
+        "bonded": 77,
         "corrupted": 9,
         "corruption_upgrade": 9,
-        "destruction": 9,
-        "socketable": 94
+        "destruction": 9
       },
       "unused_bases": 0,
       "placeholders": {
@@ -175,7 +178,7 @@
         },
         {
           "lines": [
-            "Skills which Throw Traps have +# Cooldown Uses"
+            "Skills which Throw Traps have +# Cooldown uses"
           ],
           "values": [
             [
@@ -351,7 +354,7 @@
         },
         {
           "lines": [
-            "Skills which Throw Traps have +# Cooldown Uses"
+            "Skills which Throw Traps have +# Cooldown uses"
           ],
           "values": [
             [
@@ -3014,7 +3017,7 @@
         "TrapAdditionalCooldown"
       ],
       "lines": [
-        "Skills which Throw Traps have +# Cooldown Uses"
+        "Skills which Throw Traps have +# Cooldown uses"
       ],
       "tiers": {
         "all": [
@@ -3305,6 +3308,35 @@
     }
   ],
   "essences": [
+    {
+      "name": "Bloodbound Essence",
+      "slug": "Bloodbound_Essence",
+      "group": "perfect_essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": true,
+      "kind": "suffix",
+      "ilvl": 63,
+      "family": [
+        "CorruptedBloodFromAmbush"
+      ],
+      "lines": [
+        "Critical Hits with this weapon inflicts Corrupted Blood on",
+        "Hit equal to #% of Damage Dealt"
+      ],
+      "values": [
+        [
+          21,
+          27
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
     {
       "name": "Celestial Alloy",
       "slug": "Celestial_Alloy",

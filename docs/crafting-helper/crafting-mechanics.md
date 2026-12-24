@@ -25,17 +25,22 @@ tagged the same way, each naming the codex section it came from by its
 anchor; where the codex disagrees with what is recorded here, the
 disagreement is noted beside the fact and the recorded value stays.
 
-This doc describes Path of Exile 2 1.0.0c. What 1.0 changed was read on
+This doc describes Path of Exile 2 1.0.1. What 1.0 changed was read on
 2026-12-17 and is tagged where it stands, with that date and one more label:
-**simulator (Craft of Exile 2), not measured in game** (what Craft of
-Exile 2's simulator did when tried repeatedly). Since 2026-12-21, by the
-owner's rule, a simulator result counts as confirmed game behaviour: it wins
-over a community guide, and GGG's own text still wins over it. The label
-stays, because this project did not observe it in the game. An entry
-without such a tag was read before 1.0,
-and the 1.0 patch notes name no change to it. Since 1.0 a new fact is taken
-only from GGG's own sites, poe2db and Craft of Exile 2. The full list of
-changes, each with its source, is in [`patch-1-0.md`](patch-1-0.md).
+**simulator (Craft of Exile 2), not measured in game** (what Craft of Exile
+2's simulator did when tried repeatedly). Since 2026-12-21, by the owner's
+rule, a simulator result counts as confirmed game behaviour: it wins over a
+community guide, and GGG's own text still wins over it. The label stays,
+because this project did not observe it in the game. An entry without such a
+tag was read before 1.0, and the 1.0 patch notes name no change to it. Since
+1.0 a new fact is taken only from GGG's own sites, poe2db and Craft of Exile
+2 (GGG's 1.0.1 notes in a copy, below). The full list of 1.0's changes, each
+with its source, is in [`patch-1-0.md`](patch-1-0.md).
+
+What the game's patch 1.0.1 (2026-12-23) changed was read on 2026-12-24 and
+is tagged with that date. GGG's own post did not load, so its notes were read
+as copied by patchbot; "documented" with that date means that copy. The full
+list is in [`patch-1-0-1.md`](patch-1-0-1.md).
 
 `## Crafting patterns seen` paraphrases the crafting routes in the owner's
 Discord paste. They seed the M4 blueprints; they are players' routes, not
@@ -162,6 +167,20 @@ Read 2026-12-17, for what Path of Exile 2 1.0 changed:
 - `https://beta.craftofexile.com/?game=poe2`: Craft of Exile 2's simulator,
   on its 1.0.0.5.2 data, tried by hand; only the counts are recorded.
 
+Read 2026-12-24, for what the game's patch 1.0.1 changed:
+
+- https://patchbot.io/games/path-of-exile-2/articles/2837-101-patch-notes:
+  GGG's 1.0.1 patch notes of 2026-12-23, as copied by patchbot. Compared with
+  two more copies, https://allthings.how/path-of-exile-2-1-0-1-patch-notes/
+  and
+  https://titanquisitor.com/2026/12/23/path-of-exile-2-update-1-0-1-patch-notes/:
+  the same on every modifier line. GGG's own post,
+  https://pathofexile2.com/community/post/24252, did not load and was not
+  read.
+- poe2db's pages, fetched again.
+- https://beta.craftofexile.com/?game=poe2: Craft of Exile 2's data, patch
+  1.0.1.1.
+
 The slot rules the crafting helper plans with, and the omen-stacking
 questions no page settles, are written down and labelled in
 [`docs/models/crafting-slots-spec.md`](../models/crafting-slots-spec.md).
@@ -193,14 +212,16 @@ currency's own description, that currency's entry carries the source.
   https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#anatomy,
   read 2026-10-30), and the route engine never plans one there. A swap
   currency (a Perfect essence; a corrupted essence: Hysteria, Delirium,
-  Horror, Insanity, the Abyss, the Breach; an alloy; a liquid emotion)
-  removes a random modifier and then adds its own; GGG's 1.0 notes and
-  poe2db's item texts say nothing of a group already on the item (label:
+  Horror, Insanity, the Abyss, the Breach, the Sanguar and the Bloodbound
+  Essence; an alloy; a liquid emotion) removes a random modifier and then
+  adds its own; GGG's 1.0 notes and poe2db's item texts say nothing of a
+  group already on the item (label:
   not established; https://pathofexile2.com/community/post/683 and
   https://poe2db.tw/us/Stackable_Currency, read 2026-12-17). Craft of
   Exile 2 refuses it every time and leaves the item unchanged, for every
-  kind, at any tier of the group, when that modifier is fractured and when
-  it is on the side a Crystallisation omen excludes; its own code drops
+  kind (the Sanguar and the Bloodbound Essence were not tried), at any tier
+  of the group, when that modifier is fractured and when it is on the side
+  a Crystallisation omen excludes; its own code drops
   the currency before any removal, and by the owner's rule of 2026-12-21
   that refusal counts as the game's behaviour (label: simulator (Craft of
   Exile 2), not measured in game;
@@ -282,22 +303,32 @@ currency's own description, that currency's entry carries the source.
   item can roll; the data files keep each tier's level and range.
 - **Spawn weight.** Equipment modifiers carry a relative weight that decides
   how often a random roll picks them. poe2db's 1.0 pages publish no usable
-  weight for desecrated modifiers, for jewels, for the seven new classes
-  (Tower Shields, Crest Shields, Targes, One Hand Swords, Two Hand Swords,
-  Daggers, Traps) and for the body armours of all three attributes; nor for
-  265 tiers on the other equipment pages, which show the placeholder 1
+  weight for desecrated modifiers, for jewels, for six of the seven new
+  classes (Tower Shields, Crest Shields, Targes, One Hand Swords, Two Hand
+  Swords, Traps) and for the body armours of all three attributes; nor for
+  267 tiers on the other equipment pages, which show the placeholder 1
   (label: documented; poe2db's modifier pages, such as
-  https://poe2db.tw/us/Wands, fetched 2026-12-17). The weights that remain
+  https://poe2db.tw/us/Wands, fetched 2026-12-17 and again 2026-12-24).
+  Daggers have weights there since 2026-12-24. The other weights
   are from before 1.0; whether they still hold is not established. For
-  1,485 placeholder tiers, every ordinary-pool one outside the jewels, the helper
+  1,330 placeholder tiers, every ordinary-pool one outside the jewels, the helper
   uses the weight Craft of Exile 2's data gives instead, row by row in
-  `apps/crafting-helper/data/weight-overrides.json`, which keeps poe2db's 1
-  beside it; 98 of them read a flat 500 that may be the site's default
+  `apps/crafting-helper/data/weight-overrides.json`, which keeps poe2db's number
+  beside it; 85 of them read a flat 500 that may be the site's default
   rather than a gathered value and are flagged `estimate`. The site credits
   community-gathered data for these weights, and where it has them from is
   not established (label: simulator (Craft of Exile 2), not measured in
   game; https://beta.craftofexile.com/?game=poe2, read 2026-12-17, its
-  1.0.0.5.2 data). It gives every jewel modifier 1, as poe2db does, and
+  1.0.0.5.2 data, and again 2026-12-24, its 1.0.1.1 data). The game's patch
+  1.0.1 made increased Fire, Cold, Lightning and Chaos Damage on rings roll
+  50% more often, Life Regeneration on rings and amulets 20% less often, and
+  Cast Speed on rings and amulets 25% more often (label: documented; the
+  notes as copied at
+  https://patchbot.io/games/path-of-exile-2/articles/2837-101-patch-notes,
+  read 2026-12-24). poe2db still shows the old weights of the first two, so
+  for those 41 tiers the helper uses Craft of Exile 2's, which are exactly
+  the announced share. The rings' Cast Speed has the same weight on that site
+  before and after the patch, so what it is now is not established. It gives every jewel modifier 1, as poe2db does, and
   flags its own weights for desecrated modifiers unknown, so those pools
   stay without odds
   ([`docs/adr/0002-crafting-helper-weight-sources.md`](../adr/0002-crafting-helper-weight-sources.md)).
@@ -697,7 +728,8 @@ The codex adds that a Crystallisation omen for the other side cannot make
 room on a full side: the essence still needs room on its own side, so the
 three-and-three cap holds (label: community guide;
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#caveats,
-read 2026-10-30). The helper's essence-swap rule already refuses a swap with
+read 2026-10-30). The simulator refused that craft in 100 of 100 tries (see
+Omen of Sinistral Crystallisation). The helper's essence-swap rule already refuses a swap with
 no room for the essence's modifier. Its 0.5 values for Perfect Essence of
 Battle (+3 on two-handed melee weapons and crossbows, +2 on one-handed
 weapons and bows) agree with the data, but it calls that modifier a prefix,
@@ -786,6 +818,29 @@ good, the item takes no other crafted modifier afterwards, and a Fracturing
 Orb no longer works on it.
 
 Source: https://poe2db.tw/us/Essence, fetched 2026-12-17
+
+### Essence of the Sanguar
+
+New with the game's patch 1.0.1, whose notes name it (as copied at
+https://patchbot.io/games/path-of-exile-2/articles/2837-101-patch-notes, read
+2026-12-24). A special essence that removes a random modifier from a rare
+staff or wand and adds a suffix of modifier level 63: empowered spells inflict
+Corrupted Blood for 20-30% of the damage they dealt. The effect is poe2db's
+text. That it works with a Crystallisation omen, and is refused by a modifier
+of its own family, as the older special essences do, was not tried (see
+[`patch-1-0-1.md`](patch-1-0-1.md#not-established)).
+
+Source: https://poe2db.tw/us/Essence, fetched 2026-12-24
+
+### Bloodbound Essence
+
+New with the game's patch 1.0.1, like Essence of the Sanguar, and with the
+same open points. It works on a rare bow, crossbow, dagger, mace, sword,
+quarterstaff, spear, talisman or trap and adds a suffix of modifier level 63:
+critical hits with the weapon inflict Corrupted Blood for 21-27% of the damage
+they dealt.
+
+Source: https://poe2db.tw/us/Essence, fetched 2026-12-24
 
 ## Desecration
 
@@ -924,8 +979,28 @@ under Out of scope.
 ### Omen of Whittling
 
 The next Chaos Orb removes the lowest-level modifier on the item instead of a
-random one. Players use it to replace a known weak modifier. How it breaks a
-tie between equal levels is not stated (see Gaps).
+random one. Players use it to replace a known weak modifier.
+
+"Lowest-level" is the modifier's level, not its tier: on 200 rings whose one
+lowest-level modifier was not their one worst-tier modifier, the lowest level
+went 197 times and the worst tier never (3 tries were not readable). A
+fractured lowest modifier is left and the next lowest goes (200 of 200). When
+two tie for the lowest, one of them goes at random: 102 and 97 of 200, 1 not
+readable. With an Erasure omen on the same Chaos Orb both omens apply. On
+rings whose lowest modifier of the omen's side was not the item's lowest, 200
+tries each, the lowest prefix went 200 of 200 with Omen of Sinistral Erasure
+and the lowest suffix 200 of 200 with the Dextral one; Whittling alone took
+the item's lowest 200 of 200 on such rings, and Sinistral Erasure alone the
+lowest prefix in 90
+(label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23 and 2026-12-24).
+What Whittling takes beside a Forgemark or Bloodmark was not tried
+(`whittling-beside-mark`).
+
+The helper whittles only where one modifier it does not want is certain to
+go: the one lowest level among those not fractured, and never beside a mark.
+Since 1.0.7 it adds the Erasure omen of the side to clear where only that
+makes it certain.
 
 Source: https://poe2db.tw/us/Omen, fetched 2026-10-28
 
@@ -1016,8 +1091,24 @@ https://pathofexile2.wiki.fextralife.com/Patch_Notes_040, fetched 2026-10-29
 ### Omen of Catalysing Exaltation
 
 The next Exalted Orb spends all of the item's catalyst quality to raise the
-chance of a modifier of the kind that quality favours. How much the chance
-rises per point is not stated (see Gaps).
+chance of a modifier of the kind that quality favours.
+
+At 20% quality a modifier of the favoured kind has five times its usual
+weight. On a rare ring with no modifiers a plain Exalted Orb, 1,500 tries
+each, gave life 12.8% without the omen and 45.4% with it, and mana 17.1% and
+51.0%; a Greater one, 6,000 tries each, gave life 10.1% and 35.5% (a factor of
+4.9) and a Perfect one 6.4% and 25.8% (5.1). The quality is gone afterwards,
+hit or miss. With Omen of Sinistral Exaltation on the same orb both omens
+apply: all 300 tries landed on a prefix, and 118 of them were life modifiers
+(39.4% expected with the favour, 11.5% without; both computed from the spawn
+weights from before the game's patch 1.0.1, not counted). With Omen of Dextral Exaltation too: all 4,000 tries
+landed on a suffix, 1,763 of them life modifiers (44.1%; computed 43.5% with
+the favour, 13.3% without), against 129 of 1,000 without the Catalysing omen
+(label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23, the Dextral one
+2026-12-24). The site's formula reads 1 + 0.2 for each point up to
+20%, then 0.12 for each point above, 7.4 times at 40%: a reading, no other
+quality was counted.
 
 The codex sizes it: the favoured kind's weight is about five times its
 usual at 20% catalyst quality and about seven and a half times at 40%, and
@@ -1025,8 +1116,11 @@ usual at 20% catalyst quality and about seven and a half times at 40%, and
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#omens,
 read 2026-10-30). It also says the quality keeps its value after a slam
 that misses, which disagrees with poe2db's text that the omen spends all
-of it; the helper follows poe2db and counts no favour in its odds (label: not
-established; poe2db, fetched 2026-10-28, against the codex
+of it and with the simulator above, where a miss spends it too. The helper
+follows poe2db and the simulator: since 1.0.7 its odds count the five times at
+20% quality on a ring or an amulet, and every try counts the catalysts again
+(label: simulator (Craft of Exile 2), not measured in game; poe2db, fetched
+2026-10-28, against the codex
 https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#tags,
 read 2026-10-30).
 
@@ -1069,6 +1163,22 @@ text and call it a change of description only, so it worked with them before
 (label: documented; https://pathofexile2.com/community/post/683, posted
 2026-12-08, read 2026-12-17).
 
+It acts on every special essence tried as on a Perfect one (Essence of the
+Sanguar and Bloodbound Essence, new in the game's patch 1.0.1, were not
+tried). Essence of Hysteria on a ring with two prefixes and two suffixes, 200
+tries each: 107 prefixes and 93 suffixes went with no omen, 200 prefixes and
+no suffix with this one. Every
+Perfect essence, Essence of Delirium, Horror, Insanity, the Abyss and the
+Breach, and all 13 alloys kept to the omen's side in each of 60 tries, on one
+class each. With the added modifier's own side full, an omen for the other
+side is refused (100 of 100). A Forgemark, a Bloodmark or an unrevealed
+desecrated modifier alone on the omen's side is what goes: 200 of 200 each
+with Essence of Hysteria and with Swift Alloy on a ring, where a fractured
+modifier alone there had the essence refused 200 of 200 (tried 2026-12-24).
+The site offers no omen for a liquid emotion, which is a reading, not a count
+(label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23).
+
 Source: https://poe2db.tw/us/Omen, fetched 2026-12-17
 
 ### Omen of Dextral Crystallisation
@@ -1077,6 +1187,12 @@ The next alloy, Perfect essence or corrupted essence removes only a suffix;
 alloys are named since 1.0, as for the Sinistral one (label: documented;
 https://pathofexile2.com/community/post/683, posted 2026-12-08, read
 2026-12-17).
+
+With it Essence of Hysteria took no prefix and 200 suffixes in 200 tries on
+the same ring, also with three suffixes on it, the side its modifier lands on
+(100 of 100); the other essences and the alloys as for the Sinistral one
+(label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23).
 
 Source: https://poe2db.tw/us/Omen, fetched 2026-12-17
 
@@ -1103,6 +1219,13 @@ Source: https://poe2db.tw/us/Omen, fetched 2026-10-28
 
 The next desecration of a weapon or a piece of jewellery is guaranteed an
 Ulaman modifier.
+
+Since the game's patch 1.0.1 the three lord omens work on swords, traps and
+daggers (label: documented; the notes as copied at
+https://patchbot.io/games/path-of-exile-2/articles/2837-101-patch-notes, read
+2026-12-24). An omen acts only on a desecration, so those classes can be
+desecrated too. Whether a belt or a quiver counts is not stated, and the
+helper names no lord omen on either.
 
 The lord omens (this one, the Liege and the Blackblooded) are used together
 with a Sinistral or Dextral Necromancy omen on the same desecration: the
@@ -1389,9 +1512,19 @@ Catalysts drop from Breach. Each adds quality to a ring or amulet (the plain
 ones) or to a jewel (the Refined ones) that strengthens one kind of modifier,
 and replaces any other quality type already on the item. Essence of the Breach
 raises the cap on jewellery quality; Omen of Catalysing Exaltation spends the
-quality to favour that kind on the next Exalted Orb. How much quality one
-catalyst adds and how quality scales a modifier are not stated (see Gaps).
+quality to favour that kind on the next Exalted Orb. How quality scales a
+modifier's values is not stated (see Gaps).
 One entry per family; each family has a plain and a Refined version.
+
+The quality a catalyst gives falls as the item level rises. Flesh Catalysts
+taking a ring from 0% to 20%, the mean of 200 runs: 1.0 at item level 1, 2.0
+at 20, 3.0 at 40, 7.0 at 60, 10.0 at 75, 16.8 at 82 and 16.9 at 100. At the top
+one adds 1%, and 2% about one time in five. Only those seven item levels and
+that one catalyst were counted
+(label: simulator (Craft of Exile 2), not measured in game;
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23).
+The helper takes these counts for every catalyst, and the next counted level's
+for an item level between two of them.
 
 The codex says that in 0.5 catalysts come only from the Genesis Tree, not
 from Breach as above, and gives the quality caps: 20% normally, 50% on a
@@ -1668,9 +1801,12 @@ https://beta.craftofexile.com/?game=poe2, read and tried 2026-12-22, its
   Orb never fractures a mark (0 of 200), though the simulator counts the mark
   towards the four modifiers the orb needs. The helper does not count it:
   GGG's text asks for four fracturable modifiers, and that wins over the
-  simulator (the owner's decision, 2026-12-22). Whether a Perfect essence, an
-  alloy or a liquid emotion can take a mark was not tried; the helper counts
-  it as one they may take (`swap-removal-takes-mark`, not established).
+  simulator (the owner's decision, 2026-12-22). Essence of Hysteria took a mark
+  beside two ordinary modifiers in 56 to 72 of 200 tries, and it and Swift
+  Alloy took it every time where an omen left them nothing else (2026-12-24;
+  simulator (Craft of Exile 2), not measured in game). A Perfect essence and a
+  liquid emotion were not tried. The helper counts a mark as one they may all
+  take (`swap-removal-takes-mark`, whose label is still not established).
   Which kind of mark these tries used, a Forgemark or a Bloodmark, is not
   recorded; the helper takes the counts to hold for a Bloodmark and, since
   1.0.5, for a Forgemark too, which is an assumption.
@@ -1800,17 +1936,25 @@ Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
 
 A suffix the player chooses becomes a Bloodmark: Bloodvial of Komaki on a
 weapon, of Eldra on armour, of Rithva on an amulet or ring, of Sevira on an
-amulet or belt. Bloodstone of Sevira is listed with no effect text (see
-Gaps). poe2db lists no Bloodforged modifier for bucklers, the three shield
-classes, foci, sceptres, quivers or jewels.
+amulet or belt. The game's patch 1.0.1 gave Eldra's vial Bloodforged
+modifiers for shields, bucklers and foci (label: documented; the notes as
+copied at
+https://patchbot.io/games/path-of-exile-2/articles/2837-101-patch-notes, read
+2026-12-24), and poe2db lists two for sceptres, which take Komaki's. It lists
+none for quivers and jewels. A Bloodstone of Sevira, which poe2db listed
+without an effect on 2026-12-17, was gone from its lists on 2026-12-24.
 
-Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17
+Source: https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-24
 
 ### Bloodforged modifiers
 
 What a forged Bloodmark leaves. poe2db's class pages list them apart from the
-ordinary modifiers: 173 rows on the pages of 20 classes, every one a suffix
-named `of Blood` of modifier level 65, with no tiers. On armour the list
+ordinary modifiers: 194 rows on the pages of 26 classes (every one but Jewels
+and Quivers; 173 rows and 20 classes before the game's patch 1.0.1), every one
+a suffix named `of Blood` of modifier level 65, with no tiers. Two of the new
+ones share their line with another suffix: +2-4% to maximum Block chance on
+shields and bucklers with a desecrated one of +1-2%, and 75-100% reduced
+Critical Damage Bonus on Targes with an ordinary one of 21-54%. On armour the list
 differs by attribute variant. Every row's weight is the placeholder poe2db
 writes where it knows none, so how likely each is is not established. The
 helper keeps the lists per class (`apps/crafting-helper/data/classes/`,
@@ -2168,6 +2312,8 @@ a better source or measures it in the game.
 - **What 1.0 left open** (2026-12-17). The full list, with the check that
   would settle each point and what the helper does until then, is in
   [`patch-1-0.md`](patch-1-0.md#not-established).
+- **What the game's patch 1.0.1 left open** (2026-12-24) is in
+  [`patch-1-0-1.md`](patch-1-0-1.md#not-established) in the same form.
 - **Affix limits** (answered 2026-10-29). A Magic item carries one prefix
   and one suffix, a Rare three and three: poe2db's Greater Orb of
   Augmentation page (https://poe2db.tw/us/Greater_Orb_of_Augmentation) gives
@@ -2176,11 +2322,13 @@ a better source or measures it in the game.
   gives the split. See Item basics.
 - **Omen stacking and slot edge cases.** Whether Omen of Greater Exaltation
   with a Sinistral or Dextral Exaltation omen adds two modifiers of that
-  side, whether Greater Exaltation needs two free slots, whether an Exalted
-  Orb lands on the open side when the other is full, and whether whittling
-  picks by modifier level are not established (community guides or inference
+  side, whether Greater Exaltation needs two free slots, and whether an
+  Exalted Orb lands on the open side when the other is full are not
+  established (community guides or inference
   only). They are labelled, with their sources, in
-  `docs/models/crafting-slots-spec.md`. That a fractured modifier is never
+  `docs/models/crafting-slots-spec.md`. That Whittling picks by modifier level
+  was answered in the simulator on 2026-12-23 (see Omen of Whittling). That a
+  fractured modifier is never
   removed is documented since 1.0 (https://poe2db.tw/us/Keywords, fetched
   2026-12-17).
 - **Omen of Recombination**: listed with no effect text on poe2db. A
@@ -2197,8 +2345,10 @@ a better source or measures it in the game.
 - **Which essences are "corrupted".** The Crystallisation omens name them;
   the essence page does not label any. Essence of the Abyss is one (poe2db's
   Essence of the Abyss page, fetched 2026-10-30, gives its type).
-  Hysteria, Delirium, Horror, Insanity and the Breach, the other single-tier
-  ones, are the likely rest of the set, not checked.
+  Answered in the simulator (2026-12-23): Hysteria, Delirium, Horror, Insanity
+  and the Breach, the other single-tier ones then in the game, obey the omens
+  too (see Omen of Sinistral Crystallisation). The two the game's patch 1.0.1
+  added, Essence of the Sanguar and Bloodbound Essence, were not tried.
 - **Essence of the Abyss** (answered 2026-12-21). The next desecration
   always replaces the mark with an unrevealed modifier of a higher tier
   (https://poe2db.tw/us/Keywords, 2026-12-17). The last open point, whether
@@ -2219,15 +2369,15 @@ a better source or measures it in the game.
   was; which modifier Omen of Whittling takes beside one; how marks forged
   together exclude each other; by what weights a Bloodforged modifier is
   picked; whether the amulet's two vials split its list in the game as they
-  do in Craft of Exile 2; whether the bench charges anything; and what
-  Bloodstone of Sevira does. An Upgrading Forgemark's fractured result left
+  do in Craft of Exile 2; and whether the bench charges anything. An Upgrading Forgemark's fractured result left
   this list on 2026-12-22: the owner's sword shows it.
 - **Homogenising omens**: what "the same type" matches (family, tag group).
 - **Omen of Whittling**: a fractured modifier is never removed (label:
-  documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). Still
-  open: how a tie between equal-level modifiers is broken, whether Whittling
-  takes the next-lowest modifier when the lowest is fractured, and whether a
-  desecrated modifier can be its target.
+  documented; https://poe2db.tw/us/Keywords, fetched 2026-12-17). Answered in
+  the simulator (2026-12-23; see Omen of Whittling): it picks by modifier
+  level, a tie is broken at random, and a fractured lowest one is passed over
+  for the next. Still open: whether a desecrated modifier can be its target,
+  and what it takes beside a mark.
 - **Divine Orb** on fractured and desecrated modifiers, answered in part:
   the codex
   (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#fracture,
@@ -2237,9 +2387,12 @@ a better source or measures it in the game.
 - **Mirror of Kalandra**: that a mirrored item is locked is long-standing
   knowledge, not stated on the page.
 - **Shards**: how many combine into a whole orb.
-- **Catalysts**: quality added per catalyst, the normal cap, and how quality
-  scales the favoured modifiers; how much Catalysing Exaltation raises the
-  chance. Answered in part by the codex
+- **Catalysts**: how quality scales the favoured modifiers' values. The
+  quality one catalyst adds and Catalysing Exaltation's favour at 20% quality
+  were answered in the simulator on 2026-12-23 (see Catalysts and Omen of
+  Catalysing Exaltation); other catalysts, other item levels and the favour at
+  other qualities were not counted. The caps, and the favour before that, are
+  the codex's
   (https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#quality
   and its #omens section, read 2026-10-30): a 20% normal cap (50% on a
   Breach Ring, 65% with Genesis Tree nodes) and a favour of about five
@@ -2248,8 +2401,7 @@ a better source or measures it in the game.
   before), leaving out quality granted by another source
   (https://pathofexile2.com/community/post/683, read 2026-12-17). Whether
   the Genesis Tree's extra counts as the item's own quality was not read, so
-  whether 65% still holds is not established. Quality per catalyst,
-  and how quality scales a modifier's values, are still open.
+  whether 65% still holds is not established.
 - **Fluxes**: how a converted resistance's tier and value map onto the new
   element, except a Void Flux's tier on a cold resistance
   (`void-flux-cold-tiers`, the simulator's reading, 2026-12-21), and whether
@@ -2260,14 +2412,15 @@ a better source or measures it in the game.
   every equipment desecrated modifier on the page is level 65; whether the
   page lists only one tier per modifier is not established. The codex calls
   the Gnawed limit a modifier level in one section and an item level in
-  another (see Desecration). On poe2db's 1.0 pages (fetched 2026-12-17) no
-  usable spawn weight is published for desecrated modifiers, jewels, the
-  seven new classes (Tower Shields, Crest Shields, Targes, One Hand Swords,
-  Two Hand Swords, Daggers, Traps) and the body armours of all three
-  attributes, nor for 265 tiers on the other equipment pages, which show
-  the placeholder 1. The weights that remain are from before 1.0; whether
+  another (see Desecration). On poe2db's pages (fetched 2026-12-24) no
+  usable spawn weight is published for desecrated modifiers, jewels, six
+  new classes (Tower Shields, Crest Shields, Targes, One Hand Swords,
+  Two Hand Swords, Traps) and the body armours of all three
+  attributes, nor for 267 tiers on the other equipment pages, which show
+  the placeholder 1. The weights that remain, but the Daggers', are from
+  before 1.0; whether
   they still hold is not established. Craft of Exile 2's data fills the
-  1,485 placeholder tiers outside the jewels (Item basics, "Spawn
+  1,330 placeholder tiers outside the jewels (Item basics, "Spawn
   weight"); where it has those weights from is not established, and the
   jewels and the desecrated modifiers still have none.
 - **Altered Collarbone**: which modifiers are "otherworldly".

@@ -108,7 +108,8 @@ pub fn embedded_class(position: usize) -> &'static ClassData {
         let (file, text) = EMBEDDED_CLASSES[position];
         let mut data: ClassData = serde_json::from_str(text)
             .unwrap_or_else(|e| panic!("embedded data/{file} does not parse: {e}"));
-        data.apply_overrides(&weight_overrides().rows)
+        let overrides = weight_overrides();
+        data.apply_overrides(&overrides.patches, &overrides.rows)
             .unwrap_or_else(|e| panic!("embedded data/{file}: {e}"));
         data.add_essence_only();
         data

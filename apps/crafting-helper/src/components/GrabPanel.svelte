@@ -1,11 +1,13 @@
 <script lang="ts">
-  // Craft mode none, nothing grabbed: M3's empty state, unchanged. How to
-  // grab: the game's own Ctrl+Alt+C, then the app's hotkey or Ctrl+V here.
+  // Craft mode none, nothing grabbed: M3's empty state. How to grab: the
+  // game's own Ctrl+Alt+C, then the app's hotkey or Ctrl+V here. Under it,
+  // what the caller adds (*Plan without an item*).
+  import type { Snippet } from 'svelte';
   import type { View } from '../ipc';
   import GrabSteps from './GrabSteps.svelte';
   import GrabbedText from './GrabbedText.svelte';
 
-  let { view }: { view: View } = $props();
+  let { view, children }: { view: View; children?: Snippet } = $props();
 </script>
 
 <section class="panel" aria-labelledby="grab-title">
@@ -14,6 +16,7 @@
     <p>Nothing grabbed yet. To grab an item:</p>
     <GrabSteps hotkey={view.hotkey} />
   </div>
+  {@render children?.()}
   {#if view.grab}
     <GrabbedText grab={view.grab} open />
   {/if}

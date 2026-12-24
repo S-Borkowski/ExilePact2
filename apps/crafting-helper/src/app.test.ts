@@ -432,6 +432,8 @@ describe('the craft window', () => {
       'craft-last-resort-step': 'Doom Loop',
       'craft-forge-awaited': 'Doom Loop',
       'craft-bloodforged-target': 'Doom Loop',
+      'craft-imaginary': 'Sapphire Ring',
+      'craft-imaginary-targets': 'Sapphire Ring',
       'grab-unknown-mark': "Can't plan this item",
       'trade-empty': 'Find a base on trade',
       'trade-picking': 'Find a base on trade',
@@ -441,6 +443,10 @@ describe('the craft window', () => {
       'trade-floor': 'Find a base on trade',
       'trade-fractured': 'Find a base on trade',
       'trade-from-craft': 'Find a base on trade',
+      'trade-craft-start': 'Find a base on trade',
+      'trade-several-bases': 'Find a base on trade',
+      'trade-any-base': 'Find a base on trade',
+      'trade-any-none-fits': 'Find a base on trade',
       'cost-priced': 'Doom Loop',
       'cost-compared': 'Cord Snare',
       'cost-base-price': 'Cord Snare',
@@ -509,7 +515,7 @@ describe('the craft window', () => {
       'Prefixes · 0 chosen',
       'Suffixes · 3 chosen',
       'Desecrated · 0 chosen',
-      'Added only by an essence · 0 chosen',
+      'Added only by an essence or alloy · 0 chosen',
       'Bloodforged · 0 chosen',
     ]);
     expect(targets.querySelectorAll('fieldset.choices[data-group="prefixes"] input[type="checkbox"]')).toHaveLength(
@@ -616,7 +622,7 @@ describe('the craft window', () => {
       'Prefixes · 1 chosen',
       'Suffixes · 1 chosen',
       'Desecrated · 0 chosen',
-      'Added only by an essence · 0 chosen',
+      'Added only by an essence or alloy · 0 chosen',
       'Bloodforged · 0 chosen',
     ]);
     for (const name of ['+# to maximum Mana', '+# to Strength']) {
@@ -1291,19 +1297,20 @@ describe('the craft window', () => {
   });
 
   it('essence_only_group_names_its_essence', async () => {
-    // `craft-essence-target` (1.0.2): the modifiers only an essence adds are
-    // a group of their own, after the desecrated one; each row names its
-    // essence, Rust's words, and the chosen Ice target names it too. A
+    // `craft-essence-target` (1.0.2): the modifiers only an essence or an
+    // alloy adds are a group of their own, after the desecrated one; each row
+    // names it, Rust's words, and the chosen Ice target names it too. A
     // second one is disabled with Rust's reason while Ice's is chosen.
     const view = fixtureView('craft-essence-target');
     const p = view.craft.planning!;
     expect(p.choices.essence.length).toBeGreaterThan(1);
+    expect(p.choices.essence.some((c) => c.essence?.endsWith(' Alloy'))).toBe(true);
     const { root } = await render(view);
     const targets = root.querySelector('.targets')!;
     const groups = [...targets.querySelectorAll('fieldset.choices')].map((g) => g.getAttribute('data-group'));
     expect(groups.filter((g) => g !== 'bloodforged').at(-1)).toBe('essence');
     const group = targets.querySelector('fieldset.choices[data-group="essence"]')!;
-    expect(text(group.querySelector('legend'))).toBe('Added only by an essence · 1 chosen');
+    expect(text(group.querySelector('legend'))).toBe('Added only by an essence or alloy · 1 chosen');
     const rows = [...group.querySelectorAll('li')];
     expect(rows).toHaveLength(p.choices.essence.length);
     p.choices.essence.forEach((c, i) => {
@@ -2414,7 +2421,7 @@ describe('the fracture offer and the better route', () => {
     }
     const fracture = fixtureView('cost-better-route-fracture').craft.guiding!.proposal!;
     expect(fracture.alternatives.map((a) => a.kind)).toEqual(['route', 'fracture']);
-    expect(fracture.lead).toMatch(/^Best: Another route from this item, 3 Chaos, \d Exalted against 2 Divine, [\w, ]+ per finished item\.$/);
+    expect(fracture.lead).toMatch(/^Best: Another route from this item, 3 Chaos, \d Exalted against 1 Divine, [\w, ]+ per finished item\.$/);
     // Negative control: Rust's mark and lead, not the page's, shown as sent.
     const view = fixtureView('cost-better-route-fracture');
     const p = view.craft.guiding!.proposal!;

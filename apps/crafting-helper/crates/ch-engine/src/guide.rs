@@ -12,11 +12,12 @@ use std::fmt;
 
 use ch_blueprint::catalogue::{Effect, MarkKind, OmenChange};
 use ch_blueprint::{Goal, Order, Rarity as BpRarity, Side, SideRule, Spanned, Step, Transition};
-use ch_data::Kind;
+use ch_data::{same_lines, Kind};
 use ch_item::Item;
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::data_entries;
+use crate::catalysing::ExaltGrade;
 use crate::context::{
     condition_failures, kind_of, rarity_name, side_word, unknown_mark, Ctx, ModInfo, Refusal, Role,
     State, Switches, Target,
@@ -83,14 +84,22 @@ pub struct Guide {
     /// ([`Engine::last_resort_offer`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub last_resort: bool,
+    /// The orb the craft's slams take catalysts with (the same spec,
+    /// "Catalysing Exaltation in state order"), as its route was planned
+    /// ([`Route::catalysing`]). Kept to the craft's end, whatever the prices
+    /// do meanwhile. Off in a guide saved without it, and left out while it
+    /// is off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalysing: Option<ExaltGrade>,
 }
 
 impl Guide {
-    /// Both of the craft's switches.
+    /// The craft's switches.
     pub fn switches(&self) -> Switches {
         Switches {
             marks: self.marks,
             last_resort: self.last_resort,
+            catalysing: self.catalysing,
         }
     }
 }
@@ -233,7 +242,7 @@ impl Engine {
         self.start_with(blueprint, item, targets, blocked, switches)
     }
 
-    /// [`Engine::start`] with both of the craft's switches, which the guide
+    /// [`Engine::start`] with the craft's switches, which the guide
     /// keeps ([`Guide::switches`]).
     pub fn start_with(
         &self,
@@ -272,6 +281,7 @@ impl Engine {
             status: Status::Active,
             marks: switches.marks,
             last_resort: switches.last_resort,
+            catalysing: switches.catalysing,
         };
         let next = if state {
             walk_state(&mut guide, &ctx, &st, steps, None)
@@ -902,7 +912,8 @@ fn fit_reasons(
                 continue;
             }
         }
-        if !m.unrevealed && m.mod_id.is_none() && !essence_lines.contains(&m.templates) {
+        let essence = essence_lines.iter().any(|l| same_lines(l, &m.templates));
+        if !m.unrevealed && m.mod_id.is_none() && !essence {
             reasons.push(format!(
                 "the new modifier `{}` does not join the data",
                 m.shown()
@@ -1127,8 +1138,8 @@ mod tests {
         let engine = Engine::shipped().unwrap_or_else(|_| panic!("shipped blueprints do not load"));
         let list: Vec<Target> = targets.iter().map(|(id, floor)| Target::new(*id, *floor)).collect();
         let on = Switches {
-            marks: false,
             last_resort: true,
+            ..Switches::default()
         };
         let (before, after) = (amulet(before), amulet(after));
         let started = engine

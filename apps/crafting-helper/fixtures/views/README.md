@@ -25,8 +25,8 @@ the targets and the whittling route chosen:
 - `craft-planning`: planning, the route previewed: the orbs' odds and the
   reveal's estimate known, each naming poe2db's pre-1.0 weights and Craft
   of Exile 2's for the five ring suffix tiers poe2db shows only its
-  placeholder for (`5 of 178 tier weights from Craft of Exile 2 read
-  2026-12-17`), and the desecration's `odds unknown: …`, pointing at the
+  placeholder for and the 31 ring tiers the game's patch 1.0.1 changed (`36
+  of 178 tier weights from Craft of Exile 2 read 2026-12-24`), and the desecration's `odds unknown: …`, pointing at the
   reveal. This is the view the pages' tests read `odds unknown` from:
   since the looked-up weights, no other route step of these views is
   unknown but a desecration's. Each step line
@@ -183,7 +183,7 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   maximum Mana target) with maximum Mana T4 and Fire Resistance T4 on the
   Chaos reroll (`chaos-reroll`): two annulments, each naming the fractured
   Mana as staying, then the Perfect Chaos Orb with its average tries
-  (`On average 23 tries.`); the route's chance (`certain that the craft
+  (`On average 24 tries.`); the route's chance (`certain that the craft
   finishes, misses and loops counted (weights from Craft of Exile 2 read
   …; pre-1.0 weights from poe2db fetched …)`) and its average uses. The
   four fluxes are blocked for this craft, so the route is the Chaos Orb
@@ -228,7 +228,8 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   annulment, then the bone), so its chance is known.
 - `craft-essence-target` (since 1.0.2): `fractured-essence-swap` on the
   owner's Talisman with Perfect Essence of Ice's own modifier, a target
-  only an essence adds, among its targets. The targets carry that
+  only an essence adds, among its targets; its group holds the class's
+  alloy modifiers too (1.0.7). The targets carry that
   essence's name in their `essence` group and on the chosen target; the
   route's first step uses Perfect Essence of Ice, and its chance follows
   both takes of the swap's removal (`essence-takes-desecrated`).
@@ -297,6 +298,24 @@ Five views since 1.0.5, the first three on another constructed ring of
   mark in a wording the item reader does not know (`Grand Forgemark`, a made-up
   one): refused, the line quoted and where to report it.
 
+Two views plan without an item (`plan_base`), nothing grabbed: a white
+Sapphire Ring at the default item level, 82. They and `trade-craft-start`,
+which opens the trade panel over such a craft, alone carry `imaginary`
+(that nobody holds the item and its routes start from a white one, and why
+*Start crafting* is off), and `can_accept` is false in all three:
+
+- `craft-imaginary` (`craft-imaginary.json`): the base just planned, no target
+  chosen.
+- `craft-imaginary-targets` (`craft-imaginary-targets.json`): the three
+  resistances of `craft-planning` as its targets, with the route, chance and
+  tries a white ring has.
+
+Every view but a guiding one carries the picker of *Plan without an item*
+(`craft.plan_base`): every item class, the default level and, in those two
+views and `trade-craft-start` alone, the class chosen, its base types and the
+base planned. A guiding
+view has `null` there.
+
 A planning view of a class that has Bloodforged modifiers carries their
 group; one of a class that has none (quivers, jewels) leaves it out.
 
@@ -348,8 +367,8 @@ screenshots):
 Every view carries the trade panel's part (`trade`), closed in all of them
 but the `trade-*` ones (a closed part carries the selection and the league
 with its note alone; `league_note` is `null` in every view, the league
-being a shipped one). The trade views open the panel over the ring's planning craft,
-which stays as `craft-planning` shows it, each through `set_trade_search`
+being a shipped one). The trade views, but `trade-craft-start`, open the panel
+over the ring's planning craft, which stays as `craft-planning` shows it, each through `set_trade_search`
 as the page sends it (the whole selection), with the default league
 `Conquerors of Wraeclast`:
 
@@ -360,7 +379,8 @@ as the page sends it (the whole selection), with the default league
   Life` (prefix) and `+#% to Fire Resistance` (suffix) picked at Any tier,
   Both slots: every row with its weight from the spawn weights (poe2db's,
   and Craft of Exile 2's for the ring suffix tiers poe2db shows only its
-  placeholder for), the hybrid
+  placeholder for and the ring tiers the game's patch 1.0.1 changed), the
+  hybrid
   in the not-searchable list, the count line asking for two, the link built
   and the search enabled.
 - `trade-one-side`: the same base with two suffixes picked (fire and cold
@@ -372,30 +392,58 @@ as the page sends it (the whole selection), with the default league
 - `trade-floor`: Boots, Bangled Sandals, the item level left blank,
   `#% increased Movement Speed` picked at least T2: `suggested_item_level`
   is 65 (the tier's item level), the selection's `item_level` stays
-  `null`, and the link's item-level filter is 65. Every other view's
-  `suggested_item_level` is `null` (no floor picked, or the panel closed).
+  `null`, and the link's item-level filter is 65. Every other view's but
+  `trade-from-craft`'s and `trade-craft-start`'s `suggested_item_level` is
+  `null` (no floor picked, or the panel closed).
 - `trade-fractured` (since 1.0.1): the jewel base of
   `trade-default-weight` with *Search for* on "A rare base with a fractured
-  modifier" (`selection.fractured` true; every other view has it false) and
+  modifier" (`selection.search_for` `fractured`; every other view's is
+  `magic`, but `trade-craft-start`'s) and
   its first prefix picked: the count line asks for a rare item with that
   modifier fractured, the link is built and the search enabled. The one
   suffix the trade site lists no fractured stat for (`Recover #% of maximum
   Mana on Kill`) carries `fractured_reason`, `no fractured stat for this
   modifier on the trade site`, for the page to disable; every other row's is
   `null`. Each real weight's row in the other trade views carries
-  `weight_from` (`weight: pre-1.0, poe2db fetched 2026-12-17`, with `; Craft
-  of Exile 2 read 2026-12-17` for a pool holding its weights); a default's
+  `weight_from` (`weight: pre-1.0, poe2db fetched 2026-12-24`, with `; Craft
+  of Exile 2 read 2026-12-24` for a pool holding its weights); a default's
   is `null`.
 - `trade-from-craft` (since 1.0.2): the panel opened over the planning
   ring craft, filled from it: class Rings, base Amethyst Ring, the three
   resistances picked at their floor in force (3), `craft_mods` holding
   those three, rarest first, and out of the Prefixes and Suffixes lists,
   `suggested_item_level` 60 (the floor tier's level), and the status line
-  saying how many were filled. In every other trade view the selection
-  was edited after the fill, so the fill's status line is gone (`null`).
+  saying how many were filled. In every other trade view but
+  `trade-craft-start` the selection was edited after the fill, so the fill's
+  status line is gone (`null`).
 - `trade-refused`: after `trade-picking`, a `set_trade_search` naming a
   base type Rings does not have (Iron Mitts): the error status line, the
   selection and the link as they were.
+- `trade-craft-start` (`trade-craft-start.json`): the panel opened over a
+  craft planned on an item nobody holds (a Sapphire Ring, four targets at
+  T3; nothing grabbed), so *Search for* is a base to finish the craft
+  (`selection.search_for` `craft_start`, `strength` `as_good_as_hardest`):
+  the count line says in plain words what is asked for, the minimum sum, what
+  "hardest" means and that results come cheapest first; the two prefixes are
+  wanted below their two best tiers, and the engine does not make a magic base
+  rare with such a prefix, so `search_notes` says magic bases are left out and
+  which tier of which picks would include them, then what to look at before
+  buying; the one entry of
+  `searches` `asks` for rare bases and the sum, and the link leaves `:` and
+  `,` literal.
+- `trade-several-bases` (`trade-several-bases.json`): Gloves, three base
+  types chosen (`selection.bases`), Life and increased Armour picked: two
+  entries of `searches` with a link, and Barbed Bracers with none and
+  `why_not`, `Cannot roll #% increased Armour.`; that row's `lacked_by`
+  names the base too. `link` is `null`, `can_search` false and the panel's
+  `why_not` `null`: each base type opens its own.
+- `trade-any-base` (`trade-any-base.json`): the same picks with any base type
+  (`selection.any_base`): one `link` by the class, no `searches`, and
+  `skip_line` naming the kinds of base the site still shows that cannot roll
+  every pick.
+- `trade-any-none-fits` (`trade-any-none-fits.json`): any Gloves with
+  increased Armour and increased Evasion Rating picked, which no kind of base
+  rolls together: no link, and `why_not` says so.
 
 The prices (`crafting-helper-1-0-cost`): every view above is made with
 *Show average cost* off and carries no `prices` field at all (absent, not
@@ -425,7 +473,7 @@ the planning view `base_price`; every other view lacks the fields
 the orbs (`1 Divine, 5 Chaos, 4 Exalted`), its `amounts` the parts shown.
 
 - `cost-priced`: the ring with a fractured target on the Chaos reroll
-  route, which always finishes: `9 Chaos, 2 Exalted per attempt`
+  route, which always finishes: `9 Chaos, 5 Exalted per attempt`
   with the chance's label, each step's (`3 Exalted on average`), and the Perfect Chaos Orb (4 traded) marked thinly traded.
   The four fluxes are blocked for this craft, so the route is the Chaos
   Orb loop (since 1.0.2 a flux would turn the Cold Resistance into the
@@ -479,10 +527,9 @@ the orbs (`1 Divine, 5 Chaos, 4 Exalted`), its `amounts` the parts shown.
   Both alternatives are `Cheaper` and ranked by cost, the cheapest
   first: another route (`3 Chaos, 1 Exalted` to finish), marked
   `Cheapest` and named by the lead line `Best: Another route from this
-  item, 3 Chaos, 1 Exalted against 2 Divine, 2 Chaos, 6 Exalted per
+  item, 3 Chaos, 1 Exalted against 1 Divine, 7 Chaos, 1 Exalted per
   finished item.`, then
-  `"kind": "fracture"` (fracture Fire Resistance, `1 Divine, 5 Chaos, 4
-  Exalted`, with the
+  `"kind": "fracture"` (fracture Fire Resistance, `9 Chaos`, with the
   gamble's `odds`, `text` and `detail`): three columns, every one always
   finishing (`chance` `certain`, `chance_words` `always finishes (misses
   are retried)`; the Fracturing Orb cannot miss here, every modifier it
@@ -502,9 +549,9 @@ the orbs (`1 Divine, 5 Chaos, 4 Exalted`), its `amounts` the parts shown.
   `chance` and `chance_words` are both `~78%`, never `always finishes`, its
   `average_uses` count the Fracturing Orb 1.3 times to finish, and its
   `least` (`4 Chaos`) is below its `to_finish`
-  (`1 Divine, 12 Chaos, 2 Exalted`). The one alternative, another route
+  (`1 Divine, 8 Chaos, 4 Exalted`). The one alternative, another route
   from the item (`always finishes (misses are retried)`, at least
-  `3 Chaos, 2 Exalted` and on average `1 Divine, 10 Chaos, 6 Exalted` to
+  `3 Chaos, 2 Exalted` and on average `1 Divine, 7 Chaos, 7 Exalted` to
   finish), is `More likely and
   cheaper`, marked `Cheapest` (the
   boots of `tests/better_route.rs`

@@ -64,6 +64,8 @@ describe('the TypeScript IPC types', () => {
       'craft-last-resort-step': ['paste', true, 'info', false, 'guiding', false],
       'craft-forge-awaited': ['paste', true, 'info', false, 'guiding', false],
       'craft-bloodforged-target': ['paste', true, 'info', false, 'planning', false],
+      'craft-imaginary': [null, null, 'info', false, 'planning', false],
+      'craft-imaginary-targets': [null, null, 'info', false, 'planning', false],
       'grab-unknown-mark': ['paste', true, 'info', false, 'refused', false],
       'trade-empty': ['paste', true, 'info', false, 'planning', true],
       'trade-picking': ['paste', true, null, false, 'planning', true],
@@ -73,6 +75,10 @@ describe('the TypeScript IPC types', () => {
       'trade-floor': ['paste', true, null, false, 'planning', true],
       'trade-fractured': ['paste', true, null, false, 'planning', true],
       'trade-from-craft': ['paste', true, 'info', false, 'planning', true],
+      'trade-craft-start': [null, null, 'info', false, 'planning', true],
+      'trade-several-bases': ['paste', true, null, false, 'planning', true],
+      'trade-any-base': ['paste', true, null, false, 'planning', true],
+      'trade-any-none-fits': ['paste', true, null, false, 'planning', true],
       'prices-asking': [null, null, null, false, 'none', false],
       'prices-ready': [null, null, null, false, 'none', false],
       'prices-none': [null, null, null, false, 'none', false],
@@ -319,6 +325,24 @@ describe('the TypeScript IPC types', () => {
       'view.trade.not_searchable[0].reason: missing',
       'view.trade.suggested_item_level: expected an unsigned integer',
       'view.trade.link: expected a string',
+    ]);
+    // Several bases and the search for a base to finish a craft (the
+    // imaginary base's change), each drift named where it is.
+    const badStart = fixtureView('trade-craft-start');
+    const startSelection = badStart.trade.selection as unknown as Record<string, unknown>;
+    startSelection.search_for = 'rare';
+    startSelection.strength = 'strong';
+    startSelection.fractured = false;
+    delete startSelection.any_base;
+    (badStart.trade.searches[0] as unknown as Record<string, unknown>).base = null;
+    delete (badStart.trade as unknown as Record<string, unknown>).skip_line;
+    expect(viewProblems(badStart)).toEqual([
+      'view.trade.selection.any_base: missing',
+      'view.trade.selection.search_for: "rare" is not one of magic|fractured|craft_start',
+      'view.trade.selection.strength: "strong" is not one of at_least_one|as_good_as_hardest|two_or_more',
+      'view.trade.selection.fractured: not in the TypeScript types',
+      'view.trade.searches[0].base: expected a string',
+      'view.trade.skip_line: missing',
     ]);
   });
 

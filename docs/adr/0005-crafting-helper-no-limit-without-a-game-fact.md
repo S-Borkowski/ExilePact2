@@ -95,12 +95,36 @@ For the route order once the bone routes name every class:
   that class out of the bone routes again
   ([`patch-1-0.md`](../crafting-helper/patch-1-0.md) § "Not established").
 - Desecrations on the four weapon classes name no lord omen: the lord
-  omens' classes are a kept limit (`lord-omen-classes`).
+  omens' classes are a kept limit (`lord-omen-classes`). (Until 1.0.7; see
+  the next section.)
 - On an item where the essence swap's essence adds a target, the swap is
   offered before the many-class routes, so their numbers move by one; on
   any other item the order of the old classes' routes is unchanged.
 - A dagger's fractured base now leads with `close-a-side`, whose chance is
   unknown, where it led with the essence swap's certain route.
+
+## 2026-12-24: the game's patch 1.0.1 answers the jawbone, for 1.0.7
+
+The notes of the game's patch 1.0.1 (as copied by patchbot; GGG's own post
+did not load) say that Omen of the Sovereign, the Liege and the Blackblooded
+now work on swords, traps and daggers. That is the game fact this record asks
+for, and it moves two things:
+
+- **The lord omens' limit widens.** One Hand Swords, Two Hand Swords, Daggers
+  and Traps are in `LORD_CLASSES`, so a desecration there for a lord's
+  modifier names that lord's omen beside the Necromancy omen
+  (`a_dagger_desecration_names_its_lord_omen`, which replaced
+  `a_dagger_desecration_names_no_lord_omen`). Belts and Quivers still take
+  none. That is our reading of "weapon or jewellery", so `lord-omen-classes`
+  stays not established for them.
+- **The jawbone on these classes is documented.** The omens act only on a
+  desecration, so the classes can be desecrated, and poe2db's text gives a
+  jawbone for any rare weapon. `jawbone-new-weapons` left the list of facts
+  not established and every blueprint's `relies_on`; no route warns of it any
+  more. Nobody here has seen such a desecration in the game.
+
+The sections below record what 1.0.2 built and measured, and stay as they
+were.
 
 ## Reach
 

@@ -14,7 +14,13 @@ pub struct Row {
     pub tier: u32,
     pub ilvl: u32,
     pub weight: u64,
+    /// The day the other source was read, where its weight stands in for
+    /// the class file's ([`counted_rows`]).
+    pub read: Option<String>,
 }
+
+/// The shipped looked-up weights, as the file holds them.
+const OVERRIDES: &str = include_str!("../../../../data/weight-overrides.json");
 
 /// The class file of `name` as JSON.
 pub fn raw_class(name: &str) -> Value {
@@ -64,6 +70,7 @@ pub fn raw_rows(name: &str, variant: &str, item_level: u32, side: &str) -> Vec<R
                 tier: t["tier"].as_u64().unwrap() as u32,
                 ilvl: t["ilvl"].as_u64().unwrap() as u32,
                 weight: t["weight"].as_u64().unwrap(),
+                read: None,
             };
             if row.ilvl <= item_level {
                 rows.push(row);
@@ -71,6 +78,26 @@ pub fn raw_rows(name: &str, variant: &str, item_level: u32, side: &str) -> Vec<R
         }
     }
     assert!(!rows.is_empty(), "{name} {variant} {side}");
+    rows
+}
+
+/// [`raw_rows`] as the app weighs them: where `weight-overrides.json`, read
+/// as JSON too, has a row for a tier, that row's weight and the day it was
+/// read stand in for the class file's.
+pub fn counted_rows(name: &str, variant: &str, item_level: u32, side: &str) -> Vec<Row> {
+    let file: Value = serde_json::from_str(OVERRIDES).unwrap();
+    let mut rows = raw_rows(name, variant, item_level, side);
+    for o in file["rows"].as_array().unwrap() {
+        if o["class"] != name || o["variant"] != variant {
+            continue;
+        }
+        let same = |r: &&mut Row| o["mod"] == r.id.as_str() && o["tier"] == r.tier;
+        if let Some(row) = rows.iter_mut().find(same) {
+            assert_eq!(o["poe2db"], row.weight, "{o}");
+            row.weight = o["weight"].as_u64().unwrap();
+            row.read = Some(o["read"].as_str().unwrap().to_string());
+        }
+    }
     rows
 }
 
@@ -135,4 +162,22 @@ pub fn raw_pair(name: &str, variant: &str, id: &str, tier: u32) -> [f64; 2] {
 /// The basis of a chance worked from poe2db's weights.
 pub fn weight_basis(hits: u64, total: u64, fetched: &str) -> String {
     format!("{hits} of {total} weight, pre-1.0 weights from poe2db fetched {fetched}")
+}
+
+/// The basis of a chance worked from [`counted_rows`]: poe2db's weights, and
+/// how many of the tiers count Craft of Exile 2's instead.
+pub fn counted_basis(hits: u64, rows: &[Row], fetched: &str) -> String {
+    let poe2db = weight_basis(hits, total(rows), fetched);
+    let reads: Vec<&String> = rows.iter().filter_map(|r| r.read.as_ref()).collect();
+    match reads.first() {
+        None => poe2db,
+        Some(read) => {
+            assert!(reads.iter().all(|r| r == read), "one snapshot, read on one day");
+            format!(
+                "{poe2db}, {} of {} tier weights from Craft of Exile 2 read {read}",
+                reads.len(),
+                rows.len()
+            )
+        }
+    }
 }

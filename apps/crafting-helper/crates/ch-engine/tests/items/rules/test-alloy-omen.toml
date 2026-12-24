@@ -1,8 +1,9 @@
 # A test blueprint (engine tests only): the Celestial Alloy swaps a prefix for
 # its own on a rare wand, held to the prefixes by Omen of Sinistral
-# Crystallisation. The blueprint check accepts it; the engine refuses it at
-# load, since the data matches the alloy to no modifier and the step never
-# binds.
+# Crystallisation. The blueprint check accepts it, and so does the engine:
+# the alloy's own modifier can be a target (2026-12-24). With the Mystic
+# Alloy, which the data matches to no modifier on Wands, the step never binds
+# and the engine refuses it at load.
 id = "test-alloy-omen"
 name = "Test: a crystallised alloy swap"
 classes = ["Wands"]

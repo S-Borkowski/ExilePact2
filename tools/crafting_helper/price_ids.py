@@ -38,7 +38,10 @@ and the reason. Two items with one id stop the run with nothing written: one
 of the two links is then wrong, and a price would be shown beside the wrong
 item. `--market` names a local copy of one hour's answer of the feed; with it
 every row with an id records whether that id was a market key in that hour
-(`seen`), without it `seen` is null. An id that was not seen trading is kept.
+(`seen`). Without it a row keeps the `seen` it has in the file being replaced
+when its id there is the same one, and is null otherwise: a new item, or one
+whose id changed. A file to replace that cannot be read stops the run, since
+its `seen` would be lost. An id that was not seen trading is kept.
 
 The output, by default `apps/crafting-helper/data/price-ids.json`, holds
 `schema`, `source_note` and `rows`: one row per catalogue id, each with `id`,
@@ -78,7 +81,7 @@ SOURCE_NOTE = (
     "Base item ids from poe2db's item pages (poe2db.tw; its wiki content is CC BY-NC-SA 3.0), each read "
     "from the page's own Type row on the row's read date; an id is the game's identifier for the item, "
     "by Grinding Gear Games. `seen` says whether the id was a market key in one recorded hour of GGG's "
-    "Currency Exchange feed, and is null when no hour was given. An item without an id says why."
+    "Currency Exchange feed, and is null when no hour was read for it. An item without an id says why."
 )
 ID_PREFIX = "Metadata/Items/"
 FILE_KEYS = ["schema", "source_note", "rows"]
@@ -297,11 +300,27 @@ def market_keys(path: Path) -> set[str]:
     return keys
 
 
+def known_seen(path: Path) -> dict[tuple[str, str], bool | None]:
+    """What the file `extract` is about to replace says of each (catalogue id, base item id); empty without one."""
+    path = Path(path)
+    if not path.is_file():
+        return {}
+    try:
+        _, data = poe2db._read_data(path)
+        return {(row["id"], row["base_item"]): row["seen"] for row in data["rows"] if row["base_item"] is not None}
+    except (UnicodeDecodeError, ValueError, KeyError, TypeError) as err:
+        raise ToolError("%s cannot be read, and replacing it would lose its `seen` (%r); give --market, or another "
+                        "--out" % (path, err)) from None
+
+
 # --------------------------------------------------------------------------
 # The file and its rules
 
-def build(entries: list[dict], links: dict[str, set[str]], cache: Path, keys: set[str] | None = None) -> dict:
-    """price-ids.json from the catalogue's entries, the list pages' links and the cached item pages."""
+def build(entries: list[dict], links: dict[str, set[str]], cache: Path, keys: set[str] | None = None,
+          known: dict[tuple[str, str], bool | None] | None = None) -> dict:
+    """price-ids.json from the catalogue's entries, the list pages' links and the cached item pages.
+
+    `seen` is read from `keys`, one hour's market keys; without them it is what `known` (`known_seen`) says."""
     cache = Path(cache)
     index = poe2db._load_index(cache)
     rows = []
@@ -323,6 +342,8 @@ def build(entries: list[dict], links: dict[str, set[str]], cache: Path, keys: se
             row["why"] = why
         elif keys is not None:
             row["seen"] = row["base_item"] in keys
+        else:
+            row["seen"] = (known or {}).get((row["id"], row["base_item"]))
         rows.append(row)
     return {"schema": SCHEMA, "source_note": SOURCE_NOTE, "rows": rows}
 
@@ -416,9 +437,11 @@ def extract(cache: Path, lists_cache: Path, catalogue: Path | None = None, marke
             out_file: Path | None = None, out=None, lists=poe2db.LIST_PAGES) -> dict:
     """Write price-ids.json from the caches. Returns the data as written."""
     out = out or sys.stdout
+    out_file = Path(out_file) if out_file is not None else DEFAULT_DATA
     entries = load_catalogue(catalogue)
     keys = market_keys(market) if market is not None else None
-    data = build(entries, load_links(lists_cache, lists), cache, keys)
+    known = known_seen(out_file) if keys is None else None
+    data = build(entries, load_links(lists_cache, lists), cache, keys, known)
     shared = _shared_ids(data["rows"])
     if shared:
         raise ExtractError("two items with one id, nothing written: " + "; ".join(shared[:8]))
@@ -427,7 +450,6 @@ def extract(cache: Path, lists_cache: Path, catalogue: Path | None = None, marke
     problems = check_data(data, entries, min_ids=0, required=())
     if problems:
         raise ExtractError("the table breaks the file rules, nothing written: " + "; ".join(problems[:8]))
-    out_file = Path(out_file) if out_file is not None else DEFAULT_DATA
     out_file.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_file.with_name(out_file.name + ".tmp")
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
@@ -443,6 +465,9 @@ def extract(cache: Path, lists_cache: Path, catalogue: Path | None = None, marke
     if keys is not None:
         print("%d of %d ids were market keys in the recorded hour" %
               (sum(1 for row in with_id if row["seen"]), len(with_id)), file=out)
+    else:
+        print("%d of %d ids keep the `seen` of the replaced file" %
+              (sum(1 for row in with_id if row["seen"] is not None), len(with_id)), file=out)
     print("wrote %s: %d rows, %d with an id" % (out_file, len(rows), len(with_id)), file=out)
     return data
 
@@ -485,7 +510,8 @@ def build_parser() -> argparse.ArgumentParser:
     e = sub.add_parser("extract", help="write price-ids.json from the cached pages")
     caches(e)
     e.add_argument("--market", type=Path, default=None,
-                   help="a local copy of one hour's answer of the Currency Exchange feed, to fill `seen` from")
+                   help="a local copy of one hour's answer of the Currency Exchange feed, to fill `seen` from "
+                        "(without it, an unchanged id keeps the `seen` of the file replaced)")
     e.add_argument("--out", type=Path, default=None,
                    help="the file to write (default apps/crafting-helper/data/price-ids.json)")
 

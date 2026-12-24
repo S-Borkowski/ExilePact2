@@ -7,17 +7,21 @@
     {
       "variant": "str",
       "url": "https://poe2db.tw/us/Boots_str",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 89,
+        "AbyssalEye": 3,
+        "Idol": 7,
+        "Rune": 64,
+        "SoulCore": 15,
+        "UniqueRune": 26,
+        "bonded": 90,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 10,
-        "socketable": 114
+        "corruption_upgrade": 10
       },
       "unused_bases": 0,
       "placeholders": {
@@ -28,17 +32,21 @@
     {
       "variant": "dex",
       "url": "https://poe2db.tw/us/Boots_dex",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 89,
+        "AbyssalEye": 3,
+        "Idol": 7,
+        "Rune": 64,
+        "SoulCore": 15,
+        "UniqueRune": 26,
+        "bonded": 90,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 10,
-        "socketable": 114
+        "corruption_upgrade": 10
       },
       "unused_bases": 0,
       "placeholders": {
@@ -49,17 +57,21 @@
     {
       "variant": "int",
       "url": "https://poe2db.tw/us/Boots_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 89,
+        "AbyssalEye": 3,
+        "Idol": 7,
+        "Rune": 64,
+        "SoulCore": 15,
+        "UniqueRune": 26,
+        "bonded": 90,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 10,
-        "socketable": 114
+        "corruption_upgrade": 10
       },
       "unused_bases": 0,
       "placeholders": {
@@ -70,17 +82,21 @@
     {
       "variant": "str_dex",
       "url": "https://poe2db.tw/us/Boots_str_dex",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 89,
+        "AbyssalEye": 3,
+        "Idol": 7,
+        "Rune": 64,
+        "SoulCore": 15,
+        "UniqueRune": 26,
+        "bonded": 90,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 10,
-        "socketable": 114
+        "corruption_upgrade": 10
       },
       "unused_bases": 0,
       "placeholders": {
@@ -91,17 +107,21 @@
     {
       "variant": "str_int",
       "url": "https://poe2db.tw/us/Boots_str_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 89,
+        "AbyssalEye": 3,
+        "Idol": 7,
+        "Rune": 64,
+        "SoulCore": 15,
+        "UniqueRune": 26,
+        "bonded": 90,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 10,
-        "socketable": 114
+        "corruption_upgrade": 10
       },
       "unused_bases": 0,
       "placeholders": {
@@ -112,17 +132,21 @@
     {
       "variant": "dex_int",
       "url": "https://poe2db.tw/us/Boots_dex_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
-        "bonded": 89,
+        "AbyssalEye": 3,
+        "Idol": 7,
+        "Rune": 64,
+        "SoulCore": 15,
+        "UniqueRune": 26,
+        "bonded": 90,
         "chronomancy": 17,
         "corrupted": 10,
-        "corruption_upgrade": 10,
-        "socketable": 114
+        "corruption_upgrade": 10
       },
       "unused_bases": 0,
       "placeholders": {
@@ -943,6 +967,12 @@
       "implicits": []
     },
     {
+      "name": "Runemastered Bold Sabatons",
+      "variant": "str_dex",
+      "req_level": 65,
+      "implicits": []
+    },
+    {
       "name": "Runemastered Braced Sabatons",
       "variant": "str_dex",
       "req_level": 38,
@@ -1013,6 +1043,24 @@
       "variant": "int",
       "req_level": 40,
       "implicits": []
+    },
+    {
+      "name": "Runemastered Frayed Shoes",
+      "variant": "dex_int",
+      "req_level": 48,
+      "implicits": [
+        {
+          "lines": [
+            "#% increased Movement Speed"
+          ],
+          "values": [
+            [
+              5,
+              5
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runemastered Hunting Shoes",
@@ -1097,6 +1145,18 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Runemastered Monument Greaves",
+      "variant": "str",
+      "req_level": 65,
+      "implicits": []
+    },
+    {
+      "name": "Runemastered Reefsteel Greaves",
+      "variant": "str",
+      "req_level": 65,
+      "implicits": []
     },
     {
       "name": "Runemastered Rough Greaves",
@@ -15405,7 +15465,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Decompose"
       ],

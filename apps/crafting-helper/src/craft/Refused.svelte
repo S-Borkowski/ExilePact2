@@ -1,12 +1,14 @@
 <script lang="ts">
   // Craft mode refused (`ui-design.md` § "Mode refused"): the last grab is
   // not an item the engine plans for. The reason as Rust sent it, how to
-  // grab another item, and the grabbed text, open.
+  // grab another item, what the caller adds under that (*Plan without an
+  // item*), and the grabbed text, open.
+  import type { Snippet } from 'svelte';
   import type { GrabView } from '../ipc';
   import GrabSteps from '../components/GrabSteps.svelte';
   import GrabbedText from '../components/GrabbedText.svelte';
 
-  let { refusal, grab, hotkey }: { refusal: string; grab: GrabView | null; hotkey: string } = $props();
+  let { refusal, grab, hotkey, children }: { refusal: string; grab: GrabView | null; hotkey: string; children?: Snippet } = $props();
 
   const uid = $props.id();
 </script>
@@ -18,6 +20,7 @@
     <p>Grab another item:</p>
     <GrabSteps {hotkey} />
   </div>
+  {@render children?.()}
   {#if grab}
     <GrabbedText {grab} open />
   {/if}

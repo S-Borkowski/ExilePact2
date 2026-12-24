@@ -82,7 +82,27 @@ What is here:
   (absent: it shares none), an abstract tag as any other target's: the forge
   cannot give the target beside a modifier of it, so the one such suffix is
   the one marked, and one the mark cannot take off leaves no route
-  (`bloodforged_family_problem`).
+  (`bloodforged_family_problem`);
+- new for 1.0.7, the safe swap with a Crystallisation omen (`SWAP_STEP`'s
+  second action and its side rule `safe`, `swap_safe_side`; the spec's "Safe
+  swaps", "With a Crystallisation omen"): named where only the omen keeps
+  the removal off every target, the target still landing on its own side,
+  held to the engine through `reroll-cases.json`. Neither alternative is
+  taken where its removal has only an unrevealed modifier to take, nor the
+  omen where it would keep the removal to a side with one
+  (`swap_on_unrevealed`; the engine's tests use the same items);
+- new for 1.0.7 too, a target only an essence or alloy adds (pool
+  `ESSENCE_ONLY`, `crafted_place_kept_for`; the spec's "A target only an
+  essence or alloy adds"), and the whittle with an Erasure omen or past a
+  fractured lowest level (`REMOVE`'s second action, `whittle_certain`; the
+  spec's "Removals"), both held to the engine through `cases.json`;
+- new for 1.0.7 as well, the Catalysing slam (`catalysing_slams`, the spec's
+  "Catalysing Exaltation in state order"): a case turns it on for one orb
+  grade (`catalysing`) and a target names the catalyst whose tag its modifier
+  has (`catalyst`), as the model has no pools. `catalyst_count` is the
+  average number of catalysts one slam spends at an item level, and
+  `cheapest_catalysing` the choice between the plans of one route. All three
+  are held to the engine through `catalysing-cases.json`.
 
 The model has no spawn weights and no floors: a case gives a chain's
 chances; the rest are the engine's (the spec's "Not covered").
@@ -109,6 +129,7 @@ REROLL_CASES = CASES.with_name("reroll-cases.json")
 ROUTE_CHANCE = CASES.with_name("route-chance.json")
 MARKS_CASES = CASES.with_name("marks-cases.json")
 LAST_RESORT_CASES = CASES.with_name("last-resort-cases.json")
+CATALYSING_CASES = CASES.with_name("catalysing-cases.json")
 # A recorded reveal chance matches the model's within this.
 REVEAL_TOLERANCE = 1e-9
 # A recorded chain value matches the exact solution within this.
@@ -126,7 +147,7 @@ SIM_ERRORS = 4
 SIM_STEP_LIMIT = 100000
 # A route chance's label, weakest first (spec § "Route chance and expected
 # uses"): a route carries the weakest of its steps'.
-CHAIN_LABELS = ("unknown", "estimate", "simulator-weights", "pre-1.0-weights")
+CHAIN_LABELS = ("unknown", "estimate", "simulator-weights", "pre-1.0-weights", "poe2db-weights")
 # What a swap currency does when the item already holds a modifier of its
 # modifier's family, per kind (spec § "Swap currency and modifier
 # conflicts"). Shipped: refused for every kind (`swap-family-refused`,
@@ -195,6 +216,9 @@ FORGE_GRADES = ("plain", "greater", "perfect")
 UPGRADING = "upgrading"
 # A Bloodforged target's pool (spec § "A Bloodforged target").
 BLOODFORGED = "bloodforged"
+# The pool of a target only an essence or alloy adds (spec § "A target only an
+# essence or alloy adds"): its swap currency is its only way on.
+ESSENCE_ONLY = "essence"
 # The four fluxes (spec § "A flux in state order", `flux-one-random`): the
 # plain resistance each makes and the ones it converts, in the order a
 # `convert` step lists them.
@@ -215,11 +239,33 @@ JEWELS = "Jewels"
 GREATER = "omen-of-greater-exaltation"
 WHITTLING = "omen-of-whittling"
 LIGHT = "omen-of-light"
+CATALYSING = "omen-of-catalysing-exaltation"
+# The catalysts by the modifier tag each one's quality favours, in catalogue
+# order: jewellery's, then their refined twins, a jewel's (spec § "Catalysing
+# Exaltation in state order").
+CATALYST_TAGS = {
+    "flesh-catalyst": "life", "neural-catalyst": "mana", "carapace-catalyst": "defences",
+    "uul-netols-catalyst": "physical", "xophs-catalyst": "fire", "tuls-catalyst": "cold",
+    "eshs-catalyst": "lightning", "chayulas-catalyst": "chaos", "reaver-catalyst": "attack",
+    "sibilant-catalyst": "caster", "skittering-catalyst": "speed", "adaptive-catalyst": "attribute",
+    "necrotic-catalyst": "minion",
+}
+CATALYST_TAGS |= {f"refined-{c}": tag for c, tag in CATALYST_TAGS.items()}
+# The classes a general route uses catalysts on.
+CATALYST_CLASSES = ("Amulets", "Rings")
+# The average number of catalysts from 0% to 20% quality, by the item level it
+# was counted at (`catalyst-quality-per-use`).
+CATALYST_COUNTS = ((1, 1.0), (20, 2.0), (40, 3.0), (60, 7.0), (75, 10.0), (82, 16.8), (100, 16.9))
 ECHOES = "omen-of-abyssal-echoes"
 SIDE_OMENS = {
     "exalt": {PREFIX: "omen-of-sinistral-exaltation", SUFFIX: "omen-of-dextral-exaltation"},
     "annul": {PREFIX: "omen-of-sinistral-annulment", SUFFIX: "omen-of-dextral-annulment"},
     "desecrate": {PREFIX: "omen-of-sinistral-necromancy", SUFFIX: "omen-of-dextral-necromancy"},
+    # the side its removal comes from, not the side its modifier lands on
+    "swap": {PREFIX: "omen-of-sinistral-crystallisation", SUFFIX: "omen-of-dextral-crystallisation"},
+    # beside Omen of Whittling only (`whittling-with-erasure`): the side the
+    # removal comes from; what the orb adds is not held to it
+    "chaos": {PREFIX: "omen-of-sinistral-erasure", SUFFIX: "omen-of-dextral-erasure"},
 }
 REMOVALS = ("remove-unwanted", "remove-desecrated", "remove-down")
 # A desecrated modifier's lord to the omen that guarantees one of its
@@ -230,16 +276,18 @@ LORD_OMENS = {
     "kurgal": "omen-of-the-blackblooded",
 }
 # The classes a lord's omen works on (`lord-omen-classes`): the jawbone
-# classes but Quivers, and Amulets and Rings.
+# classes but Quivers, and Amulets and Rings; the swords, Daggers and Traps
+# since the game's patch 1.0.1.
 LORD_CLASSES = (
     "Wands", "One Hand Maces", "Sceptres", "Spears", "Bows", "Staves",
     "Two Hand Maces", "Quarterstaves", "Crossbows", "Talismans", "Amulets", "Rings",
+    "One Hand Swords", "Two Hand Swords", "Daggers", "Traps",
 )
 
 # Every equipment class `fill-desecrate-exalt` names, its Shields as the three
 # classes 1.0 split them into: the classes the v2 blueprints named before
-# 1.0.2. 1.0's new weapon classes are not here: that a jawbone covers them is
-# not established (`jawbone-new-weapons`; `docs/crafting-helper/patch-1-0.md`).
+# 1.0.2. 1.0's new weapon classes are not here: 1.0.2 added them (that a
+# jawbone covers them is documented, `jawbone-new-weapons`).
 EQUIPMENT_CLASSES = (
     "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
     "Crest Shields", "Targes", "Quivers",
@@ -271,8 +319,8 @@ MARK_CURRENCIES = tuple(
 ) + (
     ("raw-bloodstone", FORGEMARK, "plain", (JEWELS,), None, None),
     ("bloodvial-of-komaki", BLOODMARK, None,
-     tuple(c for c in MARK_WEAPONS if c not in ("Quivers", "Sceptres")), 65, None),
-    ("bloodvial-of-eldra", BLOODMARK, None, ("Body Armours", "Boots", "Gloves", "Helmets"), 65, None),
+     tuple(c for c in MARK_WEAPONS if c != "Quivers"), 65, None),
+    ("bloodvial-of-eldra", BLOODMARK, None, MARK_ARMOUR, 65, None),
     ("bloodvial-of-rithva", BLOODMARK, None, MARK_JEWELLERY, 65, None),
     ("bloodvial-of-sevira", BLOODMARK, None, ("Amulets", "Belts"), 65, None),
 )
@@ -375,7 +423,7 @@ class Item:
 class Target:
     alias: str
     side: str
-    pool: str  # "base", "desecrated" or "bloodforged"
+    pool: str  # "base", "desecrated", "bloodforged" or "essence"
     essence: str | None
     # A desecrated-pool target's lord (a key of LORD_OMENS), when every tier
     # of its modifier names the same one; None otherwise.
@@ -392,6 +440,9 @@ class Target:
     # one, the preferred first (None: the class's).
     forge_pool: tuple = ()
     vials: tuple | None = None
+    # The catalyst whose tag its modifier has (a key of CATALYST_TAGS), the
+    # one the engine would pick for it; None: no catalyst favours it.
+    catalyst: str | None = None
 
 
 @dataclass
@@ -419,6 +470,9 @@ class Case:
     item_level: int | None = None
     last_resort: bool = False
     offer: dict | None = None
+    # The craft's Catalysing switch: off (None) or one of EXALTS (spec
+    # § "Catalysing Exaltation in state order").
+    catalysing: str | None = None
 
 
 def _mod_from_dict(d):
@@ -468,8 +522,14 @@ def _target_from_dict(t):
     if pool == BLOODFORGED and (t["side"] != SUFFIX or any(
             t.get(k) for k in ("essence", "lord", "swap", "resistance"))):
         raise ValueError(f"target {t['alias']!r}: a Bloodforged target is a suffix only a Bloodmark and the forge place")
+    if pool == ESSENCE_ONLY and (not t.get("swap") or any(t.get(k) for k in ("essence", "lord", "resistance"))):
+        raise ValueError(f"target {t['alias']!r}: a target only an essence or alloy adds names its `swap` currency "
+                         "and nothing else that places it")
+    if t.get("catalyst") not in (None, *CATALYST_TAGS):
+        raise ValueError(f"target {t['alias']!r}: catalyst {t['catalyst']!r}")
     return Target(t["alias"], t["side"], pool, t.get("essence"), t.get("lord"), t.get("family"), t.get("swap"),
-                  t.get("swap_kind"), t.get("resistance"), forge_pool, tuple(vials) if vials else None)
+                  t.get("swap_kind"), t.get("resistance"), forge_pool, tuple(vials) if vials else None,
+                  t.get("catalyst"))
 
 
 def case_from_dict(d):
@@ -478,8 +538,14 @@ def case_from_dict(d):
     targets = tuple(_target_from_dict(t) for t in d["targets"])
     if sum(1 for t in targets if t.pool == BLOODFORGED) > 1:
         raise ValueError(f"case {d['id']!r}: an item holds one Bloodmark, so one Bloodforged target")
+    only = [t.alias for t in targets if t.pool == ESSENCE_ONLY]
+    if len(only) > 1:
+        raise ValueError(f"case {d['id']!r}: an item holds one crafted modifier, so one target only an essence "
+                         "or alloy adds")
+    if d.get("hardest") in only and only:
+        raise ValueError(f"case {d['id']!r}: `hardest` never names a target only an essence or alloy adds")
     for t in targets:
-        if t.side not in SIDES or t.pool not in ("base", "desecrated", BLOODFORGED):
+        if t.side not in SIDES or t.pool not in ("base", "desecrated", BLOODFORGED, ESSENCE_ONLY):
             raise ValueError(f"case {d['id']!r}: target {t}")
         if t.resistance not in (None,) + RESISTANCES:
             raise ValueError(f"case {d['id']!r}: target {t.alias!r} has resistance {t.resistance!r}")
@@ -499,6 +565,8 @@ def case_from_dict(d):
     conflict = d.get("conflict")
     if conflict is not None and conflict not in CONFLICTS:
         raise ValueError(f"case {d['id']!r}: conflict {conflict!r} is not one of {CONFLICTS}")
+    if d.get("catalysing") not in (None, *EXALTS):
+        raise ValueError(f"case {d['id']!r}: catalysing {d['catalysing']!r} is not one of {EXALTS}")
     item = Item(d["rarity"], [_mod_from_dict(m) for m in d["prefixes"]],
                 [_mod_from_dict(m) for m in d["suffixes"]])
     # what no item can hold (`bench-mark-limits`)
@@ -528,6 +596,7 @@ def case_from_dict(d):
         item_level=d.get("item_level"),
         last_resort=bool(d.get("last_resort", False)),
         offer=d.get("offer"),
+        catalysing=d.get("catalysing"),
     )
 
 
@@ -552,13 +621,14 @@ class State:
     marks: bool = False
     item_level: int | None = None
     last_resort: bool = False
+    catalysing: str | None = None
 
     @classmethod
     def from_case(cls, case):
         return cls(copy.deepcopy(case.item), case.targets, case.blocked, case.hardest,
                    desecration_pool=case.desecration_pool, cls=case.cls,
                    limits=case.limits, conflict=case.conflict, marks=case.marks,
-                   item_level=case.item_level, last_resort=case.last_resort)
+                   item_level=case.item_level, last_resort=case.last_resort, catalysing=case.catalysing)
 
 
 def rare_cap(state, side):
@@ -781,17 +851,20 @@ def at_risk(state, currency, omens):
     raise ValueError(f"{currency!r} with {omens!r} is not a removal the model knows")
 
 
-def whittle_certain(state, side):
-    """The one modifier Whittling is certain to take on `side`, or None.
+def whittle_certain(state, side, omen=None):
+    """The one modifier Whittling is certain to take on `side`, or None;
+    with `omen`, the side an Erasure omen beside it keeps the removal to
+    (spec § "Removals").
 
-    Certain: the lowest level on the item is held by exactly one modifier, a
-    removable non-target on `side`, no fractured modifier is at or below it,
-    and every modifier's level is known (no unrevealed one, no projected
-    filler or projected target, no Forgemark or Bloodmark:
-    `whittling-beside-mark`)."""
-    if side is None or state.item.rarity != "rare":
+    Certain: among the modifiers that are not fractured (Whittling passes
+    over those, `whittling-skips-fractured`), on the omen's side with one
+    (`whittling-with-erasure`), the lowest level is held by exactly one, a
+    removable non-target on `side`, and every one's level is known (no
+    unrevealed one, no projected filler or projected target). Never beside a
+    Forgemark or Bloodmark, on either side (`whittling-beside-mark`)."""
+    if side is None or state.item.rarity != "rare" or marks_on(state):
         return None
-    mods = state.item.mods()
+    mods = [m for m in (state.item.side(omen) if omen else state.item.mods()) if not m.fractured]
     if not mods or any(m.unrevealed or m.level is None for m in mods):
         return None
     lowest = min(m.level for m in mods)
@@ -799,11 +872,15 @@ def whittle_certain(state, side):
     if len(holders) != 1:
         return None
     mod = holders[0]
-    if mod not in state.item.side(side) or not removable(mod):
-        return None
-    if any(m.fractured and m.level <= lowest for m in mods):
+    if not any(m is mod for m in state.item.side(side)) or not removable(mod):
         return None
     return mod
+
+
+def erasure_side(omens):
+    """The side an Erasure omen among `omens` keeps a Chaos Orb's removal to,
+    or None."""
+    return next((omen_side(o) for o in omens if o in SIDE_OMENS["chaos"].values()), None)
 
 
 # --- blueprints ------------------------------------------------------------
@@ -849,16 +926,24 @@ def _grades(currencies, omens=()):
     return tuple(Action(c, tuple(omens)) for c in currencies)
 
 
+def catalysing_slams(omens=()):
+    """A slam's first three alternatives (spec § "Catalysing Exaltation in
+    state order"): each orb grade with Omen of Catalysing Exaltation, on offer
+    only while the craft's `catalysing` switch names that grade."""
+    return _grades(PERFECT_FIRST, (CATALYSING, *omens))
+
+
 PERFECT_FIRST = tuple(reversed(EXALTS))
 CHEAPEST_FIRST = EXALTS
 
 REMOVE = Step("remove", "remove-unwanted", side="blocked", actions=(
     Action(CHAOS, (WHITTLING,)),
+    Action(CHAOS, (WHITTLING, "side-omen")),
     Action(ANNUL, ("side-omen",)),
     Action(ANNUL),
 ))
 SIDE_SLAM = Step("side-slam", "add-wanted", side="target",
-                 actions=_grades(PERFECT_FIRST, ("greater-omen", "side-omen")))
+                 actions=catalysing_slams(("side-omen",)) + _grades(PERFECT_FIRST, ("greater-omen", "side-omen")))
 ESSENCE_STEP = Step("essence", "add-wanted", bind="essence", when="bound",
                     guard=(("rarity", ("magic",)),), actions=_grades(ESSENCES))
 
@@ -874,21 +959,25 @@ DESECRATE_LAST = Step("desecrate-last", "desecrate", side="target", bind="last-r
                       when="bound", guard=(("rarity", ("rare",)),),
                       actions=(Action(DESECRATE, ("side-omen", "lord-omen")),))
 
+# What the slams with Omen of Catalysing Exaltation rest on, on every
+# blueprint with a side slam.
+CATALYSING_FACTS = ("catalysing-favour", "catalysing-with-side-omen", "catalyst-quality-per-use")
 ALL_GREATER = ("greater-with-side-omen", "greater-needs-two-free",
-               "whittling-mod-level")
+               "whittling-mod-level", "whittling-skips-fractured", "whittling-with-erasure") + CATALYSING_FACTS
 # Every v2 blueprint's desecration carries `lord-omen` (spec § "`lord-omen`").
 LORD_FACTS = ("lord-with-side-omen", "lord-omen-classes")
 # Since 1.0.2 every v2 blueprint names all 28 classes: its desecration
-# resolves to a jawbone on the swords, Daggers and Traps, and a rare jewel
-# counts two slots a side.
-CLASS_FACTS = ("jawbone-new-weapons", "rare-jewel-two-two")
+# resolves to a jawbone on the swords, Daggers and Traps (documented, so not
+# named here), and a rare jewel counts two slots a side.
+CLASS_FACTS = ("rare-jewel-two-two",)
 # The safe swap (spec § "Safe swaps"): a target's swap currency placed where
 # its removal is safest, not by file order. Since 1.0.2 every state-ordered
 # blueprint but `fractured-essence-swap` carries it, after its `remove` step,
-# with the facts the chaos reroll names for it.
-SWAP_STEP = Step("swap", "add-wanted", actions=(Action(SWAP),))
+# with the facts the chaos reroll names for it. Since 2026-12-23 it may go
+# with the Crystallisation omen of the safe side (§ "Side rules").
+SWAP_STEP = Step("swap", "add-wanted", side="safe", actions=(Action(SWAP), Action(SWAP, ("side-omen",))))
 SWAP_FACTS = ("removal-equally-likely", "essence-full-side-removal", "family-excludes",
-              "swap-family-refused", "crafted-second-refused")
+              "swap-family-refused", "crafted-second-refused", "crystallisation-special-essences")
 # A flux in state order (spec § "A flux in state order"): one `convert` step,
 # the four fluxes, listed before the `remove` (`remove-down`) step. Since
 # 1.0.3 a Void Flux on a cold resistance counts the chaos tier it makes
@@ -940,7 +1029,7 @@ BLUEPRINTS = {
                  actions=_grades(CHEAPEST_FIRST, ("greater-omen", "side-omen"))),
             Step("slam-open-side", "add-wanted", side="target",
                  guard=(("one_side_open", True),),
-                 actions=_grades(PERFECT_FIRST, ("greater-omen",))),
+                 actions=catalysing_slams() + _grades(PERFECT_FIRST, ("greater-omen",))),
             SIDE_SLAM,
             CHAOS_STEP,
             *LAST_STEPS,
@@ -1029,7 +1118,8 @@ REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
     "open-side-landing", "omens-active-before-use", "removal-equally-likely",
     "essence-full-side-removal", "family-excludes", "chaos-replacement-family",
     "chaos-replacement-side", "swap-family-refused", "crafted-second-refused",
-    "rare-jewel-two-two", "jawbone-new-weapons",
+    "crystallisation-special-essences",
+    "rare-jewel-two-two",
 ) + FLUX_FACTS
 FRACTURE_FACTS = (
     "abyss-mark-fracturable", "unrevealed-unfracturable",
@@ -1180,11 +1270,23 @@ def chaos_add_takes(state):
 
 def swap_target(state):
     """The target a safe swap aims at: the first missing one, in target
-    order, whose swap currency is not on the blocked list."""
+    order, whose swap currency is not on the blocked list, the one only an
+    essence or alloy adds before the others (`crafted_place_kept_for`)."""
+    kept = crafted_place_kept_for(state)
+    if kept is not None:
+        return kept
     for t in missing(state):
         if t.swap is not None and t.swap not in state.blocked:
             return t
     return None
+
+
+def crafted_place_kept_for(state):
+    """The missing target only an essence or alloy adds, while its currency
+    is not on the blocked list, or None: the item's one crafted place is its
+    (spec § "A target only an essence or alloy adds"), so no other target
+    takes a crafted currency meanwhile."""
+    return next((t for t in missing(state) if t.pool == ESSENCE_ONLY and t.swap not in state.blocked), None)
 
 
 def conflict_value(state, target):
@@ -1201,11 +1303,14 @@ class SwapFit:
     forced: object = None
 
 
-def swap_fit(state, target):
+def swap_fit(state, target, side=None):
     """(SwapFit, "") when the target's swap currency fits the item as it
     stands, else (None, why) (spec § "Swap currency and modifier
-    conflicts")."""
+    conflicts"); with `side`, the currency goes with that side's
+    Crystallisation omen, which keeps its removal there."""
     item = state.item
+    if side is not None and target.swap_kind == "liquid-emotion":
+        return None, "the Crystallisation omens do not name a liquid emotion"
     if item.rarity != "rare":
         return None, "needs a rare item"
     crafted = next((m for m in item.mods() if m.crafted), None)
@@ -1222,25 +1327,68 @@ def swap_fit(state, target):
         alias = conflicts[0][1].alias
         return None, (f"refused while {alias} shares its family: remove {alias} first "
                       "(`swap-family-refused`, simulator (Craft of Exile 2), not measured in game)")
+    free = rare_cap(state, target.side) - len(item.side(target.side))
     if conflicts:
         at_risk = tuple(conflicts)
         forced = conflicts[0][1]
+        comes_from = conflicts[0][0]
+        if side is not None and comes_from != side:
+            return None, (f"refused: {forced.alias} shares its family on the side its Crystallisation omen "
+                          "excludes (`swap-family-refused`, simulator (Craft of Exile 2), not measured in game)")
     else:
-        full = rare_cap(state, target.side) - len(item.side(target.side)) <= 0
-        sides = [target.side] if full else list(SIDES)
-        at_risk = tuple((s, m) for s, m in item.placed() if s in sides and not m.fractured)
+        # the omen's side; with none the target's when it is full, else either
+        comes_from = side or (target.side if free <= 0 else None)
+        at_risk = tuple((s, m) for s, m in item.placed() if comes_from in (None, s) and not m.fractured)
         forced = None
         if not at_risk:
-            return None, ("no modifier it may remove: every modifier on its full side is fractured "
-                          "(`essence-full-side-removal`)")
-    # A random removal comes from the full side when the target's side is
-    # full, so its modifier always has room; a forced one frees a slot there
-    # only when the conflicting modifier is on that side.
-    if forced is not None:
-        free = rare_cap(state, target.side) - len(item.side(target.side))
-        if free + (1 if conflicts[0][0] == target.side else 0) <= 0:
-            return None, "no free slot where its modifier lands"
+            return None, ("no modifier it may remove: every modifier on the side its removal comes from is "
+                          "fractured, or there is none (`essence-full-side-removal`)")
+    # A removal from the target's full side makes the room its modifier needs;
+    # one from the other side, by an omen or forced, does not.
+    if free <= 0 and comes_from != target.side:
+        return None, "no free slot where its modifier lands"
     return SwapFit(target, at_risk, forced), ""
+
+
+def choice_swap_fit(state, choice):
+    """The SwapFit of the swap a Choice takes, by the omen it names."""
+    side = next((omen_side(o) for o in choice.omens if o in SIDE_OMENS["swap"].values()), None)
+    return swap_fit(state, swap_target(state), side)[0]
+
+
+def swap_safe_side(state):
+    """The side rule `safe` (spec § "Side rules"): the swap target's side when
+    a removal kept there takes something and no target, else the other side
+    when that one is so and the target's side has room, else the target's.
+    Never the other side while the removal could take an unrevealed modifier
+    there (`swap_on_unrevealed`)."""
+    t = swap_target(state)
+    if t is None:
+        return None
+    for s in (t.side, other(t.side)):
+        got, _ = swap_fit(state, t, s)
+        if got is not None and swap_loss(got)[0] == 0:
+            return t.side if s != t.side and takes_unrevealed(got) else s
+    return t.side
+
+
+def takes_unrevealed(fit_):
+    """How many unrevealed modifiers its removal may take."""
+    return sum(1 for _, m in fit_.at_risk if m.unrevealed)
+
+
+def swap_on_unrevealed(fit_, omen):
+    """Why a swap that fits otherwise does not over an unrevealed desecrated
+    modifier, whichever target that one waits for, or None (spec § "Safe
+    swaps", "What does not fit"): its Crystallisation omen (`omen`) would
+    keep the removal to a side with one, or, with or without the omen, the
+    removal has nothing else to take."""
+    n = takes_unrevealed(fit_)
+    if n and omen:
+        return "its omen would keep the removal to a side with an unrevealed modifier"
+    if n and n == len(fit_.at_risk):
+        return "its removal has only an unrevealed modifier to take"
+    return None
 
 
 def swap_loss(fit_):
@@ -1300,7 +1448,9 @@ def essence_target(state):
 
 
 def hardest_target(state):
-    miss = ordinary_missing(state)
+    miss = [t for t in ordinary_missing(state) if t.pool != ESSENCE_ONLY]
+    if not miss:
+        return None
     for t in miss:
         if t.pool == "desecrated":
             return t
@@ -1316,20 +1466,44 @@ def ensure_bindings(state, bp):
     """Make each binding the blueprint uses as soon as the item allows it;
     `essence` and `hardest` once made are kept, `last-remaining` is made
     afresh on every item (spec § "Candidates and the next step"). None is
-    made to a Bloodforged target."""
+    made to a Bloodforged target, nor to one only an essence or alloy adds,
+    and while that one is missing `essence` claims no other: a claim made
+    before it was lost is dropped (spec § "A target only an essence or alloy
+    adds"). An unrevealed modifier is tied to its target with them
+    (`mark_waiting`)."""
     binds = bp.binds()
-    if "essence" in binds and "essence" not in state.bindings and state.item.rarity == "magic":
+    kept = crafted_place_kept_for(state)
+    if kept is not None and state.bindings.get("essence") in {t.alias for t in missing(state)}:
+        del state.bindings["essence"]
+    if "essence" in binds and "essence" not in state.bindings and state.item.rarity == "magic" and kept is None:
         t = essence_target(state)
         if t is not None:
             state.bindings["essence"] = t.alias
-    if "hardest" in binds and "hardest" not in state.bindings and ordinary_missing(state):
-        state.bindings["hardest"] = hardest_target(state).alias
+    if "hardest" in binds and "hardest" not in state.bindings:
+        t = hardest_target(state)
+        if t is not None:
+            state.bindings["hardest"] = t.alias
     if "last-remaining" in binds:
         miss = ordinary_missing(state)
-        if len(miss) == 1:
+        if len(miss) == 1 and miss[0].pool != ESSENCE_ONLY:
             state.bindings["last-remaining"] = miss[0].alias
         else:
             state.bindings.pop("last-remaining", None)
+    mark_waiting(state, bp)
+
+
+def mark_waiting(state, bp):
+    """Tie each unrevealed modifier that waits for nothing yet to the missing
+    target a desecration step of the blueprint is bound to (the first such
+    step, in file order), when that target belongs on its side. The item
+    text of a pasted one names no target; the engine's `mark_waiting`."""
+    lacks = {t.alias: t for t in missing(state)}
+    bound = (state.bindings.get(s.bind) for s in bp.steps if s.goal == "desecrate")
+    target = next((lacks[a] for a in bound if a in lacks), None)
+    if target is not None:
+        for m in state.item.side(target.side):
+            if m.unrevealed and m.waits_for is None:
+                m.waits_for = target.alias
 
 
 def condition_failures(state, cond, acc):
@@ -1456,6 +1630,8 @@ def resolve_side(state, step, acc):
         return _first_target_side(missing(state), [s for s in blocked if deficit[s] == best])
     if rule == "to-mark":
         return SUFFIX if suffix_to_mark(state) else None
+    if rule == "safe":
+        return swap_safe_side(state)
     if rule == "unwanted":
         # a side holding a removable non-target: first one whose unfractured
         # modifiers are all non-targets, then the one with more removable
@@ -1565,7 +1741,7 @@ def mark_loss(state, choice):
     if k == "annul":
         risk = at_risk(state, choice.action.currency, choice.omens)
     elif k == "swap":
-        risk = swap_fit(state, swap_target(state))[0].at_risk
+        risk = choice_swap_fit(state, choice).at_risk
     elif k == "chaos" and WHITTLING not in choice.omens:
         risk = unfractured(state)
     else:
@@ -1616,7 +1792,7 @@ def sides_to_save(state, acc, upcoming):
         return sorted(blocked, key=lambda s: s != first)
     if upcoming.step.goal == "remove-unwanted" and not removal_certain(state, upcoming):
         return [upcoming.side]
-    if upcoming.kind == "swap" and swap_loss(swap_fit(state, swap_target(state))[0])[0]:
+    if upcoming.kind == "swap" and swap_loss(choice_swap_fit(state, upcoming))[0]:
         return [s for s in blocked if s == swap_target(state).side]
     return []
 
@@ -1949,8 +2125,10 @@ def fit(state, step, side, index, acc):
         t = swap_target(state)
         if t is None:
             return None, "no missing target a swap currency it may use adds"
-        got, why = swap_fit(state, t)
-        return (None, why) if got is None else (omens, "")
+        got, why = swap_fit(state, t, side if omens else None)
+        if got is not None:
+            why = swap_on_unrevealed(got, bool(omens))
+        return (None, why) if why else (omens, "")
     if k == "chaos" and WHITTLING not in omens and step.goal == "add-wanted":
         # the plain Chaos Orb's add (spec § "Regal, Alchemy and Chaos in
         # state order"): every modifier its removal may take a non-target
@@ -1973,7 +2151,7 @@ def fit(state, step, side, index, acc):
             return None, "no missing target the Chaos Orb can add"
         return omens, ""
     if k == "chaos":
-        if whittle_certain(state, side) is None:
+        if whittle_certain(state, side, erasure_side(omens)) is None:
             return None, "the whittle is not certain"
         for j in range(index + 1, len(step.actions)):
             if kind(step.actions[j].currency) != "annul":
@@ -2001,6 +2179,8 @@ class Choice:
     # The modifier a mark step marks, and a last-resort one's target.
     missed: Mod | None = None
     awaits: Target | None = None
+    # The catalyst a Catalysing slam brings the item to 20% with.
+    catalyst: str | None = None
 
     @property
     def kind(self):
@@ -2009,6 +2189,46 @@ class Choice:
     @property
     def named(self):
         return self.currency or self.action.currency
+
+
+def catalyst_count(item_level):
+    """(count, counted level): the average number of catalysts from 0% to 20%
+    quality at the item level, by the lowest counted level not below it, or
+    the last one (spec § "Catalysing Exaltation in state order", "What one use
+    spends"). Nothing is interpolated."""
+    level, count = next(((lv, n) for lv, n in CATALYST_COUNTS if lv >= item_level), CATALYST_COUNTS[-1])
+    return count, level
+
+
+def cheapest_catalysing(off, grades):
+    """The switch a route is planned with (the same section, "The choice"):
+    None (off) or a grade, from the cost per finished item of the plan with
+    the switch off and with each grade; None there: not fully priced, never
+    finishing, or no Catalysing slam in it."""
+    if off is None:
+        return None
+    best, best_cost = None, off
+    for grade in EXALTS:
+        cost = grades.get(grade)
+        if cost is not None and best_cost - cost > CHAIN_TOLERANCE * max(best_cost, 1.0):
+            best, best_cost = grade, cost
+    return best
+
+
+def catalysing_offer(state, step, side, index, acc):
+    """(omens, catalyst) of a Catalysing alternative that is on offer and
+    fits, else None: the step then reads the others as if it were not listed
+    (the same section, "When an alternative is on offer")."""
+    action = step.actions[index]
+    if state.catalysing != action.currency or state.cls not in CATALYST_CLASSES:
+        return None
+    omens, _ = fit(state, step, side, index, acc)
+    if omens is None:
+        return None
+    lands = landing_sides(state, action.currency, omens)
+    catalyst = next((t.catalyst for t in placeable(state, step)
+                     if t.side in lands and t.catalyst is not None and t.catalyst not in state.blocked), None)
+    return (omens, catalyst) if catalyst is not None else None
 
 
 def evaluate(state, step, acc, bp=None):
@@ -2038,14 +2258,26 @@ def evaluate(state, step, acc, bp=None):
         if side is None:
             return "no side"
     whys = []
+    swaps = []
     for i, action in enumerate(step.actions):
+        if CATALYSING in action.omens:
+            offer = catalysing_offer(state, step, side, i, acc)
+            if offer is not None:
+                return Choice(step, side, action, offer[0], catalyst=offer[1])
+            continue
         omens, why = fit(state, step, side, i, acc)
         if omens is not None:
             if action.currency == SWAP:
+                # the step's side is its target's, not its omen's
                 t = swap_target(state)
-                return Choice(step, t.side, action, omens, currency=t.swap)
+                swaps.append(Choice(step, t.side, action, omens, currency=t.swap))
+                continue
             return Choice(step, side, action, omens)
         whys.append(why)
+    if swaps:
+        # the first whose removal is certain, else the first that fits (spec
+        # § "Safe swaps", "With a Crystallisation omen")
+        return next((c for c in swaps if swap_loss(choice_swap_fit(state, c))[0] == 0), swaps[0])
     if whys and all(w == "blocked" for w in whys):
         return "every alternative blocked"
     return "no alternative fits: " + "; ".join(whys)
@@ -2174,8 +2406,11 @@ def swap_spot(state, bp):
     `reroll` step (§ "Safe swaps", "Only where it is certain") there is no
     lowest-loss fallback, and a state where an unrevealed desecrated
     modifier waits for the swap's target is no swap state. An awaited target
-    has no lowest-loss state either (spec § "The last-resort mark")."""
+    has no lowest-loss state either (spec § "The last-resort mark"). At each
+    state the swap is the alternative its step takes there, which on every
+    blueprint leaves an unrevealed modifier alone (`swap_on_unrevealed`)."""
     rerolls = any(s.goal == "reroll" for s in bp.steps)
+    step = next(s for s in bp.steps if is_swap_step(s))
     certain = None
     best = None
     frontier = [(0, state)]
@@ -2184,7 +2419,8 @@ def swap_spot(state, bp):
         t = swap_target(st)
         if t is None:
             continue
-        got, _ = swap_fit(st, t)
+        swap = evaluate(st, step, accounting(st))
+        got = choice_swap_fit(st, swap) if isinstance(swap, Choice) else None
         if got is not None and not rerolls and any(
                 m.unrevealed and m.waits_for == t.alias for m in st.item.mods()):
             got = None
@@ -2238,7 +2474,7 @@ def removal_takes(state, choice):
     """(side, modifier) the removal takes if it hits."""
     item, omens, side = state.item, choice.omens, choice.side
     if choice.kind == "chaos":
-        return side, whittle_certain(state, side)
+        return side, whittle_certain(state, side, erasure_side(omens))
     if LIGHT in omens:
         for s, m in item.placed():
             if m.desecrated and not m.unrevealed and not m.is_target and not m.fractured:
@@ -2285,7 +2521,7 @@ def apply_hit(state, choice):
                 break
         return new
     if k == "swap":
-        got, _ = swap_fit(state, swap_target(state))
+        got = choice_swap_fit(state, choice)
         s, taken = swap_takes(got)
         item.side(s).pop(state.item.side(s).index(taken))
         _place(new, target_by_alias(new, got.target.alias), crafted=True)
@@ -2402,7 +2638,7 @@ def _possible_takes(state, choice):
     order its one fixed take is chosen from (§ "Projection"); None for a
     removal whose take is fixed (a whittle, Omen of Light, a forced swap)."""
     if choice.kind == "swap":
-        got, _ = swap_fit(state, swap_target(state))
+        got = choice_swap_fit(state, choice)
         if got.forced is not None:
             return None
         ordered = take_order(got.at_risk)
@@ -2581,10 +2817,13 @@ def _record(state, choice, acc):
     elif choice.kind == "flux":
         rec["certain"] = flux_certain(state, choice.action.currency)
     elif choice.kind == "swap":
-        lost, _ = swap_loss(swap_fit(state, swap_target(state))[0])
+        lost, _ = swap_loss(choice_swap_fit(state, choice))
         rec["certain"] = lost == 0
         # why the swap was taken here (spec § "Safe swaps")
         rec["placed"] = "certain" if lost == 0 else "lowest-loss"
+    if choice.catalyst is not None:
+        rec["catalyst"] = choice.catalyst
+        rec["catalysts"] = None if state.item_level is None else catalyst_count(state.item_level)[0]
     marks, of = mark_loss(state, choice)
     if marks:
         rec["mark_loss"] = {"marks": marks, "of": of}
@@ -2680,11 +2919,17 @@ def omen_problems(pstep):
     problems = []
     sided = [o for o in omens if omen_side(o)]
     for o in sided:
-        if side is not None and omen_side(o) != side:
+        # a swap's side is where its modifier lands, its omen's where its
+        # removal comes from
+        if side is not None and omen_side(o) != side and k != "swap":
             problems.append(f"{o} restricts to the other side than {side}")
+        if k == "swap" and not rec["certain"]:
+            problems.append(f"{o} on a swap whose removal it does not make certain")
         family = next(f for f, m in SIDE_OMENS.items() if o in m.values())
         if family != k:
             problems.append(f"{o} does not go with {rec['currency']}")
+        elif k == "chaos" and WHITTLING not in omens:
+            problems.append(f"{o} on a Chaos Orb without Omen of Whittling")
     if GREATER in omens:
         if k != "exalt":
             problems.append("Greater Exaltation on a currency that is not an Exalted Orb")
@@ -2977,6 +3222,41 @@ def last_resort_problems(path=None):
     return problems
 
 
+# --- the Catalysing slam's case file (spec § "Catalysing Exaltation in state
+# order") ----------------------------------------------------------------------
+
+
+def load_catalysing(path=None):
+    return json.loads(Path(path or CATALYSING_CASES).read_text(encoding="utf-8"))
+
+
+def catalysing_computed(case):
+    """Every route with a side slam, in `cases.json`'s form."""
+    return {bp_id: plan(bp, case).record() for bp_id, bp in {**BLUEPRINTS, **REROLL_BLUEPRINTS}.items()}
+
+
+def catalysing_problems(path=None):
+    """Each recorded route, catalyst count and choice that departs from the
+    model's."""
+    data = load_catalysing(path)
+    problems = []
+    for raw in data["cases"]:
+        case = case_from_dict(raw)
+        for bp_id, got in catalysing_computed(case).items():
+            want = case.expect.get(bp_id)
+            if want is None or not _close(want, got):
+                problems.append(f"{case.id} / {bp_id}: recorded {json.dumps(want)}, model {json.dumps(got)}")
+    for c in data["counts"]:
+        got = catalyst_count(c["item_level"])
+        if got != (c["count"], c["counted_level"]):
+            problems.append(f"count at {c['item_level']}: recorded {c['count']} of {c['counted_level']}, model {got}")
+    for c in data["choices"]:
+        got = cheapest_catalysing(c["off"], c["grades"])
+        if got != c["expect"]:
+            problems.append(f"{c['id']} / choice: recorded {json.dumps(c['expect'])}, model {json.dumps(got)}")
+    return problems
+
+
 def marks_problems(path=None):
     """Each marks case whose recorded route departs from the model's."""
     problems = []
@@ -3239,9 +3519,10 @@ def computed(case):
 
 
 def check(path=CASES, reveal_path=None, reroll_path=None, chance_path=None, marks_path=None,
-          last_resort_path=None):
+          last_resort_path=None, catalysing_path=None):
     problems = (reveal_problems(reveal_path) + reroll_problems(reroll_path) + chance_problems(chance_path)
-                + marks_problems(marks_path) + last_resort_problems(last_resort_path))
+                + marks_problems(marks_path) + last_resort_problems(last_resort_path)
+                + catalysing_problems(catalysing_path))
     for case in load_cases(path):
         got = computed(case)
         for bp_id in BLUEPRINTS:
@@ -3264,6 +3545,7 @@ def main(argv=None):
     ap.add_argument("--chance", default=str(ROUTE_CHANCE))
     ap.add_argument("--marks", default=str(MARKS_CASES))
     ap.add_argument("--last-resort", default=str(LAST_RESORT_CASES))
+    ap.add_argument("--catalysing", default=str(CATALYSING_CASES))
     args = ap.parse_args(argv)
     if args.command == "show":
         print(json.dumps({c.id: computed(c) for c in load_cases(args.cases)}, indent=2))
@@ -3277,8 +3559,10 @@ def main(argv=None):
         print(json.dumps({c.id: marks_computed(c) for c in load_marks_cases(args.marks)}, indent=2))
         print(json.dumps({c.id: {"expect": marks_computed(c), "offer": offers_computed(c)}
                           for c in load_marks_cases(args.last_resort)}, indent=2))
+        print(json.dumps({c["id"]: catalysing_computed(case_from_dict(c))
+                          for c in load_catalysing(args.catalysing)["cases"]}, indent=2))
         return 0
-    problems = check(args.cases, args.reveal, args.reroll, args.chance, args.marks, args.last_resort)
+    problems = check(args.cases, args.reveal, args.reroll, args.chance, args.marks, args.last_resort, args.catalysing)
     for p in problems:
         print(p)
     print("ok" if not problems else f"{len(problems)} difference(s)")

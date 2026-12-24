@@ -15,6 +15,11 @@
   // 1.0.4 the offer to mark a missed modifier (`MarkOffer.svelte`), and since
   // 1.0.5 the one to mark a modifier as a last resort, takes the same place,
   // under a better route when both are shown, and the same focus.
+  //
+  // *Plan without an item* (`PlanBase.svelte`) stands under the grab steps in
+  // modes none and refused, and while planning is folded away under the item.
+  // On an item nobody holds the Start bar's main button is *Find a base on
+  // trade*, and Start crafting is off with the app's reason beside it.
   import { tick } from 'svelte';
   import type { Send } from '../bridge';
   import type { CatalogueGroup, CraftMode, View } from '../ipc';
@@ -26,11 +31,25 @@
   import History from './History.svelte';
   import ItemPanel from './ItemPanel.svelte';
   import MarkOffer from './MarkOffer.svelte';
+  import PlanBase from './PlanBase.svelte';
   import Refused from './Refused.svelte';
   import RoutePreview from './RoutePreview.svelte';
   import Targets from './Targets.svelte';
 
-  let { view, catalogue, send }: { view: View; catalogue: CatalogueGroup[]; send: Send } = $props();
+  let {
+    view,
+    catalogue,
+    send,
+    findBase,
+  }: {
+    view: View;
+    catalogue: CatalogueGroup[];
+    send: Send;
+    /** Opens the trade panel, as the header's button does. */
+    findBase: () => void;
+  } = $props();
+
+  const uid = $props.id();
 
   const craft = $derived(view.craft);
 
@@ -75,9 +94,24 @@
   const startWhy = $derived.by(() => {
     const planning = craft.planning;
     if (!planning || planning.can_accept) return null;
+    if (planning.imaginary) return planning.imaginary.start_off;
     return planning.targets.length === 0 || planning.preview === null ? 'Pick a target first.' : 'No route to start.';
   });
 </script>
+
+{#snippet planWithout()}
+  {#if craft.plan_base}
+    <section class="plan-section" aria-labelledby="{uid}-plan">
+      <h2 class="section-title caps" id="{uid}-plan">Plan without an item</h2>
+      <PlanBase
+        picker={craft.plan_base}
+        help="Choose a base type to plan a craft on an item you do not hold yet, then look for that base on trade."
+        main
+        {send}
+      />
+    </section>
+  {/if}
+{/snippet}
 
 <div
   class="craft"
@@ -89,7 +123,19 @@
     {@const planning = craft.planning}
     <div class="scroll">
       <div class="col left">
-        <ItemPanel item={planning.item} grab={view.grab} modeHeading />
+        <ItemPanel item={planning.item} grab={view.grab} imaginary={planning.imaginary} modeHeading />
+        {#if craft.plan_base}
+          <details class="plan-fold">
+            <summary>{planning.imaginary ? 'Change the base or item level' : 'Plan without an item'}</summary>
+            <PlanBase
+              picker={craft.plan_base}
+              help={planning.imaginary
+                ? 'Targets that still fit are kept.'
+                : 'Planning a base replaces the item above. Targets that still fit are kept.'}
+              {send}
+            />
+          </details>
+        {/if}
         <Targets {planning} {send} />
       </div>
       <div class="col right">
@@ -98,7 +144,10 @@
       </div>
     </div>
     <div class="bar start-bar" data-under="right">
-      <button type="button" class="btn primary" disabled={!planning.can_accept} onclick={() => send('accept_craft', {})}>Start crafting</button>
+      {#if planning.imaginary}
+        <button type="button" class="btn primary" data-find-base onclick={findBase}>Find a base on trade</button>
+      {/if}
+      <button type="button" class="btn" class:primary={!planning.imaginary} disabled={!planning.can_accept} onclick={() => send('accept_craft', {})}>Start crafting</button>
       {#if startWhy}<p class="why">{startWhy}</p>{/if}
     </div>
   {:else if craft.mode === 'guiding' && craft.guiding}
@@ -139,11 +188,11 @@
     </div>
   {:else if craft.mode === 'refused'}
     <div class="scroll single">
-      <Refused refusal={craft.refusal ?? ''} grab={view.grab} hotkey={view.hotkey} />
+      <Refused refusal={craft.refusal ?? ''} grab={view.grab} hotkey={view.hotkey}>{@render planWithout()}</Refused>
     </div>
   {:else}
     <div class="scroll single">
-      <GrabPanel {view} />
+      <GrabPanel {view}>{@render planWithout()}</GrabPanel>
     </div>
   {/if}
 </div>
@@ -182,6 +231,24 @@
 
   .bar {
     grid-area: bar;
+  }
+
+  .plan-section {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--space-unit) * 2);
+    margin-top: calc(var(--space-unit) * 4);
+  }
+
+  .plan-fold summary {
+    color: var(--color-text-secondary);
+    font-size: var(--size-step);
+    line-height: var(--line-step);
+    cursor: pointer;
+  }
+
+  .plan-fold[open] summary {
+    margin-bottom: calc(var(--space-unit) * 2);
   }
 
   /* Below 880 px the one column's scroll holds the better route and the

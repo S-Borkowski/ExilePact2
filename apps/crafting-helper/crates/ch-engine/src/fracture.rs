@@ -18,7 +18,7 @@
 //! `fracture-equally-likely`, a simulator reading.
 
 use ch_blueprint::catalogue::PERMANENT_CRAFTED;
-use ch_data::{Kind, Odds};
+use ch_data::{same_lines, Kind, Odds};
 use ch_item::{Item, Rarity};
 use serde::Serialize;
 
@@ -36,7 +36,7 @@ pub(crate) fn added_by(ctx: &Ctx, ids: &[&str], m: &ModInfo) -> bool {
         && ids
             .iter()
             .flat_map(|id| data_entries(ctx.data, id))
-            .any(|e| e.essence.lines == m.templates)
+            .any(|e| same_lines(&e.essence.lines, &m.templates))
 }
 
 /// Whether the orb counts this modifier towards its four and may pick it:

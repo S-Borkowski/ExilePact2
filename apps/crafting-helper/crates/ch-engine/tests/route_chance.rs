@@ -557,13 +557,34 @@ fn estimate_step_labels_the_route_an_estimate() {
         ChanceLabel::Estimate
     } else if !weights.overrides.is_empty() {
         ChanceLabel::SimulatorWeights
-    } else {
+    } else if weights.poe2db.as_ref().is_some_and(|p| p.pre_1_0) {
         ChanceLabel::PreReleaseWeights
+    } else {
+        ChanceLabel::Poe2dbWeights
     };
     assert_eq!(route.chance.label, Some(want));
     assert!(all_steps(&route.steps)
         .iter()
         .all(|s| s.goal.name() != "reveal"));
+}
+
+/// A dagger's weights are poe2db's own and none is from before 1.0, so its
+/// route's chance is labelled so. The control: a ring's reroll, whose pool
+/// counts Craft of Exile 2's weights too.
+#[test]
+fn a_dagger_chance_is_labelled_poe2db_weights() {
+    let engine = shipped();
+    let dagger = item("slots/reroll-bought-fractured-base.txt");
+    let list = targets(&[(PHYS, Some(4)), (CRIT, Some(2))]);
+    let plan = engine.plan(&dagger, &list, &[]).unwrap();
+    let route = route_of(&plan, "chaos-reroll");
+    assert_eq!(route.chance.label, Some(ChanceLabel::Poe2dbWeights));
+    let weights = route.steps[0].odds.as_ref().and_then(Odds::weights).unwrap();
+    assert!(weights.overrides.is_empty() && !weights.poe2db.as_ref().unwrap().pre_1_0);
+
+    let plan = junk_gone();
+    let label = route_of(&plan, "chaos-reroll").chance.label;
+    assert_eq!(label, Some(ChanceLabel::SimulatorWeights));
 }
 
 /// A split removal leads to one state per outcome, with its share, and the
@@ -683,7 +704,9 @@ fn listed_route_chance_is_unknown() {
 /// fractured prefix leaves room for the prefix target, once; Dexterity,
 /// whose fractured suffix leaves two suffix slots for three suffix targets,
 /// once, and that ends the attempt (`fractured-slot-used`). So the chance is
-/// four in five, not the orb's three in five and not certain.
+/// four in five, not the orb's three in five and not certain. Omen of
+/// Dextral Erasure is blocked: with it a Chaos Orb and Omen of Whittling take
+/// the Dexterity, the suffixes' lowest level, before the orb.
 #[test]
 fn a_fracture_miss_that_leaves_no_room_ends_the_attempt() {
     let plan = shipped()
@@ -695,7 +718,7 @@ fn a_fracture_miss_that_leaves_no_room_ends_the_attempt() {
                 ("suffix-to-cold-resistance", Some(3)),
                 ("suffix-to-lightning-resistance", None),
             ]),
-            &[],
+            &common::blocked(&["omen-of-dextral-erasure"]),
         )
         .unwrap();
     let route = route_of(&plan, "chaos-reroll-fracture-first");

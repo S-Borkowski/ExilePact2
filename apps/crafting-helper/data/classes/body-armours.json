@@ -7,16 +7,20 @@
     {
       "variant": "str",
       "url": "https://poe2db.tw/us/Body_Armours_str",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 32,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
-        "socketable": 121,
         "soul": 21
       },
       "unused_bases": 0,
@@ -28,16 +32,20 @@
     {
       "variant": "dex",
       "url": "https://poe2db.tw/us/Body_Armours_dex",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 32,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
-        "socketable": 121,
         "soul": 21
       },
       "unused_bases": 0,
@@ -49,16 +57,20 @@
     {
       "variant": "int",
       "url": "https://poe2db.tw/us/Body_Armours_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 32,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
-        "socketable": 121,
         "soul": 21
       },
       "unused_bases": 0,
@@ -70,16 +82,20 @@
     {
       "variant": "str_dex",
       "url": "https://poe2db.tw/us/Body_Armours_str_dex",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 32,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
-        "socketable": 121,
         "soul": 21
       },
       "unused_bases": 0,
@@ -91,16 +107,20 @@
     {
       "variant": "str_int",
       "url": "https://poe2db.tw/us/Body_Armours_str_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 32,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
-        "socketable": 121,
         "soul": 21
       },
       "unused_bases": 0,
@@ -112,16 +132,20 @@
     {
       "variant": "dex_int",
       "url": "https://poe2db.tw/us/Body_Armours_dex_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 32,
         "bonded": 99,
         "corrupted": 9,
         "corruption_upgrade": 9,
-        "socketable": 121,
         "soul": 21
       },
       "unused_bases": 0,
@@ -133,16 +157,20 @@
     {
       "variant": "str_dex_int",
       "url": "https://poe2db.tw/us/Body_Armours_str_dex_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 32,
         "bonded": 99,
         "corrupted": 8,
         "corruption_upgrade": 8,
-        "socketable": 121,
         "soul": 21
       },
       "unused_bases": 0,
@@ -1454,7 +1482,7 @@
     },
     {
       "name": "Runeforged Exquisite Vest",
-      "variant": "dex_int",
+      "variant": "dex",
       "req_level": 61,
       "implicits": [
         {
@@ -2645,6 +2673,12 @@
       ]
     },
     {
+      "name": "Runemastered Ascetic Garb",
+      "variant": "dex_int",
+      "req_level": 65,
+      "implicits": []
+    },
+    {
       "name": "Runemastered Assassin Garb",
       "variant": "dex_int",
       "req_level": 73,
@@ -2673,6 +2707,24 @@
       "variant": "str_dex",
       "req_level": 38,
       "implicits": []
+    },
+    {
+      "name": "Runemastered Chieftain Cuirass",
+      "variant": "str",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "+# to Spirit"
+          ],
+          "values": [
+            [
+              20,
+              20
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runemastered Cleric Vestments",
@@ -2739,6 +2791,24 @@
       "variant": "str_int",
       "req_level": 65,
       "implicits": []
+    },
+    {
+      "name": "Runemastered Gladiator Armour",
+      "variant": "str_dex",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Generate # Glory when Hit by an Enemy"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runemastered Grand Regalia",
@@ -2883,6 +2953,24 @@
       "implicits": []
     },
     {
+      "name": "Runemastered Lamellar Mail",
+      "variant": "str_dex",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "#% increased Cooldown Recovery Rate"
+          ],
+          "values": [
+            [
+              15,
+              20
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "Runemastered Leather Vest",
       "variant": "dex",
       "req_level": 38,
@@ -2892,6 +2980,12 @@
       "name": "Runemastered Mail Vestments",
       "variant": "str_int",
       "req_level": 38,
+      "implicits": []
+    },
+    {
+      "name": "Runemastered Maji Platemail",
+      "variant": "str_dex",
+      "req_level": 65,
       "implicits": []
     },
     {
@@ -2941,6 +3035,24 @@
       "variant": "str",
       "req_level": 38,
       "implicits": []
+    },
+    {
+      "name": "Runemastered Reckoner Jacket",
+      "variant": "dex_int",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Gain # Tailwind when you enter Stealth"
+          ],
+          "values": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
     },
     {
       "name": "Runemastered Revered Vestments",
@@ -3128,24 +3240,6 @@
       "variant": "str_int",
       "req_level": 65,
       "implicits": []
-    },
-    {
-      "name": "Runemastered Torment Jacket",
-      "variant": "dex_int",
-      "req_level": 65,
-      "implicits": [
-        {
-          "lines": [
-            "Gain # Tailwind when you enter Stealth"
-          ],
-          "values": [
-            [
-              1,
-              1
-            ]
-          ]
-        }
-      ]
     },
     {
       "name": "Runemastered Vaal Cuirass",
@@ -21832,7 +21926,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Heart of Ice"
       ],
@@ -21855,7 +21951,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Withering Presence"
       ],

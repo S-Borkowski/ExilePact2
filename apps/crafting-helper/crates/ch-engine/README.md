@@ -55,7 +55,8 @@ the data, the join and the add and removal odds are `ch-data`'s
   desecrated modifiers to take if the target is not offered, with that
   exalt's chance of a target before and after. See "Blocker advice in
   brief" below.
-- **`StepView::swap: Option<EssenceSwap>`** (0.2.0): on a state-ordered
+- **`StepView::swap: Option<EssenceSwap>`** (0.2.0; an alloy's swap too
+  since 1.0.7, never a liquid emotion's): on a state-ordered
   essence swap step, what its removal may take, the fractured modifiers it
   leaves and, when it may take an unrevealed desecrated modifier, that
   modifier's survival (`Survival`) with the step taken next on each
@@ -77,12 +78,14 @@ the data, the join and the add and removal odds are `ch-data`'s
   uses the freed place, and the remainder planned with the switch on (its
   chance's uses are what a cost is read from). `None` otherwise.
 - **`Engine::plan_with`, `Engine::start_with`, `Switches` and
-  `Guide::last_resort`** (1.0.5): both of the craft's switches at once.
+  `Guide::last_resort`** (1.0.5): all of the craft's switches at once.
   `Switches::marks` is the one above; `Switches::last_resort` lets the route
-  mark a modifier no safe way is left to remove. Each is off by default and
-  changes nothing about the other; `Guide::switches` gives both, and a guide
-  saved without one loads with it off. See "The last-resort mark" under
-  "State order in brief" below.
+  mark a modifier no safe way is left to remove; `Switches::catalysing`
+  (1.0.7) names the orb grade the slams may use with catalysts, or none. Each
+  is off by default and changes nothing about the others; `Guide::switches`
+  gives all three, and a guide saved without one loads with it off. See "The
+  last-resort mark" under "State order in brief" below, and
+  `src/catalysing.rs` further down.
 - **`Engine::last_resort_offer(guide, item) ->
   Result<Option<LastResortOffer>, GuideError>`** (1.0.5): for a guide whose
   last-resort switch is off, the last-resort mark that turning it on would
@@ -125,6 +128,33 @@ the data, the join and the add and removal odds are `ch-data`'s
   weight, a default weight never, ties to the first.
   `fractured_bases_with` takes the base builder as a parameter, so a test
   can make one refuse. See `src/fractured_base.rs`.
+- **`planned_item(class, base, item_level, rarity, carried) ->
+  Result<Item, String>`**: an item the player does not hold, from a class, a
+  base type, an item level (1 to 100), Normal, Magic or Rare, and the
+  ordinary modifiers it carries (`CarriedMod`: a data modifier id and a tier,
+  or the worst tier the base has). It is item text with the base's implicits,
+  each rolling value at its low end, parsed by `ch-item`, so it plans as a
+  grabbed item does; `fractured_base_item` shares the text building. Refused
+  with a reason when no such item can exist or the parse does not give back
+  exactly that item. A base name with several entries (`Two-Stone Ring`)
+  takes the first. `default_item_level()` is the highest modifier level of
+  any tier in the shipped data (82), so that every tier can be chosen; the
+  first call reads every class file. See `src/planned_item.rs`.
+- **`Engine::start_kinds(base, targets, blocked, switches, picks) ->
+  Result<StartRoutes, String>`**: which kinds of base a trade search should
+  ask for to finish a craft. For Magic and for Rare it builds the base with
+  one pick at a time, at the pick's own tier, and plans the targets on it; a
+  kind counts only when every one of those starts has a route (`kinds`:
+  `Both`, `Magic`, `Rare`, or `NoneFound`). A kind with no room for a pick (a
+  magic `Gloam Ring` holds no prefix) does not count. A magic start can also
+  be turned down by `Rejection::WeakMagicStart`: a judgement that its prefix
+  is not worth an upgrade, not that no route exists, since the same base with
+  that prefix at a better tier can have one. `weak_magic` names each such pick
+  (`WeakMagicPick`: its id, its tier and the `top` tiers that would do), and
+  `magic_otherwise` says whether any magic start failed for another reason or
+  for want of room. No picks, a pick the base cannot have and a craft
+  the engine refuses are errors, not `NoneFound`. It plans up to twice per
+  pick: ask when the craft or the picks change, not on every view.
 - **`Engine::fracture_gamble(item, targets, blocked) ->
   Result<Option<FractureGamble>, Refusal>`** (1.0.2): a Fracturing Orb on
   the item as it stands, read as a gamble, when it fits (a rare with no
@@ -428,13 +458,38 @@ engine computes the same numbers and picks the same steps.
   chosen alternative is a Perfect or special essence (`Effect::Swap`)
   fits on a Rare when its `essence` binding (made on a Rare for such a
   step) names a missing target the essence adds at its floor, the
-  removal's side holds a removable modifier, and the target's side has
-  room once it is gone. The removal's side is the Crystallisation omen's;
+  removal's side holds a modifier it may take (none is no swap, since
+  1.0.7), and the target's side has room once it is gone: an omen for the
+  other side does not fit while the target's side is full. The removal's side is the Crystallisation omen's;
   with none, the essence modifier's side when it is full
   (`essence-full-side-removal`); otherwise either. Its projection takes
   the first removable non-target on that side, fillers last (`swap_takes`),
-  and places the target. Alloys and liquid emotions stay listed-order
-  only.
+  and places the target. A state-ordered `swap` step offers every swap
+  currency, alloys and liquid emotions too.
+- **A target only an essence or an alloy adds** (since 1.0.7 on the general
+  routes; the spec's section of that name). `reroll::swap_aim` aims the
+  `swap` step at it before any other target, and
+  `reroll::crafted_place_kept_for` keeps the crafted place for it while it is
+  missing and its currency is not blocked: no `essence` binding claims an
+  ordinary target, and an earlier claim on a missing one is dropped. The odds
+  basis says it is the only way the modifier is added.
+- **The safe side** (`side = "safe"`, since 1.0.7): `reroll::safe_side`
+  picks the side a Crystallisation omen keeps the removal to, the target's
+  when that takes something and can take no target, else the other one's when
+  that does and the target's side has a free slot, else the target's. It is
+  the omen's side alone (`ChosenAction.side`); the modifier lands on the
+  target's (`StepView.side`). A `swap` step lists the plain currency, then
+  the same one with `side-omen`, and takes the first whose removal is
+  certain, else the first that fits; an omen that leaves a target at risk is
+  so never chosen over the plain swap. An unrevealed modifier is left alone:
+  `state_order::omen_side` keeps the target's side where `safe_side` would
+  turn to the other one and the removal could take an unrevealed modifier
+  there, and `swap_on_unrevealed` refuses a `swap` step's alternative whose
+  omen would keep the removal to a side with one, or whose removal has only
+  one to take. Beside another modifier the plain swap may take it, and the
+  step's `swap` says so (below). The odds basis names
+  `crystallisation-special-essences` when a special essence goes with an
+  omen.
 - **Fitting**: an Exalted Orb without a side omen is passed over while both
   sides are open and one is reserved; a side Exaltation omen on an exalt
   whose other side is full is left out rather than named (above), so a
@@ -442,9 +497,12 @@ engine computes the same numbers and picks the same steps.
   Greater Exaltation only where the side has two free slots the step can
   use (two placeable targets, or a fill) and the omen is not blocked; a
   removal takes Omen of Whittling only when the whittle is certain (one
-  lowest-level modifier, a removable non-target on its side, every level
-  known) and the first annulment that would otherwise fit could take a
-  target, and a Sinistral or Dextral Annulment only when the other side
+  lowest-level modifier, fractured ones not counted since 1.0.7, a removable
+  non-target on its side, every level known) and the first annulment that
+  would otherwise fit could take a target; the second whittle (1.0.7), with
+  `side-omen` for the step's side, is certain by that side's modifiers alone
+  (`slots::whittle_certain`) and comes after the plain one in file order; and
+  a Sinistral or Dextral Annulment only when the other side
   holds a target. A `last-remaining` desecration does not fit when the
   class has no desecrated modifier on the target's side at the item level
   (`no desecrated <side> modifier on <class> at item level <n>`). The
@@ -516,7 +574,8 @@ One step, never a simulation: an add is the targets' counting weight
 (tiers at or better than the floor) over the pool of the sides it can land
 on (`ch-data`'s pool, Minimum Modifier Level included); a removal is the
 chance the removed modifier is not a wanted one (whittling: certain when
-the lowest level is unique; Omen of Light: the desecrated one); an essence
+the lowest level, of the Erasure omen's side when one is beside it, is
+unique; Omen of Light: the desecrated one); an essence
 is certain, times the removal factor when it removes. Desecration and
 every jewel are unknown, with the exceptions below, and so is any pool
 holding a modifier with only poe2db's placeholder weight; a reveal is an
@@ -551,7 +610,8 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   take it: the step's `mark_loss` is the marks over what the removal may
   take, resting on `removal-equally-likely` (not established) with
   `bench-mark-removable` (simulator) or, for a swap,
-  `swap-removal-takes-mark` (not established). Which kind of mark the
+  `swap-removal-takes-mark` (labelled not established; the simulator's tries
+  with two currencies are in the spec's row). Which kind of mark the
   simulator's tries used is not recorded, so for a Forgemark the basis says
   the counts are taken to hold.
 - **A mark read from an item** (Forgemarks since 1.0.5) is the same as one a
@@ -638,10 +698,37 @@ the step listed after the one it stands in for:
 - **A Divine Orb** has no state-ordered rule: it serves only a `manual`
   step, which a state-ordered route refuses.
 
-Since 0.2.0: an exalt with Omen of Catalysing Exaltation has the plain
-slam's odds, its basis ending with `CATALYST_NOTE` ("the catalyst's favour
-is not counted"): the favour's size is not established and the helper
-does not read catalyst quality.
+Since 1.0.7 (`src/catalysing.rs`; the slots spec's § "Catalysing Exaltation
+in state order"): an exalt with Omen of Catalysing Exaltation counts the
+favour of a catalyst at 20% quality, every modifier with the catalyst's tag
+weighing `CATALYST_FAVOUR` (5) times (`catalysing-favour`, a simulator
+reading). `ch-data`'s `Pool::favouring` applies it, so the odds shown and the
+draw the route chance follows read one pool.
+
+- **State order.** The six blueprints with a side slam list three such
+  alternatives first, one per orb grade. `Switches::catalysing`, an
+  `ExaltGrade` or `None` (off, the default), says which one a craft may take;
+  an alternative it does not name, that does not fit, or that no unblocked
+  catalyst helps is read as not listed, so with the switch off every plan is
+  as before, but that `ChosenAction::alternative`, a place in the blueprint's
+  own list, is three higher on those slams. The step's
+  `ChosenAction::catalyst` (`CatalystUse`) holds the catalyst with the highest
+  chance, its average count (`catalyst_count`) and the item level that count
+  is from; `RouteChance::uses` and `cost::least_spend` spend the count for
+  every use.
+- **The choice.** `Engine::plan_priced` plans with the switch off and on each
+  grade, and keeps per route the plan with the lowest cost per finished item
+  (`cheapest`), its grade in `Route::catalysing`. With no prices it is
+  `plan_with`. Start the guide with that grade
+  (`Engine::start_with`): `Guide::catalysing` keeps it to the craft's end.
+  `fractured_bases_priced` and `blocker_advice_with` follow the same choice.
+- **Listed order** has no switch. `jewellery-catalyst-exalt`'s slam counts the
+  favour of its bound target's best catalyst, and the manual step before it
+  names that catalyst. On a jewel, or with no usable catalyst for the target,
+  the odds are the plain slam's and their basis (or the reason they are
+  unknown) holds `CATALYST_NOTE` and why.
+
+The engine does not read the quality an item already has.
 
 Since 0.3.0 (issue #49): a reveal's odds are an estimate from the slot
 spec's § "Reveal odds", the same in both orders. On the side of the
@@ -731,38 +818,40 @@ and `desecrated-suffix-to-strength-and-intelligence`, keeping
 
 Since 0.2.0 (the shipped `fractured-essence-swap`; spec, "The essence swap
 and an unrevealed modifier"). A state-ordered step whose action is a
-Perfect or special essence carries `StepView::swap`, an `EssenceSwap`: the
+Perfect or special essence, or since 1.0.7 an alloy, carries `StepView::swap`, an `EssenceSwap`: the
 side its removal takes from (the Crystallisation omen's, else the target's
 side when it is full, else either), the modifiers it may take (`removes`,
 every one there that is not fractured) and the fractured ones it leaves.
 When one it may take is unrevealed, `survival` gives that modifier's
 survival chance as known odds, (n-1) in n over the n modifiers it may take
-(`removal-equally-likely`; that an unrevealed modifier is in the pool is
-owner-stated), and for each outcome the step state order takes next on the
-item that outcome leaves, by its own `next_step` (no rule of its own):
-`stays` on the projection's own hit (which never takes an unrevealed
-modifier), `goes` on the item with the unrevealed modifier removed and the
-essence's modifier added. The step's own odds and its place under Certain
-removals first are not changed. On the test ring (fractured, unrevealed and
-ordinary suffixes, all three slots taken) the survival is 1 in 2; if it
-stays the reveal is next, and if it goes the suffixes are full again, so
-`remove` annuls with Omen of Dextral Annulment at 1 in 2 (it may take the
-essence's modifier), then `desecrate-last` with Dextral Necromancy and
-`reveal-last`. Since 1.0.2 the chain also follows the swap's miss (the
-spec's "The side-only recovery loop"): a removal that takes a target leaves
-the item without it and with the essence's modifier, crafted, and the
-route's own next picks recover on that side (the side's annulment, Omen of
-Light for a wrong desecrated modifier, then the step that adds the target
-again), counted in the route's chance and expected uses; a lost target that
-no step adds again is a failed state. An annulment that took the essence's
-modifier brings the essence step back, bound to that modifier. A full side
-is never desecrated: the route frees the slot first. Since 1.0.2 the chain
-also follows both takes of the swap's removal (`essence-takes-desecrated`,
-not established): where its side holds a revealed desecrated non-target
-beside another non-target, the hit splits, 1 in k to that desecrated
-modifier and the rest to the projection's take; the preview, the Risk line
-and the next step keep the one take, and the step's basis names the fact.
-The listed order sets no `swap`.
+(`removal-equally-likely`; that an unrevealed modifier is in the pool is a
+simulator result for Essence of Hysteria and Swift Alloy, not measured in
+game),
+and for each outcome the step state order takes next on the item that outcome
+leaves, by its own `next_step` (no rule of its own): `stays` on the
+projection's own hit (where a `swap` step's hit takes the unrevealed modifier
+itself, on the item without the next one in its order), `goes` on the
+item with the unrevealed modifier removed and the swap's modifier added.
+The step's own odds and its place under Certain removals first are not
+changed. On the test ring (fractured, unrevealed and ordinary suffixes, all
+three slots taken) the survival is 1 in 2; if it stays the reveal is next, and
+if it goes the suffixes are full again, so `remove` annuls with Omen of
+Dextral Annulment at 1 in 2 (it may take the essence's modifier), then
+`desecrate-last` with Dextral Necromancy and `reveal-last`. Since 1.0.2 the
+chain also follows the swap's miss (the spec's "The side-only recovery loop"):
+a removal that takes a target leaves the item without it and with the
+essence's modifier, crafted, and the route's own next picks recover on that
+side (the side's annulment, Omen of Light for a wrong desecrated modifier,
+then the step that adds the target again), counted in the route's chance and
+expected uses; a lost target that no step adds again is a failed state. An
+annulment that took the essence's modifier brings the essence step back, bound
+to that modifier. A full side is never desecrated: the route frees the slot
+first. Since 1.0.2 the chain also follows both takes of the swap's removal
+(`essence-takes-desecrated`, not established): where its side holds a revealed
+desecrated non-target beside another non-target, the hit splits, 1 in k to
+that desecrated modifier and the rest to the projection's take; the preview,
+the Risk line and the next step keep the one take, and the step's basis names
+the fact. The listed order sets no `swap`.
 
 ## The CLI
 
@@ -784,6 +873,10 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test rules
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test fracture
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test rules_1_0
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test crystallised_swap
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test essence_general
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test whittle_erasure
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test catalysing
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test seeds_guides
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test relax
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test blocker
@@ -793,6 +886,7 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test reveal_odds
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test flexible_floor
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test fractured_base
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test planned_item
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test cost
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo clippy --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --all-targets -- -D warnings
@@ -922,15 +1016,34 @@ takes the Sovereign in `weapons-physical-generic`'s preview
 (`a_bow_desecration_for_an_ulaman_target_takes_the_sovereign_omen`),
 and the whittle's waiting desecration lists which target would take which lord omen
 (`a_waiting_whittle_desecration_waits_for_its_lord_omen`); `route.rs`'s
-unit test reads a lord from tier names, two lords or none giving nothing.
+unit tests read a lord from tier names, two lords or none giving nothing, and
+hold every desecrated modifier the data has on a lord class to one lord
+(`every_desecrated_modifier_of_a_lord_class_names_one_lord`).
 `tests/seeds_codex.rs` (0.2.0) walks `jewellery-catalyst-exalt` through
 `jewellery_catalyst_exalt_hit_path`, `_miss_path` (a missed suffix
 annulled with Dextral Annulment, then the catalysts again) and
 `_start_refuses` (a modifier that is not a target, a magic item) over the
 constructed ring in `tests/items/codex/` (its README lists them), and its
-slam's odds: on a prefix the plain slam's numbers with the catalyst note
-(`a_catalysing_slam_says_the_favour_is_not_counted`), and no note on a
+slam's odds: on a prefix five times the target's weight, with the plain
+slam's numbers and the catalyst note where its catalyst is blocked
+(`a_catalysing_slam_counts_its_targets_catalyst`), and no note on a
 slam without Catalysing (`a_plain_slam_carries_no_catalyst_note_baseline`).
+`tests/catalysing.rs` (1.0.7) holds the rule on the general routes: the
+positive control holds the engine's favour to what Craft of Exile 2's
+simulator counted on an empty ring on 2026-12-23, counts that also rule out a
+favour of four or six (`the_favour_matches_the_simulators_counts`), and the
+favour is exactly five in today's pool
+(`a_catalyst_makes_its_tag_weigh_five_times`). Today's life chances are held to
+the simulator's counts of 2026-12-24, 4,000 tries a side
+(`todays_life_chance_matches_the_simulators_counts`), and to the chances
+computed from the site's weights of that day
+(`todays_life_chance_matches_the_sites_weights`). The
+baseline compares
+the shipped blueprints with copies without the three alternatives
+(`the_switch_off_plans_as_before_baseline`), and the rest cover the count by
+item level, the catalysts of every try, the choice by price, a jewel and a
+blocked omen, catalyst or orb. `tests/slots.rs` holds the picks to the slot
+model over `tests/items/slots/catalysing-cases.json`.
 `tests/reveal_odds.rs` (0.3.0) runs the slot model's reveal cases,
 `tests/items/slots/reveal-odds.json`, through `reveal_chance`
 (`reveal_chance_matches_the_model_cases`, with the equal-weight switch on
@@ -979,6 +1092,21 @@ class and variant and parses it back
 (`fractured_base_item_parses_back_for_every_shipped_class`), keeps a
 refusal's reason (`fractured_base_keeps_the_refusal_reason`) and leads with
 the better route (`fractured_base_headline_prefers_the_better_route`).
+`tests/planned_item.rs` builds every base entry of the data as a white, a
+magic and a rare item (`every_base_in_the_data_builds_a_planned_item`), plans
+a planned Sapphire Ring like a grabbed one
+(`a_planned_item_plans_like_a_grabbed_white_one`), and holds the kinds of
+start on it: rare only with maximum Life and added Physical Damage wanted at
+T3 (`a_kind_with_a_start_without_a_route_is_not_asked_for`), both with Life at
+T2 (`both_kinds_with_routes_are_asked_for`). The cause is the
+`weak-magic-start` rule, not how many targets there are: with the same three
+targets, Life at T3 gives rare only, naming Life and the tiers T1 and T2, and
+Life at T2 gives both (`the_prefix_tier_alone_leaves_magic_out`), and a magic
+ring with Life at T1 or T2 has a route for the four T3 targets
+(`a_better_magic_start_has_a_route`). No room on a magic base and a route
+missing for another reason are kept apart from it
+(`other_reasons_are_told_apart_from_a_weak_magic_start`). Its baseline pins the text
+`fractured_base_item` parses (`fractured_base_text_is_unchanged_baseline`).
 `tests/side_recovery.rs` (1.0.2) covers the side-only recovery loop over
 the constructed items in `tests/items/side-recovery/` (its README lists
 them) and the test blueprints `test-swap-then-desecrate` and
@@ -992,7 +1120,7 @@ owner's Talisman rolling its desecration last, each beside its baselines.
 `tests/limits_classes.rs` (1.0.2) covers the bone routes on One Hand
 Swords, Two Hand Swords, Daggers, Traps and Jewels over the constructed
 items in `tests/items/limits/` (its README lists them): a jawbone on a
-sword, no lord omen on a dagger, the Cranium on a jewel, `fracture-first`
+sword, a dagger's, a sword's and a trap's lord omen (since 1.0.7), the Cranium on a jewel, `fracture-first`
 on a two hand sword and, with a plain Exalted Orb, on a jewel, the
 catalyst route on a jewel but not on a belt, and the route order (the
 essence swap first on the owner's Talisman, after the bone routes on a
@@ -1005,8 +1133,26 @@ route but `fractured-essence-swap`, over constructed rings in
 removal is certain, an adding route (`rare-clean-then-slam`, and
 `magic-augment-essence` once the essence made the ring rare) takes no
 swap that may remove a target, the chaos reroll keeps its lowest-loss
-swap, and no swap is taken beside a crafted modifier, each beside its
-baselines.
+swap with both Crystallisation omens blocked or a target on both sides, and
+no swap is taken beside a crafted modifier, each beside its baselines.
+`tests/crystallised_swap.rs` (1.0.7) covers the swap with a
+Crystallisation omen over `tests/items/crystallised/` and the reroll cases'
+rings: the omen on the target's side and on the other one, its uses and
+cost, the unproven fact in the odds basis, `fractured-essence-swap` with a
+Perfect essence, and what must not change: both omens blocked, a blueprint
+copy with the plain alternative alone, and a target on both sides.
+`tests/essence_general.rs` (1.0.7) covers a target only an essence or an
+alloy adds on the general routes, over `tests/items/essence-general/`: placed
+by each with its own currency, the crafted place kept for it, the
+Crystallisation omen where only that is safe, and ordinary targets planned as
+before. Bloodbound Essence's modifier on a spear and a bow and Essence of the
+Sanguar's on a wand go the same way, on items built in the test
+(`the_general_routes_place_bloodbound_essences_modifier`).
+`tests/whittle_erasure.rs` (1.0.7) covers the whittle over
+`tests/items/whittle-erasure/`: with an Erasure omen where only that makes it
+certain, past a fractured lowest level, at a tie, beside a mark, and as
+before against blueprint copies without the second alternative, with the omen
+blocked too.
 `tests/limits_flux.rs` (1.0.2) covers the fluxes in state order over
 constructed rings in `tests/items/limits/` and a test copy of
 `rare-clean-then-slam` with the `flux` step: a certain Blazing Flux on one
@@ -1043,7 +1189,8 @@ fractured modifiers as the refused control
 (`a_state_chaos_on_an_only_fractured_modifier_adds_without_removing`), and
 a listed Chaos Orb there counts the add alone
 (`a_listed_chaos_orb_on_an_only_fractured_modifier_counts_the_add_alone`).
-`tests/essence_target.rs` (1.0.2) covers essence-only targets over the
+`tests/essence_target.rs` (1.0.2) covers essence-only targets on
+`fractured-essence-swap` over the
 items in `tests/items/essence-target/` (its README lists them): added by
 their essence alone, one tier, refused two at a time, no fractured-base
 entry, `gloves-crit-melee` shipped again, and the owner's Talisman running
@@ -1074,7 +1221,8 @@ odds, and the owner's sword with its two marks through the forge
 `tests/last_resort.rs` (1.0.5) covers the last-resort mark: what a craft
 with the switch off plans and shows, held to a recording made before the
 step existed (`last_resort_off_plans_as_before_baseline`,
-`tests/items/last-resort/off-baseline.txt`), each case with an offer and
+`tests/items/last-resort/off-baseline.txt`; ten lines recorded anew when the
+game's patch 1.0.1 moved the weights, see its README), each case with an offer and
 each without one, why an offer has no route to show, the grade, the forge's chance and its two outcomes, the
 words that say it is final, and the mark currency in the route's uses.
 `last_resort_cases_match_the_engine` (`tests/slots.rs`) runs every case of
@@ -1087,7 +1235,10 @@ ones, so four of the five family cases stand on an amulet and one on a trap.
 chosen, the mark put last and the guide through the forge either way, each
 amulet vial against the four targets one gives and the five both give, the
 unknown odds and the partial cost, the suffix added first, and the owner's
-forged amulet, which holds its target. `src/guide.rs`'s own tests cover the
+forged amulet, which holds its target. Since the game's patch 1.0.1 it also
+covers one on a targe, a focus and a sceptre, the maximum Block chance
+refused beside Ulaman's desecrated one, and that a granted skill excludes no
+other modifier. `src/guide.rs`'s own tests cover the
 forge's third result, a Bloodmark that became what the data cannot read.
 `tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
 against `cost_model.py`'s expectations, the three units among them

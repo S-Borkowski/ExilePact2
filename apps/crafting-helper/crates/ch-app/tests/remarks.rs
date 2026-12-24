@@ -22,6 +22,7 @@
 
 mod common;
 
+use ch_app::ch_engine::Target;
 use ch_app::craft::PICKED_AFTER_MISS;
 use ch_app::{CraftMode, GuideStatusView, OutcomeWord, StatusKind, View};
 use common::*;
@@ -152,9 +153,10 @@ fn a_removal_step_names_the_modifier_it_removes() {
     // starts with the removal, a plain annulment (the suffix side holds no
     // target), naming the three unwanted modifiers and not mana, a target.
     // The fluxes are blocked: with one, the route fluxes the Cold
-    // Resistance into Chaos Resistance first.
+    // Resistance into Chaos Resistance first. The Accuracy Rating is at a
+    // tier no whittle is certain to take.
     let app = start(tmp.path(), &shell);
-    app.grab_text(Some(&slots_item("rare-one-target")));
+    app.grab_text(Some(&one_target_ring_to_annul()));
     app.set_targets(&one_target_targets());
     app.set_craft_blocked(&lines(&FLUXES));
     let view = app.choose_route("rare-clean-then-slam");
@@ -460,4 +462,64 @@ fn a_missed_annulment_shows_the_step_again_without_a_fallback() {
     assert_eq!(current.step.uses, [ANNUL, SINISTRAL]);
     assert_eq!(current.step.fallback, None);
     app.shutdown();
+}
+
+/// A whittle kept to a side by an Erasure omen: the step names both omens and
+/// the modifier it takes, the lowest of that side though the other side holds
+/// a lower one, and the guide judges what it leaves as it does a plain
+/// whittle's: a hit once that modifier went, whatever came and wherever.
+#[test]
+fn a_whittle_with_an_erasure_omen_names_both_omens_and_is_followed() {
+    let targets = [
+        Target::new("prefix-to-maximum-mana", Some(5)),
+        Target::new("prefix-to-maximum-life", Some(4)),
+        Target::new("suffix-to-fire-resistance", Some(8)),
+    ];
+    for (after, result) in [
+        ("ring-after-erasure", OutcomeWord::Hit),
+        ("ring-after-erasure-prefix", OutcomeWord::Hit),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let app = start(tmp.path(), &FakeShell::default());
+        app.grab_text(Some(&whittle_item("ring-suffix-lowest")));
+        app.set_targets(&targets);
+        app.choose_route("rare-clean-then-slam");
+        let view = app.accept_craft();
+        let s = &step(&view).step;
+        assert_eq!(s.uses, ["Chaos Orb", "Omen of Whittling", "Omen of Sinistral Erasure"]);
+        assert_eq!(
+            s.instruction,
+            "Chaos Orb with Omen of Whittling and Omen of Sinistral Erasure to remove \
+             9(8-11)% increased Rarity of Items found, the lowest-level prefix"
+        );
+        assert!(s.odds.as_deref().unwrap().starts_with("certain"), "{:?}", s.odds);
+        let detail = s.odds_detail.as_deref().unwrap();
+        assert!(detail.contains("whittling-with-erasure: simulator"), "{detail}");
+        let view = app.grab_text(Some(&whittle_item(after)));
+        assert_eq!(guiding(&view).history.last().unwrap().result, result, "{after}");
+        app.shutdown();
+    }
+}
+
+/// A plain whittle past a fractured modifier of a lower level says so.
+#[test]
+fn a_whittle_past_a_fractured_modifier_says_so() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&slots_item("rare-whittle-fractured-lowest")));
+    app.set_targets(&[
+        Target::new("prefix-to-maximum-mana", Some(5)),
+        Target::new("prefix-to-maximum-life", Some(4)),
+        Target::new("suffix-to-fire-resistance", Some(6)),
+    ]);
+    app.choose_route("rare-clean-then-slam");
+    let view = app.accept_craft();
+    app.shutdown();
+    let s = &step(&view).step;
+    assert_eq!(s.uses, WHITTLING);
+    assert_eq!(
+        s.instruction,
+        "Chaos Orb with Omen of Whittling to remove 13(12-15)% increased Rarity of Items \
+         found, the lowest-level modifier that is not fractured"
+    );
 }

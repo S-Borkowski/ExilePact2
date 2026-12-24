@@ -41,6 +41,16 @@ export interface CommandArgs {
   /** The header's Settings button: opens the Settings window, or brings it up. */
   open_settings: Record<string, never>;
   /**
+   * *Plan without an item*. With a `base`, a white item of it at item `level`
+   * (a whole number from 1 to 100, or null for the default) is planned in
+   * place of the item now, marked `imaginary`; the targets that still fit are
+   * kept. With `base` null only the picker's class and level change, and the
+   * next view lists that class's base types; the planned item stays. The app
+   * refuses an unknown class or base, another level, or a craft in progress
+   * whole, and the status line says why.
+   */
+  plan_base: { class: string; base: string | null; level: number | null };
+  /**
    * The whole list of targets, in the order chosen; `floor` null is "as
    * high as possible". The app refuses the list whole when an id or a floor
    * does not fit the item, and drops repeats.
@@ -77,17 +87,22 @@ export interface CommandArgs {
    */
   open_craft_of_exile: Record<string, never>;
   /**
-   * The trade panel's whole selection (class, base, item level, picks with
-   * their floors, Both slots, open or closed); the app refuses it whole when
+   * The trade panel's whole selection (class, base types or any, item level,
+   * picks with their floors, what to search for, open or closed); the app refuses it whole when
    * something does not fit, and keeps the last one. It names no address.
    */
   set_trade_search: { search: TradeSelection };
   /**
    * The trade panel's Search button. It takes nothing: the app builds the
    * link from its own state and the saved league, and opens it in the
-   * default browser; the page names no address.
+   * default browser when it is the only one; the page names no address.
    */
   open_trade_search: Record<string, never>;
+  /**
+   * One base type's Search button: `base` is a `trade.searches` entry's. The
+   * app opens the link it built for it, and nothing for any other value.
+   */
+  open_trade_base: { base: string };
 }
 
 /** One target as `set_targets` sends it. */

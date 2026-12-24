@@ -21,6 +21,7 @@
   import CraftArea from './craft/CraftArea.svelte';
   import StatusLine from './components/StatusLine.svelte';
   import TradePanel from './trade/TradePanel.svelte';
+  import { plainSelection } from './trade/selection';
   import MaterialFrame from './components/MaterialFrame.svelte';
   import masonry from '../theme/materials/raster/masonry-charcoal.png';
   import { applyTheme } from './theme';
@@ -68,35 +69,36 @@
     return () => observer.disconnect();
   });
   let shownOpen: boolean | null = null;
+  /** The panel was opened from the craft area's own button, not the header's. */
+  let fromBar = false;
 
   // Opening the panel moves focus to its heading; closing it, either way,
-  // moves focus back to the header's button. The first view moves nothing.
+  // moves focus back to the button that opened it: the header's, or the one
+  // beside Start crafting on an item nobody holds, while that is still
+  // there. The first view moves nothing.
   $effect(() => {
     const open = tradeOpen;
     if (view !== null && shownOpen !== null && open !== shownOpen) {
       void tick().then(() => {
         if (open) page?.querySelector<HTMLElement>('[data-trade-heading]')?.focus();
-        else findButton?.focus();
+        else ((fromBar ? page?.querySelector<HTMLElement>('[data-find-base]') : null) ?? findButton)?.focus();
+        if (!open) fromBar = false;
       });
     }
     if (view !== null) shownOpen = open;
   });
 
-  /** The header's button: opens the panel, or closes it while open, with the selection as the view holds it. */
+  /** Opens the panel, or closes it while open, with the selection as the view holds it: the header's button, and the craft area's. */
   function toggleTrade(): void {
     if (!view) return;
     const sel = view.trade.selection;
-    send('set_trade_search', {
-      search: {
-        open: !sel.open,
-        class: sel.class,
-        base: sel.base,
-        item_level: sel.item_level,
-        picks: sel.picks.map((p) => ({ mod_id: p.mod_id, floor: p.floor })),
-        both_slots: sel.both_slots,
-        fractured: sel.fractured,
-      },
-    });
+    send('set_trade_search', { search: { ...plainSelection(sel), open: !sel.open } });
+  }
+
+  /** The craft area's Find a base on trade, the main action on an item nobody holds. */
+  function findBase(): void {
+    fromBar = true;
+    toggleTrade();
   }
 
   function send<C extends Command>(name: C, args: CommandArgs[C]): void {
@@ -151,7 +153,10 @@
       class="btn find"
       aria-pressed={tradeOpen ? 'true' : 'false'}
       bind:this={findButton}
-      onclick={toggleTrade}>Find a base on trade</button
+      onclick={() => {
+        fromBar = false;
+        toggleTrade();
+      }}>Find a base on trade</button
     >
     <!-- Sends the command alone: the app holds the one address it opens
          in the default browser, and this page holds none. -->
@@ -178,7 +183,7 @@
   {#if tradeOpen}
     <TradePanel trade={view.trade} {send} />
   {:else}
-    <CraftArea {view} {catalogue} {send} />
+    <CraftArea {view} {catalogue} {send} {findBase} />
   {/if}
   <StatusLine status={view.status} />
 {/snippet}

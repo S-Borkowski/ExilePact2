@@ -101,7 +101,9 @@ Four state-ordered blueprints ship in 0.1.1: `close-a-side`,
   in the new routes.** The Homogenising omens are on the Currency Exchange
   only in Standard, Greater Annulment has been unobtainable since 0.3.0,
   and which side a Chaos Orb's replacement modifier lands on is not
-  established.
+  established. (Changed in 1.0.7: an Erasure omen is used beside Omen of
+  Whittling, where the orb serves as a removal and the route does not count
+  on where its replacement lands; see the slot spec's "Removals".)
 - **Moving `ch-app`'s whittle-or-annul choice for listed blueprints into
   the engine.** State order decides the removal in the engine; listed
   blueprints keep `ch-app`'s choice, unchanged.
