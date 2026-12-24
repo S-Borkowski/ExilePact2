@@ -3611,7 +3611,7 @@ release already exists, only its assets are replaced.
   the button opens whatever the site serves there until the app is
   updated.
 - **Not every modifier can be searched on trade.** A modifier with more
-  than one line (a hybrid, 86 of the 1,056 ordinary-pool modifiers) is not
+  than one line (a hybrid, 86 of the 1,057 ordinary-pool modifiers) is not
   searchable: the trade site lists each line as a stat of its own, and a
   search by one line would also find the plain modifier with that line.
   Neither is a modifier whose text the site's stat list does not carry
