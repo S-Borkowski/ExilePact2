@@ -25,7 +25,7 @@ tagged the same way, each naming the codex section it came from by its
 anchor; where the codex disagrees with what is recorded here, the
 disagreement is noted beside the fact and the recorded value stays.
 
-This doc describes Path of Exile 2 1.0.0c. What 1.0 changed was read on
+This doc describes Path of Exile 2 1.0.1. What 1.0 changed was read on
 2026-12-17 and is tagged where it stands, with that date and one more label:
 **simulator (Craft of Exile 2), not measured in game** (what Craft of Exile
 2's simulator did when tried repeatedly). Since 2026-12-21, by the owner's
@@ -212,14 +212,14 @@ currency's own description, that currency's entry carries the source.
   https://domistae.github.io/poe2-leveling/poe2_crafting_codex.html#anatomy,
   read 2026-10-30), and the route engine never plans one there. A swap
   currency (a Perfect essence; a corrupted essence: Hysteria, Delirium,
-  Horror, Insanity, the Abyss, the Breach; an alloy; a liquid emotion)
-  removes a random modifier and then adds its own; GGG's 1.0 notes and
-  poe2db's item texts say nothing of a group already on the item (label:
+  Horror, Insanity, the Abyss, the Breach, the Sanguar and the Bloodbound
+  Essence; an alloy; a liquid emotion) removes a random modifier and then
+  adds its own; GGG's 1.0 notes and poe2db's item texts say nothing of a group already on the item (label:
   not established; https://pathofexile2.com/community/post/683 and
   https://poe2db.tw/us/Stackable_Currency, read 2026-12-17). Craft of
   Exile 2 refuses it every time and leaves the item unchanged, for every
-  kind, at any tier of the group, when that modifier is fractured and when
-  it is on the side a Crystallisation omen excludes; its own code drops
+  kind (the Sanguar and the Bloodbound Essence were not tried), at any tier
+  of the group, when that modifier is fractured and when it is on the side a Crystallisation omen excludes; its own code drops
   the currency before any removal, and by the owner's rule of 2026-12-21
   that refusal counts as the game's behaviour (label: simulator (Craft of
   Exile 2), not measured in game;
@@ -1161,9 +1161,10 @@ text and call it a change of description only, so it worked with them before
 (label: documented; https://pathofexile2.com/community/post/683, posted
 2026-12-08, read 2026-12-17).
 
-It acts on every special essence as on a Perfect one. Essence of Hysteria on a
-ring with two prefixes and two suffixes, 200 tries each: 107 prefixes and 93
-suffixes went with no omen, 200 prefixes and no suffix with this one. Every
+It acts on every special essence tried as on a Perfect one (Essence of the
+Sanguar and Bloodbound Essence, new in the game's patch 1.0.1, were not
+tried). Essence of Hysteria on a ring with two prefixes and two suffixes, 200
+tries each: 107 prefixes and 93 suffixes went with no omen, 200 prefixes and no suffix with this one. Every
 Perfect essence, Essence of Delirium, Horror, Insanity, the Abyss and the
 Breach, and all 13 alloys kept to the omen's side in each of 60 tries, on one
 class each. With the added modifier's own side full, an omen for the other
@@ -2342,8 +2343,9 @@ a better source or measures it in the game.
   the essence page does not label any. Essence of the Abyss is one (poe2db's
   Essence of the Abyss page, fetched 2026-10-30, gives its type).
   Answered in the simulator (2026-12-23): Hysteria, Delirium, Horror, Insanity
-  and the Breach, the other single-tier ones, obey the omens too (see Omen of
-  Sinistral Crystallisation).
+  and the Breach, the other single-tier ones then in the game, obey the omens
+  too (see Omen of Sinistral Crystallisation). The two the game's patch 1.0.1
+  added, Essence of the Sanguar and Bloodbound Essence, were not tried.
 - **Essence of the Abyss** (answered 2026-12-21). The next desecration
   always replaces the mark with an unrevealed modifier of a higher tier
   (https://poe2db.tw/us/Keywords, 2026-12-17). The last open point, whether

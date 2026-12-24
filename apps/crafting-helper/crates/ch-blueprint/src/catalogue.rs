@@ -12,8 +12,8 @@
 //! used with it.
 //!
 //! Everything here is from docs/crafting-helper/crafting-mechanics.md, which
-//! read poe2db for game version 1.0.0c on 2026-12-17; what that doc marks
-//! not established is said beside the entry.
+//! read poe2db for game versions 1.0.0c (2026-12-17) and 1.0.1 (2026-12-24);
+//! what that doc marks not established is said beside the entry.
 
 use serde::Serialize;
 

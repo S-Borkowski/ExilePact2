@@ -4046,10 +4046,12 @@ sends the removal to the other side.
   weights behind them are still from before 1.0, and a chance that counts
   one says so.
   - On rings, increased Fire, Cold, Lightning and Chaos Damage now roll half
-    as often again, and Life Regeneration a fifth less often. Because there is
-    more to roll, other ring modifiers are a little rarer: a life modifier on
-    a rare ring with no modifiers at item level 82 is about 12.1% instead of
-    13.3%.
+    as often again, and Life Regeneration a fifth less often. Other ring
+    modifiers are a little rarer when the added modifier can be on either
+    side: a life modifier on a rare ring with no modifiers at item level 82 is
+    about 12.1% instead of 13.3%. Where only a prefix can be added, other
+    prefixes are rarer too; where only a suffix can, other suffixes are
+    slightly more common.
   - On amulets, Life Regeneration rolls a fifth less often, and Cast Speed a
     quarter more often.
   - The new values are in too: more increased damage on the lower tiers on
@@ -4058,11 +4060,12 @@ sends the removal to the other side.
     tier.
 - **Daggers have poe2db's own weights**, where the helper used Craft of
   Exile 2's until now, so chances on daggers can differ from before.
-- **Two new essences.** Bloodbound Essence adds a chance to inflict Corrupted
-  Blood on Critical Hit to most weapons, and Essence of the Sanguar gives
-  spells a similar effect on staves and wands. You can choose either modifier
-  as a target, in the group *Added only by an essence or alloy*. Their price
-  shows once they have traded in the hour the helper reads.
+- **Two new essences.** With Bloodbound Essence, on most weapons, Critical
+  Hits with the weapon inflict Corrupted Blood for 21-27% of the damage dealt.
+  Essence of the Sanguar does the same for Empowered Spells on staves and
+  wands, for 20-30%. You can choose either modifier as a target, in the group
+  *Added only by an essence or alloy*. Their price shows once they have traded
+  in the hour the helper reads.
 - **A new sceptre modifier and new bases.** Sceptres can now roll the Puppet
   Master suffix, so you can choose it as a target and search for it on the
   trade site. The two new Enriched amulets are in the base lists, and so are
@@ -4139,8 +4142,10 @@ sends the removal to the other side.
   the higher one, and names the catalyst for your target. On jewels the chance
   stays unknown, because neither poe2db nor Craft of Exile 2 gives weights
   for jewel modifiers.
-- **What this rests on.** That the omens work with the corrupted essences was
-  tried in Craft of Exile 2's simulator, not in the game; so were Omen of
+- **What this rests on.** That the omens work with the older corrupted essences
+  was tried in Craft of Exile 2's simulator, not in the game; that they work
+  the same with Bloodbound Essence and Essence of the Sanguar is our reading
+  of their text, not tried. Also tried only in the simulator were Omen of
   Whittling with each Erasure omen, and past a fractured modifier, the
   size of Omen of Catalysing Exaltation's favour and the number of catalysts
   it takes. That an essence or alloy can take an unrevealed modifier was also
