@@ -79,13 +79,16 @@ ROUTE_FACTS = {
     "essence-full-side-removal": ("simulator", ["fractured", "check 8", SIMULATOR_WORDS]),
     "full-desecration-same-side": ("simulator", ["72, 67 and 61 of 200", "58, 61 and 81 of 200", SIMULATOR_WORDS]),
     "essence-takes-desecrated": ("not established", ["desecrated", "owner"]),
-    "crystallisation-special-essences": ("simulator", ["Hysteria", "corrupted", "200 suffixes", SIMULATOR_WORDS]),
-    # the simulator's checks of 2026-12-23
+    "crystallisation-special-essences": ("simulator", [
+        "Hysteria", "corrupted", "200 suffixes", "a lone unrevealed desecrated", "refused 200 of 200", SIMULATOR_WORDS]),
+    # the simulator's checks of 2026-12-23 and 2026-12-24
     "whittling-mod-level": ("simulator", ["197 times", "3 tries were not readable", SIMULATOR_WORDS]),
     "whittling-skips-fractured": ("simulator", ["200 of 200", SIMULATOR_WORDS]),
     "whittling-tied-level": ("simulator", ["102 and 97 of 200", SIMULATOR_WORDS]),
-    "whittling-with-erasure": ("simulator", ["199 of the 199", "Sinistral Erasure was not tried", SIMULATOR_WORDS]),
-    "catalysing-with-side-omen": ("simulator", ["300", "118", "39.4%", SIMULATOR_WORDS]),
+    "whittling-with-erasure": ("simulator", [
+        "199 of the 199", "with the Sinistral omen the lowest prefix went 200 of 200",
+        "Whittling alone took the item's lowest 200 of 200", SIMULATOR_WORDS]),
+    "catalysing-with-side-omen": ("simulator", ["300", "118", "39.4%", "computed", "1,763", SIMULATOR_WORDS]),
     "catalysing-favour": ("simulator", ["five times", "that is a reading", SIMULATOR_WORDS]),
     "catalyst-quality-per-use": ("simulator", ["16.8 at 82", "seven item levels", SIMULATOR_WORDS]),
     "fracture-equally-likely": ("simulator", ["50, 51, 44 and 55", SIMULATOR_WORDS]),
@@ -105,7 +108,8 @@ ROUTE_FACTS = {
     "forge-upgrading-one-tier": ("documented", ["one tier higher", "not random"]),
     "bloodforged-pool": ("documented", ["modifier level 65", "No weight is known"]),
     "bloodforged-vial-split": ("simulator", ["2026-12-22", "7 of the 9", "not odds", SIMULATOR_WORDS]),
-    "swap-removal-takes-mark": ("not established", ["not tried", "counted"]),
+    "swap-removal-takes-mark": ("not established", ["counted", "60 and 72 of 200", "56 of 200",
+                                                    "liquid emotion were not tried", SIMULATOR_WORDS]),
     "whittling-beside-mark": ("not established", ["never certain"]),
 }
 
@@ -2305,6 +2309,106 @@ class CrystallisedSwap(unittest.TestCase):
 
 SWIFT = "swift-alloy"
 ICE = "perfect-essence-of-ice"
+
+
+class SwapBesideAnUnrevealed(unittest.TestCase):
+    """The swap leaves an unrevealed desecrated modifier alone (spec § "Safe
+    swaps", "What does not fit"), pinned on the items of the engine's three
+    tests (`state_order.rs`, `the_omen_never_holds_the_removal_to_an_unrevealed_modifier`
+    and the two after it): Mana missing on the prefixes, Fire Resistance on
+    the suffixes, and a suffix only the swap's currency adds first."""
+    BLUEPRINTS = CrystallisedSwap.BLUEPRINTS
+    ON_A_RARE = ["close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam", REROLL]
+    SWAPS_AT_ONCE = ON_A_RARE[1:]
+    REGEN = CrystallisedSwap.REGEN
+    ALLOY = sm.Target("e1", "suffix", "essence", None, family="fam-e1", swap=SWIFT, swap_kind="alloy")
+    MANA = sm.Target("p1", "prefix", "base", None, family="fam-p1")
+    FIRE = sm.Target("t2", "suffix", "base", None, family="fam-t2")
+
+    def ring(self, prefixes, third, fire="t2", **changes):
+        """`a` is Accuracy Rating, a throwaway; `?` the bone's unrevealed
+        prefix, which waits for no target on a pasted item; `fire` is `t2*`
+        when it is fractured."""
+        c = CrystallisedSwap.ring(self, [p for p in prefixes if p != "?"], [fire], (), hardest="p1", **changes)
+        if "?" in prefixes:
+            c.item.prefix.append(sm.Mod("unrevealed", "junk", desecrated=True, unrevealed=True))
+        return with_changes(c, targets=(self.MANA, self.FIRE, third))
+
+    def record(self, bp_id, c):
+        return sm.plan(self.BLUEPRINTS[bp_id], c).record()
+
+    def swap(self, c):
+        st = sm.State.from_case(c)
+        return st, sm.evaluate(st, sm.SWAP_STEP, sm.accounting(st))
+
+    def sure_swaps(self, bp_id, c):
+        """The certain swaps of a route, over every outcome."""
+        route = sm.plan(self.BLUEPRINTS[bp_id], c)
+        return [s.choice.omens for s in route.walk() if s.choice.kind == "swap" and s.record["certain"]]
+
+    def test_the_omen_never_holds_the_removal_to_an_unrevealed_modifier(self):
+        # alone there or beside a throwaway, every route is the one planned
+        # with the omens blocked
+        for prefixes in (["?"], ["a", "?"]):
+            c = self.ring(prefixes, self.REGEN)
+            blocked = with_changes(c, blocked=frozenset({SIN_CRY, DEX_CRY}))
+            planned = 0
+            for bp_id in self.ON_A_RARE:
+                with self.subTest(blueprint=bp_id, prefixes=prefixes):
+                    got = self.record(bp_id, c)
+                    self.assertEqual(got, self.record(bp_id, blocked))
+                    self.assertNotIn(SIN_CRY, json.dumps(got))
+                    planned += "rejected" not in got
+            self.assertEqual(planned, 3)  # close-a-side needs a closable side
+        # control: with a throwaway in its place the omen is taken at once
+        for bp_id in self.SWAPS_AT_ONCE:
+            with self.subTest(control=bp_id):
+                got = self.record(bp_id, self.ring(["a"], self.REGEN))["steps"][0]
+                self.assertEqual((got["currency"], got["omens"], got["certain"], got["placed"]),
+                                 (HYSTERIA, [SIN_CRY], True, "certain"))
+
+    def test_no_swap_has_only_an_unrevealed_modifier_to_take(self):
+        # an alloy target beside a pending prefix desecration: the bone would
+        # only feed the alloy, with the omen or, beside a fractured
+        # modifier, without
+        for prefixes in ([], ["?"]):
+            for fire in ("t2", "t2*"):
+                c = self.ring(prefixes, self.ALLOY, fire)
+                for bp_id in self.ON_A_RARE:
+                    with self.subTest(blueprint=bp_id, prefixes=prefixes, fire=fire):
+                        self.assertEqual(self.sure_swaps(bp_id, c), [])
+                # the one way this route had was the swap that ate the bone
+                with self.subTest(rejected=prefixes, fire=fire):
+                    self.assertIn("rejected", self.record("essence-desecrate-double-slam", c))
+        # the reasons, with and without the omen
+        _, why = self.swap(self.ring(["?"], self.ALLOY, "t2*"))
+        self.assertIn("only an unrevealed modifier to take", why)
+        # the same for an ordinary target the unrevealed one does not wait for
+        got = self.record("rare-clean-then-slam", self.ring(["?"], self.REGEN, "t2*"))
+        self.assertNotEqual(got["steps"][0]["currency"], HYSTERIA)
+        # control: with a throwaway in its place the swap is taken at once
+        for bp_id in self.SWAPS_AT_ONCE:
+            with self.subTest(control=bp_id):
+                got = self.record(bp_id, self.ring(["a"], self.ALLOY, "t2*"))["steps"][0]
+                self.assertEqual((got["currency"], got["certain"], got["placed"]), (SWIFT, True, "certain"))
+
+    def test_the_safe_side_leaves_the_other_sides_unrevealed_modifier(self):
+        # the engine's third test reads this through `fractured-essence-swap`,
+        # which the model does not have: here it is the side rule itself
+        st = sm.State.from_case(self.ring(["a", "?"], self.REGEN))
+        self.assertEqual(sm.swap_safe_side(st), "suffix")
+        # the plain swap still fits there, as without the omen
+        _, choice = self.swap(self.ring(["a", "?"], self.REGEN))
+        self.assertEqual(choice.omens, [])
+        # the target's own side keeps its name, and the omen does not fit
+        own = self.ring(["a"], self.REGEN)
+        own.item.suffix[0] = sm.Mod("unrevealed", "junk", desecrated=True, unrevealed=True, waits_for="t2")
+        own.item.prefix[0].role = "target"
+        st, choice = self.swap(own)
+        self.assertEqual((sm.swap_safe_side(st), choice.omens), ("suffix", []))
+        # control: with the throwaway alone there, the omen's side is that one
+        st, choice = self.swap(self.ring(["a"], self.REGEN))
+        self.assertEqual((sm.swap_safe_side(st), choice.omens), ("prefix", [SIN_CRY]))
 
 
 class EssenceOnlyTargets(unittest.TestCase):

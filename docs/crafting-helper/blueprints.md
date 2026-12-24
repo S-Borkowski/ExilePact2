@@ -461,7 +461,7 @@ estimate (§ "Odds" below).
 | `blocked` | The blocked side; with two, the larger shortfall first, ties as for `target`. |
 | `unwanted` | A `remove-down` step's: a side holding a removable non-target; one whose unfractured modifiers are all non-targets first, then the one with more removable non-targets, then the prefix side. |
 | `to-mark` | A `fill` step's (since 1.0.5): the suffix side, where a Bloodforged target needs a suffix to mark, the item has none to give and a slot is free; otherwise none. |
-| `safe` | A swap currency's Crystallisation omen (since 1.0.7): the target's side when a removal kept to it takes something and can take no target, else the other side when that one is so and the target's side has a free slot, else the target's side. It names the omen's side alone; the modifier lands on the target's side either way. |
+| `safe` | A swap currency's Crystallisation omen (since 1.0.7): the target's side when a removal kept to it takes something and can take no target, else the other side when that one is so, holds no unrevealed modifier the removal could take, and the target's side has a free slot, else the target's side. It names the omen's side alone; the modifier lands on the target's side either way. |
 
 **No unrestricted exalt next to a reserved side.** While both sides are
 open and one is reserved, an Exalted Orb of any grade with no side omen
@@ -594,7 +594,8 @@ the target, and a swap whose removal is certain counts as a certain
 removal above. The engine's `tests/rules.rs` pins the rule over test
 blueprints; since 0.2.0 the shipped `fractured-essence-swap` takes one
 (`tests/essence_swap.rs`). When the removal may take an unrevealed
-desecrated modifier (owner-stated, not established), the step also
+desecrated modifier (owner-stated; since 2026-12-24 the simulator does it
+too, not measured in game), the step also
 carries that modifier's survival, (n-1) in n over the n modifiers the
 removal may take, and the step the route takes next if it stays and if it
 goes (spec, "The essence swap and an unrevealed modifier"). Its
@@ -686,12 +687,15 @@ refused outside state order:
   first wherever its own removal is certain, and with a target that can go on
   both sides no omen is named: it never only lowers a risk. The swap does not
   fit with an omen for the other side while the target's side is full, nor
-  with nothing its removal may take. With the omen blocked, or on a step that
-  lists the plain alternative alone, the route is the one from before.
+  with nothing its removal may take. This step leaves an unrevealed modifier
+  alone, on every blueprint and whichever target it waits for: the swap does
+  not fit where its removal has only one to take, nor with an omen that would
+  keep the removal to a side with one. With the omen blocked, or on a step
+  that lists the plain alternative alone, the route is the one from before.
   Since 1.0.7 it also places a target only an essence or an alloy adds, and
   while one is missing the crafted place is kept for it: the step aims at
-  nothing else, and an `essence` binding claims no ordinary target (the
-  spec's "A target only an essence or alloy adds").
+  nothing else, and an `essence` binding claims no ordinary target (the spec's
+  "A target only an essence or alloy adds").
 - **A split removal.** An Orb of Annulment of a removal step (not with
   Omen of Light, not a whittle) or a swap's random removal, whose
   possible takes leave different things behind (a modifier sharing a
@@ -1080,11 +1084,13 @@ every depth of a split removal's outcomes.
 
 The first state-ordered four cover every equipment class from before 1.0
 (not jewels). None names a Homogenising omen, Omen of Greater
-Annulment, an Erasure omen, a Perfect essence, an alloy or a Fracturing
-Orb. Since 0.1.2 each state-ordered blueprint also places the last missing
-target on a rare with no desecrated modifier by a desecration and a reveal
-(§ "State-ordered blueprints", "The last-target desecration"), which the
-table below leaves out.
+Annulment or a Fracturing Orb. An Erasure omen goes only beside Omen of
+Whittling, as the second alternative of their `remove` step (since 1.0.7),
+and a Perfect essence or an alloy only as their `swap` step's currency, for a
+target nothing else adds. Since 0.1.2 each state-ordered blueprint also places
+the last missing target on a rare with no desecrated modifier by a desecration
+and a reveal (§ "State-ordered blueprints", "The last-target desecration"),
+which the table below leaves out.
 
 Every shipped blueprint places at most one crafted modifier
 (§ "One crafted modifier"). The audit of 2026-10-30 found two that did
@@ -1188,7 +1194,7 @@ list). "The first four" are `close-a-side`,
 | `forgemark-grade-wording` | A Greater and a Perfect Forgemark copy as `Greater Forgemark` and `Perfect Forgemark` in the plain one's form: assumed, not measured (not established; since 1.0.5). A mark in another wording is reported, never read as a grade. | the same seven |
 | `bloodforged-vial-split` | On an amulet two of the nine Bloodforged modifiers come from Rithva's vial only, two from Sevira's only, five from either (simulator (Craft of Exile 2), not measured in game, 2026-12-22; since 1.0.5). | the same seven |
 | `whittling-skips-fractured`, `whittling-tied-level` | Whittling passes a fractured lowest modifier over for the next lowest, and picks at random between modifiers that tie for the lowest level (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | the first: `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `chaos-reroll`, `chaos-reroll-fracture-first`; the second: none (a tie is never certain) |
-| `whittling-with-erasure` | Whittling and Omen of Dextral Erasure on one Chaos Orb both apply: the lowest-level suffix goes; the Sinistral omen was not tried (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | the same six as `whittling-skips-fractured` |
+| `whittling-with-erasure` | Whittling and an Erasure omen on one Chaos Orb both apply: the lowest-level prefix goes with the Sinistral one, the lowest-level suffix with the Dextral one (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | the same six as `whittling-skips-fractured` |
 | `catalysing-favour` | At 20% catalyst quality, Omen of Catalysing Exaltation multiplies the weight of a modifier with the catalyst's tag by five; the quality is spent, hit or miss (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `jewellery-catalyst-exalt` |
 | `catalyst-quality-per-use` | How much quality one catalyst adds falls as the item level rises, to 1% (sometimes 2%) at the top (simulator (Craft of Exile 2), not measured in game; since 1.0.7). | `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `jewellery-catalyst-exalt` |
 | `reveal-exclusive-row` | One option of a reveal is always an exclusive (desecrated-section) modifier while the class has one on that side at the item's level; more than one can be. | none (since 0.3.0, issue #49: every reveal's estimated odds name it) |

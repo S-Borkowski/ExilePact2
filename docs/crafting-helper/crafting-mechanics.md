@@ -932,13 +932,15 @@ lowest-level modifier was not their one worst-tier modifier, the lowest level
 went 197 times and the worst tier never (3 tries were not readable). A
 fractured lowest modifier is left and the next lowest goes (200 of 200). When
 two tie for the lowest, one of them goes at random: 102 and 97 of 200, 1 not
-readable. With Omen of Dextral Erasure on the same Chaos Orb both omens apply:
-the lowest-level suffix went in 199 of the 199 readable tries of 200, though
-in only 112 of them was it the lowest on the item. Omen of Sinistral Erasure
-was not tried beside it
+readable. With an Erasure omen on the same Chaos Orb both omens apply. On
+rings whose lowest modifier of the omen's side was not the item's lowest, 200
+tries each, the lowest prefix went 200 of 200 with Omen of Sinistral Erasure
+and the lowest suffix 200 of 200 with the Dextral one; Whittling alone took
+the item's lowest 200 of 200 on such rings, and Sinistral Erasure alone the
+lowest prefix in 90
 (label: simulator (Craft of Exile 2), not measured in game;
-https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23). What
-Whittling takes beside a Forgemark or Bloodmark was not tried
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23 and 2026-12-24).
+What Whittling takes beside a Forgemark or Bloodmark was not tried
 (`whittling-beside-mark`).
 
 The helper whittles only where one modifier it does not want is certain to
@@ -1044,9 +1046,13 @@ each, gave life 12.8% without the omen and 45.4% with it, and mana 17.1% and
 4.9) and a Perfect one 6.4% and 25.8% (5.1). The quality is gone afterwards,
 hit or miss. With Omen of Sinistral Exaltation on the same orb both omens
 apply: all 300 tries landed on a prefix, and 118 of them were life modifiers
-(39.4% expected with the favour, 11.5% without)
+(39.4% expected with the favour, 11.5% without; both computed from the spawn
+weights, not counted). With Omen of Dextral Exaltation too: all 4,000 tries
+landed on a suffix, 1,763 of them life modifiers (44.1%; computed 43.5% with
+the favour, 13.3% without), against 129 of 1,000 without the Catalysing omen
 (label: simulator (Craft of Exile 2), not measured in game;
-https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23). The site's formula reads 1 + 0.2 for each point up to
+https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23, the Dextral one
+2026-12-24). The site's formula reads 1 + 0.2 for each point up to
 20%, then 0.12 for each point above, 7.4 times at 40%: a reading, no other
 quality was counted.
 
@@ -1107,10 +1113,14 @@ It acts on every special essence as on a Perfect one. Essence of Hysteria on a
 ring with two prefixes and two suffixes, 200 tries each: 107 prefixes and 93
 suffixes went with no omen, 200 prefixes and no suffix with this one. Every
 Perfect essence, Essence of Delirium, Horror, Insanity, the Abyss and the
-Breach, and all 13 alloys kept to the omen's side in each of 60 tries. With
-the added modifier's own side full, an omen for the other side is refused (100
-of 100). The site offers no omen for a liquid emotion, which is a reading, not
-a count (label: simulator (Craft of Exile 2), not measured in game;
+Breach, and all 13 alloys kept to the omen's side in each of 60 tries, on one
+class each. With the added modifier's own side full, an omen for the other
+side is refused (100 of 100). A Forgemark, a Bloodmark or an unrevealed
+desecrated modifier alone on the omen's side is what goes: 200 of 200 each
+with Essence of Hysteria and with Swift Alloy on a ring, where a fractured
+modifier alone there had the essence refused 200 of 200 (tried 2026-12-24).
+The site offers no omen for a liquid emotion, which is a reading, not a count
+(label: simulator (Craft of Exile 2), not measured in game;
 https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23).
 
 Source: https://poe2db.tw/us/Omen, fetched 2026-12-17
@@ -1728,9 +1738,12 @@ https://beta.craftofexile.com/?game=poe2, read and tried 2026-12-22, its
   Orb never fractures a mark (0 of 200), though the simulator counts the mark
   towards the four modifiers the orb needs. The helper does not count it:
   GGG's text asks for four fracturable modifiers, and that wins over the
-  simulator (the owner's decision, 2026-12-22). Whether a Perfect essence, an
-  alloy or a liquid emotion can take a mark was not tried; the helper counts
-  it as one they may take (`swap-removal-takes-mark`, not established).
+  simulator (the owner's decision, 2026-12-22). Essence of Hysteria took a mark
+  beside two ordinary modifiers in 56 to 72 of 200 tries, and it and Swift
+  Alloy took it every time where an omen left them nothing else (2026-12-24;
+  simulator (Craft of Exile 2), not measured in game). A Perfect essence and a
+  liquid emotion were not tried. The helper counts a mark as one they may all
+  take (`swap-removal-takes-mark`, whose label is still not established).
   Which kind of mark these tries used, a Forgemark or a Bloodmark, is not
   recorded; the helper takes the counts to hold for a Bloodmark and, since
   1.0.5, for a Forgemark too, which is an assumption.

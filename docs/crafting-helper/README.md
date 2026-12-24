@@ -428,21 +428,23 @@ start from a bought base.
       point, where the chance of losing a target is lowest, with the Risk
       line. Since 1.0.7 it goes with **Omen of Sinistral or Dextral
       Crystallisation** where the plain swap may take a target and the
-      omen's side holds something to take and no target that can go: the
-      omen keeps the removal there, the modifier still lands on its own
-      side, and nothing wanted is at risk. The step names both items, and
-      both count in the uses and the cost. The omen is used only where it
-      makes the removal certain; with a target that can go on each side, or
-      with a liquid emotion (the omens do not name them), the plain swap is
-      planned as before. Blocking the omen gives the route from before,
-      too. A currency is aimed only where the modifier data pairs it with
-      the target's tier, and the data pairs the two only when their value
-      ranges are equal. The Celestial Alloy adds a hybrid modifier, maximum
-      Mana with one level of all Spell Skills, that no Staff or Wand tier
-      has, so it is never aimed at a maximum Mana target; since 1.0.7 its
-      own modifier can be the target. A step of your own blueprint that
-      binds only currencies the data pairs with no modifier (Mystic Alloy on
-      a Wand, say) is refused when the blueprint loads, with the reason.
+      omen's side holds something to take, no target that can go and no
+      unrevealed modifier: the omen keeps the removal there, the modifier
+      still lands on its own side, and nothing wanted is at risk. The step
+      names both items, and both count in the uses and the cost. The omen is
+      used only where it makes the removal certain; with a target that can go
+      on each side, or with a liquid emotion (the omens do not name them), the
+      plain swap is planned as before. Blocking the omen gives the route from
+      before, too. No swap is planned, with or without the omen, where all it
+      could remove is an unrevealed modifier: you paid for that one and have
+      yet to reveal it. A currency is aimed only where the modifier data pairs
+      it with the target's tier, and the data pairs the two only when their
+      value ranges are equal. The Celestial Alloy adds a hybrid modifier,
+      maximum Mana with one level of all Spell Skills, that no Staff or Wand
+      tier has, so it is never aimed at a maximum Mana target; since 1.0.7 its
+      own modifier can be the target. A step of your own blueprint that binds
+      only currencies the data pairs with no modifier (Mystic Alloy on a Wand,
+      say) is refused when the blueprint loads, with the reason.
     - **Catalysts and Omen of Catalysing Exaltation** (since 1.0.7), on
       rings and amulets. The omen spends the item's catalyst quality on the
       next Exalted Orb, and at 20% quality a modifier of the catalyst's kind
@@ -457,7 +459,8 @@ start from a bought base.
       Greater Exalted Orb with Omen of Catalysing Exaltation for +# to
       maximum Life`. The catalysts count in the uses and the cost, for every
       try, since a miss spends the quality too. Copying the item after the
-      catalysts and before the exalt changes nothing in the guide. A craft
+      catalysts and before the exalt changes nothing in the guide, as long as
+      the copy still reads as the same modifiers (Known limitations). A craft
       keeps its choice to the end. Blocking the omen or the catalyst gives
       the plain exalt. The five times and the number of catalysts are the
       simulator's (Craft of Exile 2), not measured in game.
@@ -1884,6 +1887,7 @@ cargo run --release --manifest-path apps/crafting-helper/Cargo.toml -p ch-watch 
 cargo test --manifest-path apps/quest-tracker/Cargo.toml -p qt-capture --locked -- --include-ignored  # reads OCR: qt-capture's own tests and its OCR self-test
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-data --locked         # the data: join, valid modifiers, odds
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-data --locked --test weights  # pools with no real weight, the age of a weight, overrides
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-data --locked --test tags  # the catalyst tags, and a pool that favours one
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-data --locked --test trade  # start weights, the offer, the trade query
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-data --locked --test codex_breakpoints  # the codex's item-level breakpoints against the data
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-blueprint --locked    # the format, the catalogue, the validator
@@ -2752,16 +2756,15 @@ release already exists, only its assets are replaced.
   its removal can take no target, and not where an unrevealed modifier
   waits for the same target. That is our rule on craft order, not a game
   fact. Since 1.0.7 the Crystallisation omens make such a state much more
-  common on these routes: one side with something to take and no target
-  that can go is enough. Its certainty rests on the side its
-  removal comes from (`essence-full-side-removal` without the omen, and
-  with it `side-crystallisation`, documented for a Perfect essence, and
+  common on these routes: one side with something to take, no target
+  that can go and no unrevealed modifier is enough. Its certainty rests on the
+  side its removal comes from (`essence-full-side-removal` without the omen,
+  and with it `side-crystallisation`, documented for a Perfect essence, and
   `crystallisation-special-essences` for a special one, simulator (Craft of
-  Exile 2), not measured in game); a removal before it is split into outcomes by
-  `removal-equally-likely` (not established); and the conflict and
-  crafted-modifier refusals (`swap-family-refused`,
-  `crafted-second-refused`) are the simulator's, as on the Chaos reroll
-  routes.
+  Exile 2), not measured in game); a removal before it is split into outcomes
+  by `removal-equally-likely` (not established); and the conflict and
+  crafted-modifier refusals (`swap-family-refused`, `crafted-second-refused`)
+  are the simulator's, as on the Chaos reroll routes.
 - **The route's chance is a model of the route, not a simulation.** It
   follows the state-ordered route's next-step choice through every hit,
   miss and loop, with each step's rough chance, so it inherits every
@@ -3134,11 +3137,16 @@ release already exists, only its assets are replaced.
       40, 60, 75, 82, 100) and is used for every catalyst. An item between
       two of them takes the higher level's count, and the step's details say
       so (`counted at item level 82, not at this item's 76`).
+    - The item text the game copies at 20% quality has not been read. If it
+      shows a modifier in a way the helper cannot match to the one before, a
+      copy taken between the catalysts and the exalt may be read as the
+      exalt's result.
     - The favour (`catalysing-favour`), the count
-      (`catalyst-quality-per-use`) and that the omen works together with a
-      side Exaltation omen (`catalysing-with-side-omen`) are simulator
-      results, not measured in game. More than 20% quality is not counted,
-      and no route pairs the omen with Omen of Greater Exaltation.
+      (`catalyst-quality-per-use`) and that the omen works together with
+      Omen of Sinistral or Dextral Exaltation (`catalysing-with-side-omen`,
+      each tried) are simulator results, not measured in game. More than 20%
+      quality is not counted, and no route pairs the omen with Omen of Greater
+      Exaltation.
     - Jewels get no such step on the general routes: no jewel modifier has a
       known weight, so nothing says what a favour is worth. Belts take no
       catalyst. `jewellery-catalyst-exalt` still covers jewels, and says
@@ -3163,8 +3171,10 @@ release already exists, only its assets are replaced.
     Exile 2), not measured in game (`crystallisation-special-essences`,
     reviewed 2026-12-23), and the step's odds say so; a liquid emotion takes
     no omen there, by the site's own list. A swap whose omen leaves it only
-    a Forgemark or Bloodmark to take rests on `swap-removal-takes-mark`,
-    not established, which the step says.
+    a Forgemark or Bloodmark to take rests on `swap-removal-takes-mark`. The
+    simulator took the mark in every such try with Essence of Hysteria and
+    Swift Alloy (2026-12-24); a Perfect essence was not tried, and the step
+    still says not established.
   - **One crafted modifier per item is checked on the blueprints, not
     on the item**, but for one left by Essence of the Breach or a Liquid
     Contempt (since 1.0.1 the app knows those by their line, and offers no
@@ -3187,11 +3197,9 @@ release already exists, only its assets are replaced.
     the one that goes not wanted. Since 1.0.7 a fractured modifier of a lower
     level no longer rules it out (`whittling-skips-fractured`), and where the
     other side holds the item's lowest level, Omen of Sinistral or Dextral
-    Erasure keeps the whittle to the blocked side (`whittling-with-erasure`).
-    All three are simulator (Craft of Exile 2), not measured in game. Only
-    Omen of Dextral Erasure was tried beside Omen of Whittling: that the
-    Sinistral one works the same is read from that try and from it keeping a
-    Chaos Orb to the prefixes on its own, and the step names the fact. The
+    Erasure keeps the whittle to the blocked side (`whittling-with-erasure`,
+    each omen tried beside Omen of Whittling, 200 of 200).
+    All three are simulator (Craft of Exile 2), not measured in game. The
     modifier the orb adds may land on either side and is not shown in the
     preview, so a later step's chance, a Fracturing Orb's among them, leaves
     it out.
@@ -3305,8 +3313,9 @@ release already exists, only its assets are replaced.
     measured in game. Which kind of mark was on the item when it was lost
     there is not recorded, so the chance to lose a Forgemark is assumed to be
     the same; that a swap
-    currency's removal can take one (`swap-removal-takes-mark`) is not
-    established and is counted as if it can.
+    currency's removal can take one (`swap-removal-takes-mark`) was tried in
+    the simulator with Essence of Hysteria and Swift Alloy only, and is
+    counted for every swap currency.
   - **Two routes were retired with 1.0**: gloves with critical damage and
     the Time-Lost jewel with a larger radius
     ([`blueprints.md`](blueprints.md), "Retired with 1.0"). The gloves
@@ -3387,7 +3396,11 @@ release already exists, only its assets are replaced.
     blueprints with a `swap` step rely on that fact as well, and it,
     `whittling-mod-level` and `catalysing-with-side-omen` are labelled
     simulator (Craft of Exile 2), not measured in game, in place of not
-    established. Since 1.0.2
+    established. Since 1.0.7 the first four and the two Chaos reroll routes
+    also rely on `whittling-skips-fractured` and `whittling-with-erasure` for
+    their whittle, and on `catalysing-favour`, `catalysing-with-side-omen`
+    and `catalyst-quality-per-use` for their slams with catalysts, all
+    simulator results too. Since 1.0.2
     `magic-augment-essence`, `weapons-physical-generic` and
     `body-armours-single-prefix` name `alchemy-two-two` for their
     `alchemy` step, and `close-a-side` and `rare-clean-then-slam`
@@ -3935,13 +3948,17 @@ the helper now looks for an omen that sends the removal to the other side.
   names the omen, tells you which modifiers can go, and counts its price.
 - **For example**, on a rare ring with two prefixes you want and a suffix you
   do not, Essence of Hysteria with Omen of Dextral Crystallisation removes
-  the suffix for certain. The Chaos reroll used to risk it with a 1 in 3
-  chance of losing neither prefix, and other routes added the modifier
+  the suffix for certain. The Chaos reroll used to risk it, with a 2 in 3
+  chance of losing one of the prefixes, and other routes added the modifier
   another way.
 - **Only where it helps.** Where the plain essence is already safe, no omen is
   named. Where each side has a modifier you want that could go, no omen makes
   it safe and the plan is the one from before. If you do not have the omen,
   block it and you get the old route. Liquid emotions are not affected.
+- **Your unrevealed modifier is left alone.** After a bone, the general
+  routes no longer name an essence or alloy that could only remove the
+  modifier you have yet to reveal, nor an omen that sends the removal to its
+  side.
 - **Fractured essence swap** can use the other side's omen too, when it adds a
   lost essence modifier back and its own side holds only modifiers you want.
 - **An alloy's modifier can be a target.** The modifiers only an alloy adds
@@ -3973,10 +3990,11 @@ the helper now looks for an omen that sends the removal to the other side.
 - **The catalyst route counts the catalysts' favour.** *Rings and amulets:
   catalyst-biased exalt* used to show the plain exalt's chance. It now shows
   the higher one, and names the catalyst for your target. On jewels the chance
-  stays unknown, because nobody has published how likely jewel modifiers are.
+  stays unknown, because neither poe2db nor Craft of Exile 2 gives weights
+  for jewel modifiers.
 - **What this rests on.** That the omens work with the corrupted essences was
   tried in Craft of Exile 2's simulator, not in the game; so were Omen of
-  Whittling with Omen of Dextral Erasure, and past a fractured modifier, the
+  Whittling with each Erasure omen, and past a fractured modifier, the
   size of Omen of Catalysing Exaltation's favour and the number of catalysts
   it takes. If the game does something else, please report it.
 

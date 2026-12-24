@@ -87,7 +87,10 @@ What is here:
   second action and its side rule `safe`, `swap_safe_side`; the spec's "Safe
   swaps", "With a Crystallisation omen"): named where only the omen keeps
   the removal off every target, the target still landing on its own side,
-  held to the engine through `reroll-cases.json`;
+  held to the engine through `reroll-cases.json`. Neither alternative is
+  taken where its removal has only an unrevealed modifier to take, nor the
+  omen where it would keep the removal to a side with one
+  (`swap_on_unrevealed`; the engine's tests use the same items);
 - new for 1.0.7 too, a target only an essence or alloy adds (pool
   `ESSENCE_ONLY`, `crafted_place_kept_for`; the spec's "A target only an
   essence or alloy adds"), and the whittle with an Erasure omen or past a
@@ -1354,15 +1357,36 @@ def choice_swap_fit(state, choice):
 def swap_safe_side(state):
     """The side rule `safe` (spec § "Side rules"): the swap target's side when
     a removal kept there takes something and no target, else the other side
-    when that one is so and the target's side has room, else the target's."""
+    when that one is so and the target's side has room, else the target's.
+    Never the other side while the removal could take an unrevealed modifier
+    there (`swap_on_unrevealed`)."""
     t = swap_target(state)
     if t is None:
         return None
     for s in (t.side, other(t.side)):
         got, _ = swap_fit(state, t, s)
         if got is not None and swap_loss(got)[0] == 0:
-            return s
+            return t.side if s != t.side and takes_unrevealed(got) else s
     return t.side
+
+
+def takes_unrevealed(fit_):
+    """How many unrevealed modifiers its removal may take."""
+    return sum(1 for _, m in fit_.at_risk if m.unrevealed)
+
+
+def swap_on_unrevealed(fit_, omen):
+    """Why a swap that fits otherwise does not over an unrevealed desecrated
+    modifier, whichever target that one waits for, or None (spec § "Safe
+    swaps", "What does not fit"): its Crystallisation omen (`omen`) would
+    keep the removal to a side with one, or, with or without the omen, the
+    removal has nothing else to take."""
+    n = takes_unrevealed(fit_)
+    if n and omen:
+        return "its omen would keep the removal to a side with an unrevealed modifier"
+    if n and n == len(fit_.at_risk):
+        return "its removal has only an unrevealed modifier to take"
+    return None
 
 
 def swap_loss(fit_):
@@ -2084,7 +2108,9 @@ def fit(state, step, side, index, acc):
         if t is None:
             return None, "no missing target a swap currency it may use adds"
         got, why = swap_fit(state, t, side if omens else None)
-        return (None, why) if got is None else (omens, "")
+        if got is not None:
+            why = swap_on_unrevealed(got, bool(omens))
+        return (None, why) if why else (omens, "")
     if k == "chaos" and WHITTLING not in omens and step.goal == "add-wanted":
         # the plain Chaos Orb's add (spec § "Regal, Alchemy and Chaos in
         # state order"): every modifier its removal may take a non-target
@@ -2363,7 +2389,8 @@ def swap_spot(state, bp):
     lowest-loss fallback, and a state where an unrevealed desecrated
     modifier waits for the swap's target is no swap state. An awaited target
     has no lowest-loss state either (spec § "The last-resort mark"). At each
-    state the swap is the alternative its step takes there."""
+    state the swap is the alternative its step takes there, which on every
+    blueprint leaves an unrevealed modifier alone (`swap_on_unrevealed`)."""
     rerolls = any(s.goal == "reroll" for s in bp.steps)
     step = next(s for s in bp.steps if is_swap_step(s))
     certain = None

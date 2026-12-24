@@ -77,12 +77,14 @@ the data, the join and the add and removal odds are `ch-data`'s
   uses the freed place, and the remainder planned with the switch on (its
   chance's uses are what a cost is read from). `None` otherwise.
 - **`Engine::plan_with`, `Engine::start_with`, `Switches` and
-  `Guide::last_resort`** (1.0.5): both of the craft's switches at once.
+  `Guide::last_resort`** (1.0.5): all of the craft's switches at once.
   `Switches::marks` is the one above; `Switches::last_resort` lets the route
-  mark a modifier no safe way is left to remove. Each is off by default and
-  changes nothing about the other; `Guide::switches` gives both, and a guide
-  saved without one loads with it off. See "The last-resort mark" under
-  "State order in brief" below.
+  mark a modifier no safe way is left to remove; `Switches::catalysing`
+  (1.0.7) names the orb grade the slams may use with catalysts, or none. Each
+  is off by default and changes nothing about the others; `Guide::switches`
+  gives all three, and a guide saved without one loads with it off. See "The
+  last-resort mark" under "State order in brief" below, and
+  `src/catalysing.rs` further down.
 - **`Engine::last_resort_offer(guide, item) ->
   Result<Option<LastResortOffer>, GuideError>`** (1.0.5): for a guide whose
   last-resort switch is off, the last-resort mark that turning it on would
@@ -478,7 +480,12 @@ engine computes the same numbers and picks the same steps.
   target's (`StepView.side`). A `swap` step lists the plain currency, then
   the same one with `side-omen`, and takes the first whose removal is
   certain, else the first that fits; an omen that leaves a target at risk is
-  so never chosen over the plain swap. The odds basis names
+  so never chosen over the plain swap. An unrevealed modifier is left alone:
+  `state_order::omen_side` keeps the target's side where `safe_side` would
+  turn to the other one and the removal could take an unrevealed modifier
+  there, and `swap_on_unrevealed` refuses a `swap` step's alternative whose
+  omen would keep the removal to a side with one, or whose removal has only
+  one to take. The odds basis names
   `crystallisation-special-essences` when a special essence goes with an
   omen.
 - **Fitting**: an Exalted Orb without a side omen is passed over while both
@@ -601,7 +608,8 @@ Since 1.0 (`src/fracture.rs`, `src/flux.rs`):
   take it: the step's `mark_loss` is the marks over what the removal may
   take, resting on `removal-equally-likely` (not established) with
   `bench-mark-removable` (simulator) or, for a swap,
-  `swap-removal-takes-mark` (not established). Which kind of mark the
+  `swap-removal-takes-mark` (labelled not established; the simulator's tries
+  with two currencies are in the spec's row). Which kind of mark the
   simulator's tries used is not recorded, so for a Forgemark the basis says
   the counts are taken to hold.
 - **A mark read from an item** (Forgemarks since 1.0.5) is the same as one a
@@ -815,31 +823,31 @@ every one there that is not fractured) and the fractured ones it leaves.
 When one it may take is unrevealed, `survival` gives that modifier's
 survival chance as known odds, (n-1) in n over the n modifiers it may take
 (`removal-equally-likely`; that an unrevealed modifier is in the pool is
-owner-stated), and for each outcome the step state order takes next on the
-item that outcome leaves, by its own `next_step` (no rule of its own):
-`stays` on the projection's own hit (which never takes an unrevealed
-modifier), `goes` on the item with the unrevealed modifier removed and the
-essence's modifier added. The step's own odds and its place under Certain
-removals first are not changed. On the test ring (fractured, unrevealed and
-ordinary suffixes, all three slots taken) the survival is 1 in 2; if it
-stays the reveal is next, and if it goes the suffixes are full again, so
-`remove` annuls with Omen of Dextral Annulment at 1 in 2 (it may take the
-essence's modifier), then `desecrate-last` with Dextral Necromancy and
-`reveal-last`. Since 1.0.2 the chain also follows the swap's miss (the
-spec's "The side-only recovery loop"): a removal that takes a target leaves
-the item without it and with the essence's modifier, crafted, and the
-route's own next picks recover on that side (the side's annulment, Omen of
-Light for a wrong desecrated modifier, then the step that adds the target
-again), counted in the route's chance and expected uses; a lost target that
-no step adds again is a failed state. An annulment that took the essence's
-modifier brings the essence step back, bound to that modifier. A full side
-is never desecrated: the route frees the slot first. Since 1.0.2 the chain
-also follows both takes of the swap's removal (`essence-takes-desecrated`,
-not established): where its side holds a revealed desecrated non-target
-beside another non-target, the hit splits, 1 in k to that desecrated
-modifier and the rest to the projection's take; the preview, the Risk line
-and the next step keep the one take, and the step's basis names the fact.
-The listed order sets no `swap`.
+owner-stated, and since 2026-12-24 a simulator result, not measured in game),
+and for each outcome the step state order takes next on the item that outcome
+leaves, by its own `next_step` (no rule of its own): `stays` on the
+projection's own hit (which never takes an unrevealed modifier), `goes` on the
+item with the unrevealed modifier removed and the essence's modifier added.
+The step's own odds and its place under Certain removals first are not
+changed. On the test ring (fractured, unrevealed and ordinary suffixes, all
+three slots taken) the survival is 1 in 2; if it stays the reveal is next, and
+if it goes the suffixes are full again, so `remove` annuls with Omen of
+Dextral Annulment at 1 in 2 (it may take the essence's modifier), then
+`desecrate-last` with Dextral Necromancy and `reveal-last`. Since 1.0.2 the
+chain also follows the swap's miss (the spec's "The side-only recovery loop"):
+a removal that takes a target leaves the item without it and with the
+essence's modifier, crafted, and the route's own next picks recover on that
+side (the side's annulment, Omen of Light for a wrong desecrated modifier,
+then the step that adds the target again), counted in the route's chance and
+expected uses; a lost target that no step adds again is a failed state. An
+annulment that took the essence's modifier brings the essence step back, bound
+to that modifier. A full side is never desecrated: the route frees the slot
+first. Since 1.0.2 the chain also follows both takes of the swap's removal
+(`essence-takes-desecrated`, not established): where its side holds a revealed
+desecrated non-target beside another non-target, the hit splits, 1 in k to
+that desecrated modifier and the rest to the projection's take; the preview,
+the Risk line and the next step keep the one take, and the step's basis names
+the fact. The listed order sets no `swap`.
 
 ## The CLI
 

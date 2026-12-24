@@ -136,7 +136,10 @@ known chance), the hardest target only on a tie.
 **Essence-only targets (2026-12-18).** A modifier that only a Perfect or
 special essence adds, held by no class pool (80 over 20 classes, six on
 Talismans), can be chosen as a target under its own group, one per craft
-because an item holds one crafted modifier. It is placed only by its
+because an item holds one crafted modifier. (Changed in 1.0.7: an alloy's
+own modifiers are such targets too, and the general routes' `swap` step
+places either kind; see the slot spec's "A target only an essence or alloy
+adds".) It is placed only by its
 essence's swap, certain once bound; its risk is the swap's removal. The
 data gives it one tier, named after its essence, with no weight. Essence of
 the Abyss, Essence of the Breach, Perfect Essence of the Infinite and four
@@ -227,7 +230,10 @@ route by route (chance, uses, step ids), `slot_model check` and
   established, for Essence of Hysteria and the other special essences)
   and, for a Perfect essence, on the documented `side-crystallisation`;
   `gloves-crit-melee` names the same fact for its Hysteria step. No engine
-  source changed.
+  source changed. (Changed in 1.0.7: the step takes `side = "safe"`, so the
+  omen may be the other side's where only that side is safe, and
+  `crystallisation-special-essences` is a simulator (Craft of Exile 2)
+  result, not measured in game.)
 - **Why it is listed before `remove`.** A state-ordered route takes the
   first candidate in file order, and when that is not a certain removal,
   the first later certain removal or certain essence swap. On the lost

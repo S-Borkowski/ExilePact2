@@ -803,9 +803,11 @@ Follow-up candidates (no issue opened; owner question 2's default):
   omen's side (200 of 200 each way; `crystallisation-special-essences` in
   the spec), and since 1.0.7 the safe swap uses the omens.
 - Settle the disagreements the review recorded (movement speed's second
-  tier, Battle's and lightning spell levels' side, Uul-Netol's kind,
-  Catalysing Exaltation after a miss, the flux count, the Gnawed bone
-  limit) by a live check or a GGG source.
+  tier, Battle's and lightning spell levels' side, Uul-Netol's kind, the
+  flux count, the Gnawed bone limit) by a live check or a GGG source.
+  Catalysing Exaltation after a miss was one of them: answered on 2026-12-23
+  in Craft of Exile 2's simulator, not measured in game, where a miss spends
+  the quality too (`catalysing-favour` in the spec).
 - Whether an item can hold two fractured modifiers, and whether the Runic
   Ward enchantment takes the crafted slot.
 

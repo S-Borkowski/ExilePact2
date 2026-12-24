@@ -694,10 +694,11 @@ fn is_chaos_add(step: &Step, action: &ChosenAction) -> bool {
 /// unrevealed desecrated modifier, whichever target that one waits for: its
 /// Crystallisation omen would keep the removal to a side with one, or, with
 /// or without the omen, the removal has nothing else to take. That modifier
-/// was paid for and is yet to be revealed, and that a swap's removal can
-/// take one at all is owner-stated, not established, so it can neither be
-/// called a throwaway nor make the swap certain. With another modifier to
-/// take, the plain alternative is left as it is without the omen.
+/// was paid for and is yet to be revealed, so it can neither be called a
+/// throwaway nor make the swap certain. That the removal can take one is a
+/// simulator (Craft of Exile 2) result, not measured in game (the spec's
+/// `crystallisation-special-essences`). With another modifier to take, the
+/// plain alternative is left as it is without the omen.
 fn swap_on_unrevealed(
     ctx: &Ctx,
     st: &State,
