@@ -2717,20 +2717,51 @@ mod tests {
     }
 
     /// The preview's own hit may take the unrevealed modifier (the prefixes
-    /// come first): an alloy's "stays" is told on the item that keeps it all
-    /// the same.
+    /// come first): "stays" is told on the item that keeps it all the same,
+    /// for an alloy as for an essence.
     #[test]
     fn stays_keeps_the_unrevealed_modifier_the_projection_takes() {
         const COLD_LINES: &str = "{ Suffix Modifier \"of the Yeti\" (Tier: 5) }\n\
              +23(21-25)% to Cold Resistance\n";
         let suffixes = [COLD_LINES, FIRE_FRACTURED].concat();
-        let plan = plan_for(UNREVEALED, &suffixes, Target::new(SWIFT, None), &[]);
+        for (third, uses) in [
+            (Target::new(SWIFT, None), "swift-alloy"),
+            (Target::new(REGEN, Some(2)), "essence-of-hysteria"),
+        ] {
+            let plan = plan_for(UNREVEALED, &suffixes, third, &[]);
+            let step = &route(&plan, "chaos-reroll").steps[0];
+            assert_eq!(step.action.as_ref().unwrap().uses, uses);
+            let survival = step.swap.as_ref().and_then(|s| s.survival.as_ref()).expect(uses);
+            assert_eq!(survival.odds.percent(), Some(50.0), "{uses}");
+            let next = |s: &Option<Box<StepView>>| s.as_deref().map(|s| (s.id.clone(), s.goal));
+            assert_ne!(next(&survival.stays), next(&survival.goes), "{uses}");
+        }
+    }
+
+    /// The limit the guide names: a liquid emotion's step says nothing of
+    /// what it removes, though on a jewel whose prefixes are a throwaway and
+    /// an unrevealed modifier its removal takes one of the two.
+    #[test]
+    fn a_liquid_emotions_step_does_not_name_its_removal() {
+        const THROWAWAY: &str = "10(8-12)% increased Spell Damage\n";
+        let text = include_str!("../tests/items/crystallised/jewel-liquid.txt").replace("\r\n", "\n");
+        assert!(text.contains(THROWAWAY), "{text}");
+        let text = text.replace(THROWAWAY, &[THROWAWAY, UNREVEALED].concat());
+        let item = ch_item::parse(&text).expect("item text");
+        let targets = [
+            Target::new("suffix-increased-curse-duration", Some(1)),
+            Target::new("prefix-increased-area-of-effect", Some(1)),
+        ];
+        let engine = Engine::shipped().expect("the shipped blueprints load");
+        let plan = engine.plan(&item, &targets, &[]).expect("a jewel the engine plans");
         let step = &route(&plan, "chaos-reroll").steps[0];
-        assert_eq!(step.action.as_ref().unwrap().uses, "swift-alloy");
-        let survival = step.swap.as_ref().and_then(|s| s.survival.as_ref()).expect("a survival");
-        assert_eq!(survival.odds.percent(), Some(50.0));
-        let next = |s: &Option<Box<StepView>>| s.as_deref().map(|s| (s.id.clone(), s.goal));
-        assert_ne!(next(&survival.stays), next(&survival.goes));
+        assert_eq!(step.action.as_ref().unwrap().uses, "concentrated-liquid-suffering");
+        assert_eq!(step.placed, Some(Placed::Certain));
+        match step.odds.as_ref() {
+            Some(ch_data::Odds::Known { hits, total, .. }) => assert_eq!((*hits, *total), (2, 2)),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(step.swap, None);
     }
 
     /// A pasted unrevealed suffix is tied to the one missing target, the

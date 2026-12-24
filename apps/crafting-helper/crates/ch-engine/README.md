@@ -829,9 +829,8 @@ simulator result for Essence of Hysteria and Swift Alloy, not measured in
 game),
 and for each outcome the step state order takes next on the item that outcome
 leaves, by its own `next_step` (no rule of its own): `stays` on the
-projection's own hit (where an alloy's hit takes the unrevealed modifier
-itself, on the item without the next one in its order; an essence on the
-`swap` step has no such rule), `goes` on the
+projection's own hit (where a `swap` step's hit takes the unrevealed modifier
+itself, on the item without the next one in its order), `goes` on the
 item with the unrevealed modifier removed and the swap's modifier added.
 The step's own odds and its place under Certain removals first are not
 changed. On the test ring (fractured, unrevealed and ordinary suffixes, all

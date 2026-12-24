@@ -3055,7 +3055,9 @@ release already exists, only its assets are replaced.
     removal may take an unrevealed desecrated modifier is a result for
     Essence of Hysteria and Swift Alloy (simulator (Craft of Exile 2), not
     measured in game) and is taken to hold for the other essences and
-    alloys. The Survival line's chance and the annulment's
+    alloys. A liquid emotion's step on a jewel does not name what it
+    removes and has no Survival line, even where it could take an
+    unrevealed modifier. The Survival line's chance and the annulment's
     chance of sparing the essence's modifier rest on them. Since 1.0.2
     the route also aims a Perfect essence (or another essence) at its own
     modifier, a target only that essence adds (below). What the route plans
@@ -3965,9 +3967,9 @@ the helper now looks for an omen that sends the removal to the other side.
   routes no longer name an essence or alloy that could only remove the
   modifier you have yet to reveal, nor an omen that sends the removal to its
   side. Where a modifier you do not want could go instead, the swap may still
-  be named, and it can take the unrevealed one. The step then says so, for an
-  alloy as for an essence: it names what can go, and its **Survival** line
-  gives the chance that the unrevealed one stays and what to do either way.
+  be named, and it can take the unrevealed one. An essence's or alloy's step
+  then says so: it names what can go, and its **Survival** line gives the
+  chance that the unrevealed one stays and what to do either way.
 - **Fractured essence swap** can use the other side's omen too, when it adds a
   lost essence modifier back and its own side holds only modifiers you want.
 - **An alloy's modifier can be a target.** The modifiers only an alloy adds

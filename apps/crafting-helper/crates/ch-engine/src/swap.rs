@@ -6,7 +6,7 @@
 //! next if it stays and if it goes. A liquid emotion's swap carries none.
 //!
 //! The add's own odds and the order "Certain removals first" gives are not
-//! touched here. "Stays" is the projection's hit; where an alloy's hit takes
+//! touched here. "Stays" is the projection's hit; where that hit takes
 //! the unrevealed one itself, "stays" is the item without the next modifier
 //! in its order instead ([`stayed`]). Each outcome's next step is
 //! state order's own pick ([`next_step`]) on the item that outcome leaves;
@@ -174,10 +174,9 @@ pub(crate) fn essence_swap(
 }
 
 /// The item after the swap took another modifier than the unrevealed one and
-/// added target `t`: the projection's hit, or, where an alloy's takes the
+/// added target `t`: the projection's hit, or, where that takes the
 /// unrevealed one, the item without the next in its order, a target only
-/// when there is nothing else. An essence's keeps the projection's hit, as
-/// its lines have read since 0.2.0, even where that takes the unrevealed one.
+/// when there is nothing else.
 fn stayed(
     ctx: &Ctx,
     st: &State,
@@ -187,7 +186,7 @@ fn stayed(
     t: usize,
 ) -> State {
     let hit = apply_hit(ctx, st, steps, pick, bindings);
-    if hit.has_unrevealed() || !is_alloy_swap(&pick.action) {
+    if hit.has_unrevealed() {
         return hit;
     }
     let (risk, _) = reroll::swap_at_risk(ctx, st, &pick.action, t);

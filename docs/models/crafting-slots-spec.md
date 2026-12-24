@@ -378,9 +378,9 @@ route names the step state order takes next on the item that outcome leaves (§
 
 - **It stays**: the projection's own hit, which on the essence's own step
   never takes an unrevealed modifier; its reveal comes next. The hit of a
-  safe swap may take it (§ "Safe swaps"): for an alloy "it stays" is then
-  the item without the next modifier the hit would take. An essence on the
-  `swap` step is still told on the hit alone.
+  safe swap may take it (§ "Safe swaps"): "it stays" is then the item
+  without the next modifier the hit would take, for an essence as for an
+  alloy.
 - **It goes**: the essence's modifier took the freed slot, so the side is
   full again and a desecration there is unfit (the `desecrate` row). An
   annulment confined to that side comes first, at the share of non-targets
