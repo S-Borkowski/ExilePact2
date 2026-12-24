@@ -214,12 +214,14 @@ currency's own description, that currency's entry carries the source.
   currency (a Perfect essence; a corrupted essence: Hysteria, Delirium,
   Horror, Insanity, the Abyss, the Breach, the Sanguar and the Bloodbound
   Essence; an alloy; a liquid emotion) removes a random modifier and then
-  adds its own; GGG's 1.0 notes and poe2db's item texts say nothing of a group already on the item (label:
+  adds its own; GGG's 1.0 notes and poe2db's item texts say nothing of a
+  group already on the item (label:
   not established; https://pathofexile2.com/community/post/683 and
   https://poe2db.tw/us/Stackable_Currency, read 2026-12-17). Craft of
   Exile 2 refuses it every time and leaves the item unchanged, for every
   kind (the Sanguar and the Bloodbound Essence were not tried), at any tier
-  of the group, when that modifier is fractured and when it is on the side a Crystallisation omen excludes; its own code drops
+  of the group, when that modifier is fractured and when it is on the side
+  a Crystallisation omen excludes; its own code drops
   the currency before any removal, and by the owner's rule of 2026-12-21
   that refusal counts as the game's behaviour (label: simulator (Craft of
   Exile 2), not measured in game;
@@ -1164,7 +1166,8 @@ text and call it a change of description only, so it worked with them before
 It acts on every special essence tried as on a Perfect one (Essence of the
 Sanguar and Bloodbound Essence, new in the game's patch 1.0.1, were not
 tried). Essence of Hysteria on a ring with two prefixes and two suffixes, 200
-tries each: 107 prefixes and 93 suffixes went with no omen, 200 prefixes and no suffix with this one. Every
+tries each: 107 prefixes and 93 suffixes went with no omen, 200 prefixes and
+no suffix with this one. Every
 Perfect essence, Essence of Delirium, Horror, Insanity, the Abyss and the
 Breach, and all 13 alloys kept to the omen's side in each of 60 tries, on one
 class each. With the added modifier's own side full, an omen for the other
