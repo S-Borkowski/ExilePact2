@@ -521,8 +521,10 @@ pub(crate) fn removal_chance(st: &State, action: &ChosenAction) -> Odds {
     if rule != Removal::Whittle || odds.percent().is_none() {
         return odds;
     }
-    if side.is_some() {
-        odds = with_basis_note(odds, WHITTLE_KEPT_TO_SIDE);
+    match side {
+        Some(Kind::Suffix) => odds = with_basis_note(odds, WHITTLE_KEPT_TO_SUFFIXES),
+        Some(Kind::Prefix) => odds = with_basis_note(odds, WHITTLE_KEPT_TO_PREFIXES),
+        None => {}
     }
     let on_side = |fractured: bool| {
         st.mods
@@ -536,9 +538,15 @@ pub(crate) fn removal_chance(st: &State, action: &ChosenAction) -> Odds {
     odds
 }
 
-/// The basis notes of a whittle ([`removal_chance`]).
-const WHITTLE_KEPT_TO_SIDE: &str = "the lowest on the Erasure omen's side \
+/// The basis notes of a whittle ([`removal_chance`]). The simulator tried
+/// Whittling beside Omen of Dextral Erasure alone, so the Sinistral one's
+/// says that the prefixes are read off that try.
+const WHITTLE_KEPT_TO_SUFFIXES: &str = "the lowest on the Erasure omen's side \
      (whittling-with-erasure: simulator (Craft of Exile 2), not measured in game)";
+const WHITTLE_KEPT_TO_PREFIXES: &str = "the lowest on the Erasure omen's side \
+     (whittling-with-erasure: simulator (Craft of Exile 2), not measured in game, and tried with \
+     Omen of Dextral Erasure only: that Omen of Sinistral Erasure does the same beside Omen of \
+     Whittling is not established)";
 const WHITTLE_SKIPS_FRACTURED: &str = "a fractured modifier is passed over \
      (whittling-skips-fractured: simulator (Craft of Exile 2), not measured in game)";
 
@@ -1236,6 +1244,66 @@ mod tests {
             without.contains("pre-1.0 weights from poe2db fetched 20"),
             "{without}"
         );
+    }
+
+    /// The simulator tried Whittling beside Omen of Dextral Erasure alone:
+    /// a whittle kept to the prefixes says so, one kept to the suffixes has
+    /// the plain simulator label.
+    #[test]
+    fn a_whittle_kept_to_the_prefixes_says_its_omen_was_not_tried() {
+        let first = |text: &str, targets: [(&str, u32); 3]| {
+            let item = ch_item::parse(text).unwrap();
+            let targets = targets.map(|(id, tier)| Target::new(id, Some(tier)));
+            let plan = Engine::shipped().unwrap().plan(&item, &targets, &[]).unwrap();
+            let route = plan
+                .routes
+                .iter()
+                .find(|r| r.blueprint == "rare-clean-then-slam")
+                .unwrap_or_else(|| panic!("no route: {:?}", plan.rejected));
+            let step = &route.steps[0];
+            match &step.odds {
+                Some(Odds::Known { basis, .. }) => {
+                    (step.action.as_ref().unwrap().omens.clone(), basis.clone())
+                }
+                other => panic!("expected known odds, got {other:?}"),
+            }
+        };
+        let read = |rel| std::fs::read_to_string(items_path(rel)).unwrap().replace("\r\n", "\n");
+        let (omens, says) = first(
+            &read("whittle-erasure/ring-suffix-lowest.txt"),
+            [
+                ("prefix-to-maximum-mana", 5),
+                ("prefix-to-maximum-life", 4),
+                ("suffix-to-fire-resistance", 8),
+            ],
+        );
+        assert_eq!(omens, ["omen-of-whittling", "omen-of-sinistral-erasure"]);
+        for part in ["whittling-with-erasure: simulator", "Dextral Erasure only", "not established"] {
+            assert!(says.contains(part), "{part}: {says}");
+        }
+        // The other side: throwaways on the full suffixes, one of them that
+        // side's lowest, and a lower prefix.
+        let mut ring = read("limits/ring-swap-safe.txt");
+        for (was, now) in [
+            ("\"Chalybeous\" (Tier: 4) — Mana", "\"Hale\" (Tier: 8) — Life"),
+            ("+110(105-124) to maximum Mana", "+14(10-19) to maximum Life"),
+            ("\"of the Thunderhead\" (Tier: 5)", "\"of the Maelstrom\" (Tier: 3)"),
+            ("+23(21-25)% to Lightning", "+33(31-35)% to Lightning"),
+        ] {
+            assert!(ring.contains(was), "{was}: {ring}");
+            ring = ring.replace(was, now);
+        }
+        let (omens, says) = first(
+            &ring,
+            [
+                ("prefix-to-maximum-life", 8),
+                ("suffix-to-fire-resistance", 4),
+                ("suffix-to-chaos-resistance", 5),
+            ],
+        );
+        assert_eq!(omens, ["omen-of-whittling", "omen-of-dextral-erasure"]);
+        assert!(says.contains("whittling-with-erasure: simulator"), "{says}");
+        assert!(!says.contains("not established"), "{says}");
     }
 
     /// With only an exclusive target no spawn weight is counted, so none is

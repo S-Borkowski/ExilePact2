@@ -509,7 +509,7 @@ fn resolve_side(
 /// The side `safe` gives the Crystallisation omen of `currency`, adding
 /// target `t`: [`reroll::safe_side`]'s, but never the other side while the
 /// removal could take an unrevealed desecrated modifier there
-/// ([`omen_on_unrevealed`] says why). Under a `forced` conflict the removal
+/// ([`swap_on_unrevealed`] says why). Under a `forced` conflict the removal
 /// takes the conflicting modifier alone.
 fn omen_side(ctx: &Ctx, st: &State, currency: &str, t: usize) -> Kind {
     let own = ctx.targets[t].side;
@@ -690,24 +690,30 @@ fn is_chaos_add(step: &Step, action: &ChosenAction) -> bool {
         && *step.goal.get_ref() == Goal::AddWanted
 }
 
-/// Why the safe swap `action`, adding target `t`, does not go with its
-/// Crystallisation omen: the omen would keep the removal to a side with an
-/// unrevealed desecrated modifier. That modifier was paid for and is yet to
-/// be revealed, and that a swap's removal can take one at all is
-/// owner-stated, not established, so it can neither be called a throwaway
-/// nor make the swap certain. The plain alternative is left as it is
-/// without the omen.
-fn omen_on_unrevealed(
+/// Why the safe swap `action`, adding target `t`, does not fit over an
+/// unrevealed desecrated modifier, whichever target that one waits for: its
+/// Crystallisation omen would keep the removal to a side with one, or, with
+/// or without the omen, the removal has nothing else to take. That modifier
+/// was paid for and is yet to be revealed, and that a swap's removal can
+/// take one at all is owner-stated, not established, so it can neither be
+/// called a throwaway nor make the swap certain. With another modifier to
+/// take, the plain alternative is left as it is without the omen.
+fn swap_on_unrevealed(
     ctx: &Ctx,
     st: &State,
     action: &ChosenAction,
     t: usize,
 ) -> Option<&'static str> {
-    action.side?;
     let (risk, _) = reroll::swap_at_risk(ctx, st, action, t);
-    risk.iter()
-        .any(|&i| st.mods[i].unrevealed)
-        .then_some("its omen would keep the removal to a side with an unrevealed modifier")
+    let unrevealed = risk.iter().filter(|&&i| st.mods[i].unrevealed).count();
+    if unrevealed == 0 {
+        None
+    } else if action.side.is_some() {
+        Some("its omen would keep the removal to a side with an unrevealed modifier")
+    } else {
+        (unrevealed == risk.len())
+            .then_some("its removal has only an unrevealed modifier to take")
+    }
 }
 
 /// Whether alternative `index` fits the item (the spec's "Fitting" rules on
@@ -767,7 +773,7 @@ fn fit(
             // `can` is the one target it aims at.
             let misfit = |&t: &usize| {
                 reroll::swap_misfit(ctx, st, &chosen, t)
-                    .or_else(|| omen_on_unrevealed(ctx, st, &chosen, t))
+                    .or_else(|| swap_on_unrevealed(ctx, st, &chosen, t))
             };
             match can.first().and_then(misfit) {
                 Some(why) => unfit(why),
@@ -1467,8 +1473,9 @@ fn rerolls(steps: &[Spanned<Step>]) -> bool {
 /// and for a target left to a Forgemark on the item, there is no lowest-loss
 /// fallback, and a state where an unrevealed
 /// modifier waits for the swap's target is no swap state. On every blueprint
-/// the swap's Crystallisation omen does not fit where it would keep the
-/// removal to a side with an unrevealed modifier ([`omen_on_unrevealed`]).
+/// the swap does not fit where its removal has only an unrevealed modifier
+/// to take, nor with its Crystallisation omen where that would keep the
+/// removal to a side with one ([`swap_on_unrevealed`]).
 pub(crate) fn swap_spot(
     ctx: &Ctx,
     st: &State,
@@ -2555,15 +2562,28 @@ mod tests {
     const MANA_LINES: &str = "{ Prefix Modifier \"Chalybeous\" (Tier: 4) }\n+114(105-124) to maximum Mana\n";
     const ACCURACY_LINES: &str = "{ Prefix Modifier \"Steady\" (Tier: 3) }\n+202(168-236) to Accuracy Rating\n";
     const UNREVEALED: &str = "{ Unrevealed Desecrated Prefix Modifier }\n";
+    const FIRE_LINES: &str =
+        "{ Suffix Modifier \"of the Furnace\" (Tier: 4) }\n+27(26-30)% to Fire Resistance";
+    const FIRE_FRACTURED: &str = "{ Fractured Suffix Modifier \"of the Furnace\" (Tier: 4) }\n\
+         +27(26-30)% to Fire Resistance (fractured)";
+    /// The modifier only Swift Alloy adds on rings.
+    const SWIFT: &str = "essence-suffix-swift-alloy";
 
     /// The plan for Mana, Fire Resistance and Mana Regeneration Rate on
     /// [`RING`] with `prefixes` for its own two.
     fn plan(prefixes: &str, blocked: &[&str]) -> Plan {
+        plan_for(prefixes, FIRE_LINES, Target::new(REGEN, Some(2)), blocked)
+    }
+
+    /// The plan for Mana, Fire Resistance and `third` on [`RING`] with
+    /// `prefixes` and `suffix` for its own.
+    fn plan_for(prefixes: &str, suffix: &str, third: Target, blocked: &[&str]) -> Plan {
         let own = [MANA_LINES, ACCURACY_LINES].concat();
         let text = RING.replace("\r\n", "\n");
-        assert!(text.contains(&own), "{text}");
-        let item = ch_item::parse(&text.replace(&own, prefixes)).expect("item text");
-        let targets = [(MANA, 4), (FIRE, 4), (REGEN, 2)].map(|(id, t)| Target::new(id, Some(t)));
+        assert!(text.contains(&own) && text.contains(FIRE_LINES), "{text}");
+        let text = text.replace(&own, prefixes).replace(FIRE_LINES, suffix);
+        let item = ch_item::parse(&text).expect("item text");
+        let targets = [Target::new(MANA, Some(4)), Target::new(FIRE, Some(4)), third];
         let blocked: Vec<String> = blocked.iter().map(|s| s.to_string()).collect();
         Engine::shipped()
             .expect("the shipped blueprints load")
@@ -2625,6 +2645,36 @@ mod tests {
             assert_eq!(action.omens, [OMENS[0]], "{bp}");
             assert_eq!(action.side, Some(Side::Prefix), "{bp}");
             assert_eq!(step.placed, Some(Placed::Certain), "{bp}");
+        }
+    }
+
+    /// A target only an alloy adds is never what the bone's modifier waits
+    /// for. With nothing else its removal can take, no route swaps before
+    /// the reveal, with the omen or, beside a fractured modifier, without:
+    /// the bone would only feed the alloy.
+    #[test]
+    fn no_swap_has_only_an_unrevealed_modifier_to_take() {
+        for prefixes in ["", UNREVEALED] {
+            for suffix in [FIRE_LINES, FIRE_FRACTURED] {
+                let hidden = plan_for(prefixes, suffix, Target::new(SWIFT, None), &[]);
+                for bp in ON_A_RARE_RING {
+                    for (i, (id, omens, percent)) in told(&hidden, bp).into_iter().flatten().enumerate() {
+                        let sure = id == "swap" && percent == Some(100.0);
+                        assert!(!sure, "{bp}: step {i} {omens:?}: {prefixes}{suffix}");
+                    }
+                }
+                // The one way this route had was the swap that ate the bone.
+                assert_eq!(told(&hidden, "essence-desecrate-double-slam"), None, "{prefixes}{suffix}");
+            }
+        }
+        // The same for an ordinary target the unrevealed one does not wait for.
+        let regen = plan_for(UNREVEALED, FIRE_FRACTURED, Target::new(REGEN, Some(2)), &[]);
+        assert_ne!(route(&regen, "rare-clean-then-slam").steps[0].id, "swap");
+        // Control: with a throwaway in its place the swap is taken at once.
+        let control = plan_for(ACCURACY_LINES, FIRE_FRACTURED, Target::new(SWIFT, None), &[]);
+        for bp in ["chaos-reroll", "essence-desecrate-double-slam", "rare-clean-then-slam"] {
+            let step = &route(&control, bp).steps[0];
+            assert_eq!((step.id.as_str(), step.placed), ("swap", Some(Placed::Certain)), "{bp}");
         }
     }
 
