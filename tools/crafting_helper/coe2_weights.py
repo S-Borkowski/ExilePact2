@@ -31,6 +31,10 @@ weights, a real weight being an integer above 1 (ADR 0002):
 
 - `equal`: both real and equal;
 - `differ`: both real and different, a discrepancy; poe2db's weight stays;
+- `patched`: both real and different, and a patch in `weight_overrides.PATCHES`
+  (the reviewed table of what patch notes changed) makes the site's weight
+  exactly poe2db's older one: the site's weight is taken, through
+  `weight-overrides.json`;
 - `poe2db-only`: poe2db real, the site 1 or null: poe2db's weight stays;
 - `coe2-only`: poe2db 1 or null, the site real: the site's weight is taken,
   through `weight-overrides.json`;
@@ -39,16 +43,19 @@ weights, a real weight being an integer above 1 (ADR 0002):
 Desecrated tiers are counted, not compared. `compare` writes the report
 (sources, counts per class and variant, every discrepancy, the one-site-only
 counts, how to rerun, and a fenced `json` block), and the research file in
-`weight_overrides import`'s format holding the `coe2-only` rows. It writes
+`weight_overrides import`'s format holding the `coe2-only` rows and, each with
+its `patch`, the `patched` ones. It writes
 neither the data folder nor `weight-overrides.json`; its `pending` flags
 say whether either should change: `poe2db_refresh` when `poe2db diff` sees a
 change between the shipped data and `--data`, `overrides_import` when the
-`coe2-only` set (key and weight) differs from the shipped override rows.
+`coe2-only` or the `patched` set (key, weight and patch) differs from the
+shipped override rows.
 
-`check` recomputes from the data folder alone the two digests the block
+`check` recomputes from the data folder alone the three digests the block
 holds (sha256 over the sorted `coe2-only` rows of `weight-overrides.json`,
-and over the sorted real poe2db tier weights, each row `[class, variant,
-mod, tier, weight]`), compares them and the counts they rest on with the
+over its sorted `patched` rows, and over the sorted real poe2db tier weights,
+each row `[class, variant, mod, tier, weight]`, a patched one with its patch
+after them), compares them and the counts they rest on with the
 block, holds both `pending` flags to false, and exits 1 naming each
 difference.
 
@@ -76,6 +83,7 @@ from tools.crafting_helper.poe2db import (
     load_data,
     refuse_inside_git,
 )
+from tools.crafting_helper.weight_overrides import backing_patch
 
 SITE = "https://beta.craftofexile.com"
 PAGE_URL = SITE + "/?game=poe2"
@@ -88,7 +96,7 @@ DEFAULT_REPORT = Path(__file__).resolve().parents[2] / "docs" / "crafting-helper
 USER_AGENT = "ExilePact2-crafting-helper-coe2/1 (developer data snapshot, one-time, by hand; " \
              "+https://github.com/S-Borkowski/ExilePact2)"
 
-CATEGORIES = ("equal", "differ", "poe2db-only", "coe2-only", "neither", "unmatched", "ambiguous")
+CATEGORIES = ("equal", "differ", "patched", "poe2db-only", "coe2-only", "neither", "unmatched", "ambiguous")
 DISCREPANCIES = ("differ", "unmatched", "ambiguous")
 NOT_COMPARED = "desecrated-not-compared"
 VARIANT_LABELS = {"str": "STR", "dex": "DEX", "int": "INT", "str_dex": "STR/DEX", "str_int": "STR/INT",
@@ -274,6 +282,10 @@ def compare_data(classes: dict[str, dict], site: Site) -> dict:
                     if status == "matched":
                         row["coe2"] = site.weight(cid, found[0])
                         row["category"] = sort_weights(row["poe2db"], row["coe2"])
+                        patch = backing_patch(name, mod["id"], row["poe2db"], row["coe2"]) \
+                            if row["category"] == "differ" else None
+                        if patch is not None:
+                            row.update(category="patched", patch=patch)
                     else:
                         row["category"] = status
                         row["coe2"] = [site.weight(cid, m) for m in found] if found else None
@@ -290,6 +302,11 @@ def coe2_only_rows(rows: list[dict]) -> list[list]:
                   if r["category"] == "coe2-only")
 
 
+def patched_rows(rows: list[dict]) -> list[list]:
+    return sorted([r["class"], r["variant"], r["mod"], r["tier"], r["coe2"], r["patch"]] for r in rows
+                  if r["category"] == "patched")
+
+
 def poe2db_real_rows(classes: dict[str, dict]) -> list[list]:
     return sorted([name, variant, mod["id"], tier["tier"], tier["weight"]]
                   for name, data in classes.items() for mod in data.get("mods") or []
@@ -298,13 +315,17 @@ def poe2db_real_rows(classes: dict[str, dict]) -> list[list]:
                   if is_real(tier.get("weight")))
 
 
-def override_rows(data_dir: Path) -> list[list]:
+def override_rows(data_dir: Path) -> tuple[list[list], list[list]]:
+    """The shipped override rows: those over a placeholder, and those a patch backs, each with its patch."""
     path = Path(data_dir) / OVERRIDES_FILE
     try:
         rows = json.loads(path.read_bytes().decode("utf-8"))["rows"]
-        return sorted([r["class"], r["variant"], r["mod"], r["tier"], r["weight"]] for r in rows)
+        return (sorted([r["class"], r["variant"], r["mod"], r["tier"], r["weight"]] for r in rows
+                       if "patch" not in r),
+                sorted([r["class"], r["variant"], r["mod"], r["tier"], r["weight"], r["patch"]] for r in rows
+                       if "patch" in r))
     except FileNotFoundError:
-        return []
+        return [], []
     except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError) as err:
         raise ToolError("%s is not a readable override file: %r" % (path, err)) from None
 
@@ -315,12 +336,13 @@ def poe2db_read(classes: dict[str, dict]) -> str:
 
 
 def block(classes: dict[str, dict], site: Site, result: dict, shipped: dict[str, dict],
-          shipped_overrides: list[list]) -> dict:
+          shipped_overrides: tuple[list[list], list[list]]) -> dict:
     total = dict.fromkeys(CATEGORIES + (NOT_COMPARED,), 0)
     for counts in result["pools"].values():
         for key, n in counts.items():
             total[key] += n
     coe2_rows = coe2_only_rows(result["rows"])
+    patched = patched_rows(result["rows"])
     real = poe2db_real_rows(classes)
     return {
         "poe2db_read": poe2db_read(classes),
@@ -329,18 +351,18 @@ def block(classes: dict[str, dict], site: Site, result: dict, shipped: dict[str,
         "coe2_url": PAGE_URL,
         "coe2_data_url": site.data_url,
         "counts": {"tiers": total, "poe2db_real": len(real), "coe2_only_rows": len(coe2_rows),
-                   "settled_by_ranges": result["settled"]},
-        "digests": {"coe2_only": digest(coe2_rows), "poe2db_real": digest(real)},
+                   "patched_rows": len(patched), "settled_by_ranges": result["settled"]},
+        "digests": {"coe2_only": digest(coe2_rows), "patched": digest(patched), "poe2db_real": digest(real)},
         "pending": {"poe2db_refresh": bool(changed_classes(shipped, classes)),
-                    "overrides_import": coe2_rows != sorted(shipped_overrides)},
+                    "overrides_import": (coe2_rows, patched) != tuple(shipped_overrides)},
     }
 
 
 # --------------------------------------------------------------------------
 # The report
 
-_HEADS = {"equal": "equal", "differ": "differ", "poe2db-only": "poe2db only", "coe2-only": "Craft of Exile 2 only",
-          "neither": "neither", "unmatched": "unmatched", "ambiguous": "ambiguous",
+_HEADS = {"equal": "equal", "differ": "differ", "patched": "patched", "poe2db-only": "poe2db only",
+          "coe2-only": "Craft of Exile 2 only", "neither": "neither", "unmatched": "unmatched", "ambiguous": "ambiguous",
           NOT_COMPARED: "desecrated, not compared"}
 
 
@@ -378,7 +400,8 @@ def report_text(result: dict, meta: dict, today: str) -> str:
         "Every ordinary tier of every pool, jewels included, is matched to the site by class, side, affix "
         "name and required level among the modifiers the site weighs for the class; where that names more "
         "than one, the value ranges decide (%d tiers were settled so). `equal` and `differ`: both sites "
-        "weigh the tier. `poe2db only`: the site shows 1 or nothing. `Craft of Exile 2 only`: poe2db shows "
+        "weigh the tier. `patched`: both do, and a patch note backs the difference. `poe2db only`: "
+        "the site shows 1 or nothing. `Craft of Exile 2 only`: poe2db shows "
         "its placeholder. `neither`: no weight on either site. Desecrated tiers are counted, not compared."
         % meta["counts"]["settled_by_ranges"],
         "",
@@ -392,8 +415,9 @@ def report_text(result: dict, meta: dict, today: str) -> str:
     lines += ["", "## Discrepancies", ""]
     found = [r for r in result["rows"] if r["category"] in DISCREPANCIES]
     if not found:
-        lines.append("None: no tier is weighed by both sites with different values, and every tier matched "
-                     "exactly one of the site's modifiers.")
+        lines.append("None: no tier is weighed by both sites with different values%s, and every tier matched "
+                     "exactly one of the site's modifiers."
+                     % (" but the ones a patch note backs" if total["patched"] else ""))
     else:
         lines += ["A `differ` row keeps poe2db's weight. An `unmatched` or `ambiguous` row is a difference of "
                   "shape, not of weight: no modifier, or several, on the site for the tier.", "",
@@ -403,13 +427,27 @@ def report_text(result: dict, meta: dict, today: str) -> str:
             lines.append("| %s | %s | `%s` | %d | %s | %s | %s |" % (r["class"], r["variant"], r["mod"], r["tier"],
                                                                      r["category"], _show(r["poe2db"]),
                                                                      _show(r["coe2"])))
+    lines += ["", "## Backed by a patch note", ""]
+    backed = [r for r in result["rows"] if r["category"] == "patched"]
+    if not backed:
+        lines.append("None: no difference between the two sites is one a patch note states.")
+    else:
+        lines += ["poe2db still shows the weight from before the patch; the patch's notes state how much more or "
+                  "less often the modifier rolls, and the site's weight is exactly that. These tiers take the "
+                  "site's weight, through `weight-overrides.json` (ADR 0002); the reviewed table of changes is "
+                  "`PATCHES` in `tools/crafting_helper/weight_overrides.py`.", "",
+                  "| Class | Variant | Modifier id | Tier | Patch | poe2db | Craft of Exile 2 |",
+                  "|---|---|---|---|---|---|---|"]
+        for r in backed:
+            lines.append("| %s | %s | `%s` | %d | %s | %s | %s |" % (r["class"], r["variant"], r["mod"], r["tier"],
+                                                                     r["patch"], r["poe2db"], r["coe2"]))
     lines += [
         "",
         "## One site only",
         "",
         "A tier only one site weighs takes that site's weight. poe2db's stays in the class data; Craft of "
-        "Exile 2's enters through `apps/crafting-helper/data/weight-overrides.json`, one row per tier, never "
-        "over a real poe2db weight (ADR 0002). A tier neither site weighs stays unknown.",
+        "Exile 2's enters through `apps/crafting-helper/data/weight-overrides.json`, one row per tier, over a "
+        "real poe2db weight only where a patch note backs it (ADR 0002). A tier neither site weighs stays unknown.",
         "",
         "| Class | poe2db only | Craft of Exile 2 only | neither |",
         "|---|---|---|---|",
@@ -423,8 +461,10 @@ def report_text(result: dict, meta: dict, today: str) -> str:
         lines.append("| %s | %d | %d | %d |" % (name, counts["poe2db-only"], counts["coe2-only"], counts["neither"]))
     lines += [
         "",
-        "The Craft of Exile 2 only set (%d rows) %s the shipped `weight-overrides.json` by key and weight: %s."
-        % (meta["counts"]["coe2_only_rows"], "differs from" if pending["overrides_import"] else "equals",
+        "The Craft of Exile 2 only set (%d rows) with the patched set (%d rows) %s the shipped "
+        "`weight-overrides.json` by key and weight: %s."
+        % (meta["counts"]["coe2_only_rows"], meta["counts"]["patched_rows"],
+           "differs from" if pending["overrides_import"] else "equals",
            "re-import it from the research file" if pending["overrides_import"]
            else "the shipped file stays as it is, with its read date"),
         "The compared poe2db data %s the shipped class data: %s."
@@ -463,8 +503,8 @@ def report_text(result: dict, meta: dict, today: str) -> str:
         "## Block",
         "",
         "Read by `check`. Digests are sha256 over the sorted `[class, variant, mod, tier, weight]` rows, "
-        "compact JSON: `coe2_only` over the Craft of Exile 2 only rows, `poe2db_real` over every real poe2db "
-        "weight of an ordinary tier.",
+        "compact JSON: `coe2_only` over the Craft of Exile 2 only rows, `patched` over the patched rows, each "
+        "with its patch as a sixth value, `poe2db_real` over every real poe2db weight of an ordinary tier.",
         "",
         "```json",
         json.dumps(meta, indent=2, ensure_ascii=False),
@@ -475,16 +515,17 @@ def report_text(result: dict, meta: dict, today: str) -> str:
 
 
 def research(result: dict, site: Site) -> dict:
-    """The `coe2-only` rows, in `weight_overrides import`'s research format."""
+    """The `coe2-only` and `patched` rows, in `weight_overrides import`'s research format."""
     return {
         "source": SOURCE,
         "url": PAGE_URL,
         "site_version": "data patch %s" % site.patch,
         "fetched": site.read,
-        "rows": [{"class": r["class"], "variant": r["variant"], "mod_id": r["mod"], "tier": r["tier"],
-                  "poe2db_weight": r["poe2db"], "coe2_weight": r["coe2"], "reason": None}
+        "rows": [dict({"class": r["class"], "variant": r["variant"], "mod_id": r["mod"], "tier": r["tier"],
+                       "poe2db_weight": r["poe2db"], "coe2_weight": r["coe2"], "reason": None},
+                      **({"patch": r["patch"]} if r["category"] == "patched" else {}))
                  for r in sorted(result["rows"], key=lambda r: (r["class"], r["variant"], r["mod"], r["tier"]))
-                 if r["category"] == "coe2-only"],
+                 if r["category"] in ("coe2-only", "patched")],
     }
 
 
@@ -513,7 +554,9 @@ def compare(cache: Path | None = None, data_dir: Path | None = None, report: Pat
     total = meta["counts"]["tiers"]
     print("wrote %s: %s" % (report, ", ".join("%s %d" % (c, total[c]) for c in CATEGORIES + (NOT_COMPARED,))),
           file=out)
-    print("wrote %s: %d rows" % (research_out, meta["counts"]["coe2_only_rows"]), file=out)
+    print("wrote %s: %d rows, %d of them backed by a patch"
+          % (research_out, meta["counts"]["coe2_only_rows"] + meta["counts"]["patched_rows"],
+             meta["counts"]["patched_rows"]), file=out)
     print("pending: poe2db_refresh %s, overrides_import %s"
           % (str(meta["pending"]["poe2db_refresh"]).lower(), str(meta["pending"]["overrides_import"]).lower()),
           file=out)
@@ -538,22 +581,28 @@ def read_block(text: str) -> dict:
     return found
 
 
-def check_block(found: dict, classes: dict[str, dict], overrides: list[list]) -> list[str]:
-    """Every way the shipped data and override rows are not what the block describes."""
+def check_block(found: dict, classes: dict[str, dict], overrides: tuple[list[list], list[list]]) -> list[str]:
+    """Every way the shipped data and override rows (`override_rows`) are not what the block describes."""
     problems = []
+    ordinary, patched = overrides
     digests = found.get("digests") if isinstance(found.get("digests"), dict) else {}
     counts = found.get("counts") if isinstance(found.get("counts"), dict) else {}
+    tiers = counts.get("tiers") if isinstance(counts.get("tiers"), dict) else {}
+    if "patched" not in digests or "patched_rows" not in counts or "patched" not in tiers:
+        problems.append("the block holds no patched count and digest: the report was written before patched rows "
+                        "were compared; run `compare` again")
     real = poe2db_real_rows(classes)
-    for name, rows in (("coe2_only", overrides), ("poe2db_real", real)):
+    for name, rows in (("coe2_only", ordinary), ("patched", patched), ("poe2db_real", real)):
         if digests.get(name) != digest(rows):
             problems.append("digests.%s is %r; the shipped data gives %s" % (name, digests.get(name), digest(rows)))
-    for name, want in (("coe2_only_rows", len(overrides)), ("poe2db_real", len(real))):
+    for name, want in (("coe2_only_rows", len(ordinary)), ("patched_rows", len(patched)),
+                       ("poe2db_real", len(real))):
         if counts.get(name) != want:
             problems.append("counts.%s is %r; the shipped data gives %d" % (name, counts.get(name), want))
-    tiers = counts.get("tiers") if isinstance(counts.get("tiers"), dict) else {}
-    if tiers.get("coe2-only") != len(overrides):
-        problems.append("counts.tiers.coe2-only is %r; weight-overrides.json holds %d rows"
-                        % (tiers.get("coe2-only"), len(overrides)))
+    for name, rows in (("coe2-only", ordinary), ("patched", patched)):
+        if tiers.get(name) != len(rows):
+            problems.append("counts.tiers.%s is %r; weight-overrides.json holds %d such rows"
+                            % (name, tiers.get(name), len(rows)))
     pending = found.get("pending") if isinstance(found.get("pending"), dict) else {}
     for name in ("poe2db_refresh", "overrides_import"):
         if pending.get(name) is not False:

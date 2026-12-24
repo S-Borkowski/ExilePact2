@@ -27,7 +27,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tools.crafting_helper import coe2_weights, poe2db  # noqa: E402
+from tools.crafting_helper import coe2_weights, poe2db, weight_overrides  # noqa: E402
 from tools.force_rmtree import force_rmtree  # noqa: E402
 from tools.quest_tracker import poe2db as quest_poe2db  # noqa: E402
 
@@ -82,7 +82,7 @@ CLASSES = {
 
 # The site's side. Labels are indices into the English list.
 LABELS = ["Rings", "Gloves (DEX)", "Gloves (STR/DEX)", "Ruby", AFFIX, "Mana A", "Speed A", "Cast A", "Cast B",
-          "Twin A", "Pair A", "Armour A", "Blasting", "Site-only stat text"]
+          "Twin A", "Pair A", "Armour A", "Blasting", "Site-only stat text", "Fire A", "Fire B", "Regen A"]
 CLASS_IDS = {"Rings": 1, "Gloves (DEX)": 2, "Gloves (STR/DEX)": 3, "Ruby": 4}
 
 
@@ -104,6 +104,10 @@ SITE_MODS = [
     site_mod(18, "Pair A", 1, 75, [[99, 99]]),
     site_mod(20, "Armour A", 1, 50, [[10, 20]]),
     site_mod(30, "Blasting", 1, 1, [[4, 6]]),
+    # Weighed only in `Patched`.
+    site_mod(40, "Fire A", 1, 80, [[24, 28]]),
+    site_mod(41, "Fire B", 1, 60, [[19, 23]]),
+    site_mod(42, "Regen A", 2, 45, [[2, 3]]),
 ]
 CLASSMODS = {
     "1": {"10": 1000, "11": 950, "12": 1, "13": 800, "14": 1200, "15": 300, "16": 300, "17": 600, "18": 50},
@@ -367,6 +371,102 @@ class Check(Coe2WeightsTestCase):
         code, out = self.run_tool("check", "--data", str(self.data), "--report", str(self.report))
         self.assertEqual(code, 1, out)
         self.assertIn("pending.overrides_import", out)
+
+
+FIRE, REGEN = "prefix-increased-fire-damage", "suffix-life-regeneration-per-second"
+
+
+class Patched(Coe2WeightsTestCase):
+    """A difference a patch note backs exactly is `patched`; any other is still `differ`."""
+
+    def setUp(self):
+        super().setUp()
+        classes = copy.deepcopy(CLASSES)
+        classes["Rings"]["mods"] += [
+            mod(FIRE, "prefix", {"all": [tier(1, 500, "Fire A", 80, [[24, 28]]),
+                                         tier(2, 500, "Fire B", 60, [[19, 23]])]}),
+            mod(REGEN, "suffix", {"all": [tier(1, 1000, "Regen A", 45, [[2, 3]])]}),
+        ]
+        self.write_data(self.data, classes)
+        # Fire A is the patch's 150 percent; Fire B is off it; Regen A is the patch's 80 percent.
+        self.classmods = copy.deepcopy(CLASSMODS)
+        self.classmods["1"].update({"40": 750, "41": 600, "42": 800})
+        self.write_site(site_data(self.classmods))
+
+    def import_research(self) -> int:
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = weight_overrides.main(["import", str(self.research), "--data", str(self.data)])
+        self.assertEqual(code, 0, out.getvalue())
+        return code
+
+    def check(self) -> tuple[int, str]:
+        return self.run_tool("check", "--data", str(self.data), "--report", str(self.report))
+
+    def test_only_what_the_table_backs_exactly_is_patched(self):
+        rows = self.rows()
+        fire = rows[("Rings", "all", FIRE, 1)]
+        self.assertEqual((fire["category"], fire["poe2db"], fire["coe2"], fire["patch"]),
+                         ("patched", 500, 750, "1.0.1"))
+        self.assertEqual(rows[("Rings", "all", REGEN, 1)]["category"], "patched")
+        # The same modifier at another weight, and a modifier no patch lists.
+        for key in (("Rings", "all", FIRE, 2), ("Rings", "all", "prefix-mana", 1)):
+            self.assertEqual(rows[key]["category"], "differ", key)
+            self.assertNotIn("patch", rows[key])
+
+    def test_patched_rows_are_counted_and_go_to_the_research_file(self):
+        meta = self.compare()
+        self.assertEqual((meta["counts"]["tiers"]["patched"], meta["counts"]["tiers"]["differ"]), (2, 2))
+        self.assertEqual((meta["counts"]["patched_rows"], meta["counts"]["coe2_only_rows"]), (2, 3))
+        self.assertIn("patched", meta["digests"])
+        self.assertTrue(meta["pending"]["overrides_import"])
+        found = {(r["mod_id"], r["tier"]): r for r in json.loads(self.research.read_text("utf-8"))["rows"]}
+        self.assertEqual(len(found), 5)
+        self.assertEqual((found[(FIRE, 1)]["poe2db_weight"], found[(FIRE, 1)]["coe2_weight"],
+                          found[(FIRE, 1)]["patch"]), (500, 750, "1.0.1"))
+        self.assertNotIn((FIRE, 2), found)
+        self.assertNotIn("patch", found[("suffix-cast", 1)])
+        # The report lists each patched tier apart from the discrepancies.
+        self.assertIn("| Rings | all | `%s` | 1 | 1.0.1 | 500 | 750 |" % FIRE, self.section("Backed by a patch note"))
+        self.assertNotIn("| Rings | all | `%s` | 1 |" % FIRE, self.section("Discrepancies"))
+        self.assertIn("| Rings | all | `%s` | 2 | differ | 500 | 600 |" % FIRE, self.section("Discrepancies"))
+
+    def test_check_holds_the_patched_rows(self):
+        self.compare()
+        self.import_research()
+        self.assertEqual(self.compare()["pending"], {"poe2db_refresh": False, "overrides_import": False})
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+        path = self.data / poe2db.OVERRIDES_FILE
+        good = json.loads(path.read_text(encoding="utf-8"))
+        # A patched row's weight moved, and a patched row lost: named as patched, the other digest clean.
+        moved = copy.deepcopy(good)
+        next(r for r in moved["rows"] if r.get("patch"))["weight"] = 751
+        path.write_text(poe2db.dumps(moved), encoding="utf-8")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("digests.patched", out)
+        self.assertNotIn("digests.coe2_only", out)
+        lost = copy.deepcopy(good)
+        lost["rows"].remove(next(r for r in lost["rows"] if r.get("patch")))
+        path.write_text(poe2db.dumps(lost), encoding="utf-8")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("counts.patched_rows", out)
+        self.assertIn("counts.tiers.patched", out)
+        self.assertNotIn("counts.coe2_only_rows", out)
+
+    def test_a_block_written_before_patched_rows_fails_with_a_message(self):
+        self.compare()
+        self.import_research()
+        self.compare()
+        text = self.report.read_text(encoding="utf-8")
+        block = coe2_weights.read_block(text)
+        del block["counts"]["patched_rows"], block["counts"]["tiers"]["patched"], block["digests"]["patched"]
+        start, end = text.index("```json\n") + 8, text.rindex("\n```")
+        self.report.write_text(text[:start] + json.dumps(block, indent=2) + text[end:], encoding="utf-8")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("written before patched rows were compared; run `compare` again", out)
+        self.assertNotIn("Traceback", out)
 
 
 class Offline(Coe2WeightsTestCase):

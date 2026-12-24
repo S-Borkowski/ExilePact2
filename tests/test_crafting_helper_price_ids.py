@@ -423,6 +423,58 @@ class Extract(PriceIdsTestCase):
         self.assertEqual(self.rows()["lantern-orb"]["base_item"], P + "Currency/CurrencyLantern")
         self.assertIn("2 of 4 ids were market keys", out)
 
+    def test_seen_is_kept_without_an_hour_for_an_id_that_did_not_change(self):
+        self.fetched()
+        code, _, err = self.extract()
+        self.assertEqual(code, 0, err)
+        # Baseline: no hour and no file to replace gives null everywhere.
+        self.assertEqual({row["seen"] for row in self.rows().values()}, {None})
+        data = json.loads(self.out_file.read_bytes())
+        known = {"orb-of-moths": True, "lantern-orb": False, "dim-orb": True}
+        for row in data["rows"]:
+            row["seen"] = known.get(row["id"])
+        # The Dim Orb's id in the replaced file is another one, and the omen is not in it.
+        next(r for r in data["rows"] if r["id"] == "dim-orb")["base_item"] = P + "Currency/CurrencyDimOld"
+        data["rows"] = [r for r in data["rows"] if r["id"] != "omen-of-moths"]
+        self.out_file.write_text(poe2db.dumps(data), encoding="utf-8")
+        code, out, err = self.extract()
+        self.assertEqual(code, 0, err)
+        self.assertEqual({k: row["seen"] for k, row in self.rows().items()},
+                         {"orb-of-moths": True, "lantern-orb": False, "dim-orb": None, "omen-of-moths": None})
+        self.assertIn("2 of 4 ids keep the `seen` of the replaced file", out)
+        # An hour, when given, decides every row again: nothing is kept.
+        market = self.tmp / "hour.json"
+        market.write_text(json.dumps({"markets": [{"market_pair": [P + "Currency/CurrencyLantern",
+                                                                   P + "Currency/CurrencyDim"]}]}), encoding="utf-8")
+        code, _, err = self.extract("--market", str(market))
+        self.assertEqual(code, 0, err)
+        self.assertEqual({k: row["seen"] for k, row in self.rows().items()},
+                         {"orb-of-moths": False, "lantern-orb": True, "dim-orb": True, "omen-of-moths": False})
+
+    def test_a_row_that_lost_its_id_keeps_no_seen(self):
+        pages = dict(PAGES)
+        pages[url("Dim_Orb")] = item_page((None, True))
+        self.fetched(pages)
+        self.assertEqual(self.extract()[0], 0)
+        data = json.loads(self.out_file.read_bytes())
+        row = next(r for r in data["rows"] if r["id"] == "dim-orb")
+        self.assertIsNone(row["base_item"])
+        row["seen"] = True
+        self.out_file.write_text(poe2db.dumps(data), encoding="utf-8")
+        self.assertEqual(self.extract()[0], 0)
+        self.assertIsNone(self.rows()["dim-orb"]["seen"])
+
+    def test_a_replaced_file_that_cannot_be_read_stops_the_run(self):
+        self.fetched()
+        self.out_file.parent.mkdir(parents=True)
+        for text in ("{", "[]", '{"rows": 1}'):
+            with self.subTest(text):
+                self.out_file.write_text(text, encoding="utf-8")
+                code, _, err = self.extract()
+                self.assertEqual(code, 1)
+                self.assertIn("`seen`", err)
+                self.assertEqual(self.out_file.read_text(encoding="utf-8"), text)
+
     def test_a_file_that_is_not_an_hour_of_the_feed_is_refused(self):
         market = self.tmp / "hour.json"
         market.write_text(json.dumps({"markets": []}), encoding="utf-8")
