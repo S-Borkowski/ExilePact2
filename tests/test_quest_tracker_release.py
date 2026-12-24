@@ -191,6 +191,13 @@ class Notes(unittest.TestCase):
                       "  A paragraph after the list, wrapped too.\n", body)
         self.assertIn("/blob/quest-tracker-v1.2.0/docs/quest-tracker/README.md", body)
 
+    def test_nested_items_keep_their_own_lines(self):
+        text = ("- First item, wrapped\n  onto a second line.\n"
+                "  - A nested item, wrapped\n    too.\n  - Another.\n- Second item.\n")
+        self.assertEqual(release.unwrap(text),
+                         "- First item, wrapped onto a second line.\n"
+                         "  - A nested item, wrapped too.\n  - Another.\n- Second item.")
+
     def test_the_header_names_the_signature(self):
         with tempfile.TemporaryDirectory() as d:
             write_tree(Path(d))

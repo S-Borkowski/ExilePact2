@@ -128,14 +128,14 @@ def changelog(version: str, root: Path = ROOT) -> str:
 
 
 def unwrap(text: str) -> str:
-    """Join hard-wrapped list items and paragraphs onto one line each."""
+    """Join hard-wrapped list items, nested ones too, and paragraphs onto one line each."""
     blocks: list[str] = []
     open_block = False
     for line in text.splitlines():
         stripped = line.strip()
         if not stripped:
             open_block = False
-        elif line.startswith("- ") or not open_block:
+        elif stripped.startswith("- ") or not open_block:
             blocks.append(line.rstrip())
             open_block = True
         else:
@@ -143,7 +143,7 @@ def unwrap(text: str) -> str:
     out = []
     for i, block in enumerate(blocks):
         if i:
-            both_items = block.startswith("- ") and blocks[i - 1].startswith("- ")
+            both_items = block.lstrip().startswith("- ") and blocks[i - 1].lstrip().startswith("- ")
             out.append("\n" if both_items else "\n\n")
         out.append(block)
     return "".join(out)
