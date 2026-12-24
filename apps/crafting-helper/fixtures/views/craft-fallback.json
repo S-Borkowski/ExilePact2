@@ -508,6 +508,60 @@
             "mod_id": "essence-prefix-perfect-essence-of-the-mind",
             "side": "prefix",
             "text": "#% increased maximum Mana"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Runic Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-runic-alloy",
+            "side": "prefix",
+            "text": "+# to maximum Runic Ward"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Sovereign Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-sovereign-alloy",
+            "side": "prefix",
+            "text": "#% increased Explicit Resistance Modifier magnitudes"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 0 on the item + 3 chosen = 3 of 3",
+            "essence": "Swift Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-swift-alloy",
+            "side": "suffix",
+            "text": "#% increased Attack Speed"
           }
         ],
         "prefixes": [

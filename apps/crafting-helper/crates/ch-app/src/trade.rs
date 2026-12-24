@@ -474,6 +474,15 @@ pub const CRAFT_MODS_FRACTURED_HELP: &str =
 pub const ESSENCE_ONLY_NO_SEARCH_ID: &str =
     "Only an essence adds it, and the trade site's stat list has no id for it.";
 
+/// The same for a modifier only an alloy adds (1.0.7).
+pub const ALLOY_ONLY_NO_SEARCH_ID: &str =
+    "Only an alloy adds it, and the trade site's stat list has no id for it.";
+
+/// Whether an alloy, not an essence, alone adds the modifier.
+fn alloy_only(data: &ClassData, mod_id: &str) -> bool {
+    data.only_source(mod_id).is_some_and(|e| e.alloy == Some(true))
+}
+
 /// What the craft hands the trade panel: its item's class and base type
 /// and its targets, each with its floor in force, in list order
 /// (`crate::craft`'s planning or guiding item).
@@ -895,16 +904,20 @@ impl Trade {
         sel.bases = vec![base.clone()];
         let scope = TradeScope::Bases(sel.bases.clone());
         let offer = trade_offer_over(&craft.class, &scope, None).ok();
-        let (mut desecrated, mut essence_only, mut unsearchable, mut over) = (0, 0, 0, 0);
+        let (mut desecrated, mut unsearchable, mut over) = (0, 0, 0);
+        let (mut essence_only, mut alloy_only_targets) = (0, 0);
         for (id, floor) in &craft.targets {
             let m = offer.as_ref().and_then(|o| offered(o, id));
             match m {
                 None => {
-                    // Desecration alone places it, an essence alone adds
-                    // it (1.0.2), or the base does not offer it: either way
-                    // the search cannot ask for it.
+                    // Desecration alone places it, an essence or an alloy
+                    // alone adds it, or the base does not offer it: either
+                    // way the search cannot ask for it.
                     match data.and_then(|d| d.find_mod(id)).map(|m| m.section) {
                         Some(Section::Desecrated) => desecrated += 1,
+                        Some(Section::Essence) if data.is_some_and(|d| alloy_only(d, id)) => {
+                            alloy_only_targets += 1;
+                        }
                         Some(Section::Essence) => essence_only += 1,
                         _ => unsearchable += 1,
                     }
@@ -931,6 +944,9 @@ impl Trade {
         }
         if essence_only > 0 {
             left.push(format!("{essence_only} only an essence adds"));
+        }
+        if alloy_only_targets > 0 {
+            left.push(format!("{alloy_only_targets} only an alloy adds"));
         }
         if unsearchable > 0 {
             left.push(format!("{unsearchable} the trade site cannot search"));
@@ -1514,7 +1530,7 @@ impl Trade {
             }
         }
         if let Some(c) = self.craft_here(craft) {
-            // The craft's essence-only targets (1.0.2): no stat id to search.
+            // The craft's essence- or alloy-only targets: no stat id to search.
             if let Some(data) = class_data_by_name(&c.class) {
                 for (id, _) in &c.targets {
                     let Some(m) = data.find_mod(id).filter(|m| m.section == Section::Essence)
@@ -1525,7 +1541,12 @@ impl Trade {
                         mod_id: m.id.clone(),
                         side: side_of(m.kind),
                         text: m.lines.join(" / "),
-                        reason: ESSENCE_ONLY_NO_SEARCH_ID.to_string(),
+                        reason: if alloy_only(data, &m.id) {
+                            ALLOY_ONLY_NO_SEARCH_ID
+                        } else {
+                            ESSENCE_ONLY_NO_SEARCH_ID
+                        }
+                        .to_string(),
                     });
                 }
             }

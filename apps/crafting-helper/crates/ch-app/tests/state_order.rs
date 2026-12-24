@@ -224,21 +224,26 @@ fn a_rare_with_one_target_gets_a_route() {
     assert!(view.craft.planning.as_ref().unwrap().can_accept);
     // Since 1.0.2 (`ch-engine/tests/limits_flux.rs`): Void Flux turns the
     // Cold Resistance, which is no target, into the missing Chaos
-    // Resistance, for certain. The suffix side then holds a target, so the
-    // prefix side is cleaned with Omen of Sinistral Annulment, and a
-    // Greater, Sinistral Perfect exalt adds the two prefixes. Nothing is
+    // Resistance, for certain. The suffix side then holds a target. Since
+    // 1.0.7 the prefix side is cleaned by a whittle with Omen of Sinistral
+    // Erasure: the Accuracy Rating (level 36) is the prefixes' lowest, not
+    // the item's (Dexterity, 11), and an annulment, with Omen of Sinistral
+    // Annulment until then, could take the Mana. A Greater, Sinistral
+    // Perfect exalt adds the two prefixes. Nothing is
     // left to desecrate. Before 1.0.2 the route cleaned with a plain
     // annulment, slammed, and desecrated the Chaos Resistance (issue #32's
     // rule): `a_removal_step_names_its_side_annulment` and
     // `full_prefixes_step_names_no_exaltation_omen` keep that route, the
-    // fluxes blocked.
+    // fluxes blocked and no whittle certain.
     let steps = &route(&view).steps;
     let uses: Vec<Vec<String>> = steps.iter().map(|s| s.uses.clone()).collect();
     assert_eq!(
         uses,
         [
             vec!["Void Flux".to_string()],
-            vec![ANNUL.to_string(), SINISTRAL_ANNUL.to_string()],
+            ["Chaos Orb", "Omen of Whittling", "Omen of Sinistral Erasure"]
+                .map(str::to_string)
+                .to_vec(),
             vec![
                 PERFECT.to_string(),
                 GREATER.to_string(),
@@ -409,11 +414,12 @@ fn a_state_ordered_step_shows_no_fallback_for_the_engines_own_pick() {
 
     // Issue #28's ring: the plain annulment, its third way (the other side
     // holds no target for a side omen to protect): no fallback line. The
-    // fluxes are blocked, or the route fluxes the Cold Resistance first.
+    // fluxes are blocked, or the route fluxes the Cold Resistance first; the
+    // ring's Accuracy Rating is at a tier no whittle is certain to take.
     let app = planned(
         &tmp.path().join("ring"),
         &shell,
-        &slots_item("rare-one-target"),
+        &one_target_ring_to_annul(),
         &one_target_targets(),
     );
     app.set_craft_blocked(&lines(&FLUXES));
@@ -481,12 +487,13 @@ fn a_removal_step_names_its_side_annulment() {
 
     // Control: on issue #28's ring the suffix side holds no target, so no
     // side omen; the plain annulment names every unwanted modifier. The
-    // fluxes are blocked, or the route fluxes the Cold Resistance first.
+    // fluxes are blocked, or the route fluxes the Cold Resistance first; the
+    // ring's Accuracy Rating is at a tier no whittle is certain to take.
     let tmp = tempfile::tempdir().unwrap();
     let app = planned(
         tmp.path(),
         &shell,
-        &slots_item("rare-one-target"),
+        &one_target_ring_to_annul(),
         &one_target_targets(),
     );
     app.set_craft_blocked(&lines(&FLUXES));

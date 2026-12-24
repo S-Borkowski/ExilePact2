@@ -13,7 +13,7 @@ use ch_app::ch_data::{trade_query, TradePick, TradeSearch, MAX_TRADE_PICKS, NO_F
 use ch_app::{
     percent_encode, trade_link, App, CraftMode, GuideStatusView, StartStrength, StatusKind,
     TradeBaseView, TradeModView, TradePickChoice, TradeSearchFor, TradeSelection,
-    TradeWeightSource, View, CRAFT_START_CHECK, DEFAULT_TRADE_LEAGUE, ESSENCE_ONLY_NO_SEARCH_ID,
+    TradeWeightSource, View, ALLOY_ONLY_NO_SEARCH_ID, CRAFT_START_CHECK, DEFAULT_TRADE_LEAGUE, ESSENCE_ONLY_NO_SEARCH_ID,
     MAX_TRADE_BASES, MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
 };
 use common::*;
@@ -1453,6 +1453,28 @@ fn trade_essence_only_row_says_it_has_no_search_id() {
     assert!(view.trade.not_searchable.iter().all(|r| r.mod_id != T_COLD && r.mod_id != T_INT));
     // The craft's two ordinary targets lead as the craft's list.
     assert_eq!(view.trade.craft_mods.len(), 2, "{:?}", view.trade.craft_mods);
+}
+
+/// The same for a target only an alloy adds (1.0.7), which the "Left out:"
+/// line and the row's reason call an alloy's.
+#[test]
+fn trade_names_an_alloy_only_target_as_an_alloys() {
+    let swift = "essence-suffix-swift-alloy";
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&slots_item("reroll-swap-lowest-loss")));
+    app.set_targets(&[
+        ch_app::ch_engine::Target::new("prefix-to-maximum-mana", Some(4)),
+        ch_app::ch_engine::Target::new(swift, None),
+    ]);
+    let view = open_panel(&app);
+    app.shutdown();
+    let line = status(&view).1;
+    assert!(line.contains("Left out: 1 only an alloy adds."), "{line}");
+    let rows: Vec<_> = view.trade.not_searchable.iter().filter(|r| r.mod_id == swift).collect();
+    assert_eq!(rows.len(), 1, "{:?}", view.trade.not_searchable);
+    assert_eq!(rows[0].reason, ALLOY_ONLY_NO_SEARCH_ID);
+    assert!(rows[0].reason.starts_with("Only an alloy adds it") && rows[0].reason.contains("no id"));
 }
 
 // --- Several bases, any base and a base to finish a craft ---------------------

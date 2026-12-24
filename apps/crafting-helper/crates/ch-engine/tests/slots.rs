@@ -47,6 +47,7 @@ const COLD: &str = "suffix-to-cold-resistance";
 const LIGHTNING: &str = "suffix-to-lightning-resistance";
 const CHAOS: &str = "suffix-to-chaos-resistance";
 const SKILL_SPEED: &str = "desecrated-suffix-increased-skill-speed";
+const SWIFT: &str = "essence-suffix-swift-alloy";
 
 /// One case's half of the table: its item text under `tests/items/slots/`,
 /// and each target alias's data modifier id and floor.
@@ -253,6 +254,43 @@ fn fixture(case: &str) -> Option<Fixture> {
                 ("p2", LIFE, Some(4)),
                 ("s1", FIRE, Some(5)),
                 ("s2", SKILL_SPEED, Some(1)),
+            ],
+        },
+        // The same ring again, with no omen blocked: Accuracy Rating T3 is
+        // the prefixes' lowest level.
+        "whittle-erasure-certain" => Fixture {
+            item: "slots/rare-uncertain-removal-keeps-order.txt",
+            targets: &[
+                ("p1", MANA, Some(4)),
+                ("p2", LIFE, Some(4)),
+                ("s1", FIRE, Some(5)),
+                ("s2", SKILL_SPEED, Some(1)),
+            ],
+        },
+        // Mana T5, Rarity of Items T2 and Accuracy Rating T3 (prefixes); a
+        // fractured Fire Resistance T6, the lowest level; Life missing.
+        "whittle-over-fractured-lowest" => Fixture {
+            item: "slots/rare-whittle-fractured-lowest.txt",
+            targets: &[
+                ("p1", MANA, Some(5)),
+                ("p2", LIFE, Some(4)),
+                ("s1", FIRE, Some(6)),
+            ],
+        },
+        // Mana T4 and Accuracy Rating T3 (prefixes), Cold Resistance T5
+        // (suffix); Swift Alloy's own modifier missing.
+        "alloy-only-target" => Fixture {
+            item: "slots/reroll-swap-lowest-loss.txt",
+            targets: &[("p1", MANA, Some(4)), ("e1", SWIFT, None)],
+        },
+        // The same ring, and Mana Regeneration Rate T2, Essence of
+        // Hysteria's modifier, missing too.
+        "alloy-only-target-keeps-the-crafted-place" => Fixture {
+            item: "slots/reroll-swap-lowest-loss.txt",
+            targets: &[
+                ("p1", MANA, Some(4)),
+                ("s1", "suffix-increased-mana-regeneration-rate", Some(2)),
+                ("e1", SWIFT, None),
             ],
         },
         // Mana T4, Life T1 and Accuracy Rating T4 (prefixes, full, Accuracy
@@ -642,6 +680,7 @@ fn last_resort_fixture(case: &str) -> Option<(MarksFixture, &'static [&'static s
     let of = |mods, targets| (MarksFixture { mods, targets }, &[][..]);
     Some(match case {
         "last-resort-removal-could-take-target"
+        | "last-resort-erasure-whittle-first"
         | "last-resort-removals-blocked"
         | "last-resort-switch-off" => of(FULL, LAST_RESORT_TARGETS),
         "last-resort-certain-removal-first" | "last-resort-switch-off-no-offer" => {
@@ -1099,6 +1138,7 @@ fn targets_of(
             let pool = match text(&t["pool"]) {
                 "desecrated" => Some(Section::Desecrated),
                 "bloodforged" => None,
+                "essence" => Some(Section::Essence),
                 _ => Some(Section::Normal),
             };
             if format!("{:?}", info.side) != side || info.section != pool {
@@ -1366,7 +1406,7 @@ fn last_resort_cases_match_the_engine() {
     let mut out: Vec<String> = Vec::new();
     let all = read_cases("slots/last-resort-cases.json");
     let bloodforged = all.iter().filter(|c| text(&c["id"]).starts_with("bloodforged-")).count();
-    assert_eq!((all.len(), bloodforged), (33, 15));
+    assert_eq!((all.len(), bloodforged), (34, 15));
     let (mut steps, mut offers, mut none) = (0, 0, 0);
     for case in &all {
         let id = text(&case["id"]);

@@ -535,8 +535,9 @@ then:
   as the player types; the page's own state. With no match: "No modifier
   matches “<text>”."
 - The choices for this base in groups, "Prefixes", "Suffixes",
-  "Desecrated", since 1.0.2 "Added only by an essence" (each row naming its
-  essence) and since 1.0.5 "Bloodforged" (below), each heading with its count of
+  "Desecrated", since 1.0.2 "Added only by an essence or alloy" ("Added only
+  by an essence" until 1.0.7; each row naming its essence or alloy) and since
+  1.0.5 "Bloodforged" (below), each heading with its count of
   chosen targets ("Prefixes · 1 chosen"); a group with no choice for this
   base is left out. Each choice
   is a checkbox labelled with the modifier's text and "best T<n>" after it.

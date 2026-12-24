@@ -228,7 +228,8 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   annulment, then the bone), so its chance is known.
 - `craft-essence-target` (since 1.0.2): `fractured-essence-swap` on the
   owner's Talisman with Perfect Essence of Ice's own modifier, a target
-  only an essence adds, among its targets. The targets carry that
+  only an essence adds, among its targets; its group holds the class's
+  alloy modifiers too (1.0.7). The targets carry that
   essence's name in their `essence` group and on the chosen target; the
   route's first step uses Perfect Essence of Ice, and its chance follows
   both takes of the swap's removal (`essence-takes-desecrated`).

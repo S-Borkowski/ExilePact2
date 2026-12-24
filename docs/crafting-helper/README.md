@@ -170,7 +170,11 @@ start from a bought base.
     that closes a finished side says so in the app's words (`Exalted Orb
     with Omen of Greater Exaltation and Omen of Dextral Exaltation, for
     any modifier`); a removal is a whittle only when it
-    is certain to take a modifier you do not want, and names Omen of
+    is certain to take a modifier you do not want, since 1.0.7 with Omen of
+    Sinistral or Dextral Erasure beside Omen of Whittling where only that
+    makes it certain (`Chaos Orb with Omen of Whittling and Omen of
+    Sinistral Erasure to remove 9(8-11)% increased Rarity of Items found,
+    the lowest-level prefix`), else an annulment, which names Omen of
     Sinistral or Dextral Annulment when the other side holds a target;
     and the engine's choice is final (the app does not decide again by
     the modifier levels). How they work: [`blueprints.md`](blueprints.md)
@@ -435,9 +439,10 @@ start from a bought base.
       the target's tier, and the data pairs the two only when their value
       ranges are equal. The Celestial Alloy adds a hybrid modifier, maximum
       Mana with one level of all Spell Skills, that no Staff or Wand tier
-      has, so it is paired with nothing and never aimed at a maximum Mana
-      target; a step of your own blueprint that binds it to one is refused
-      when the blueprint loads, with the reason.
+      has, so it is never aimed at a maximum Mana target; since 1.0.7 its
+      own modifier can be the target. A step of your own blueprint that
+      binds only currencies the data pairs with no modifier (Mystic Alloy on
+      a Wand, say) is refused when the blueprint loads, with the reason.
     - **A removal whose outcome decides what comes next is shown split.**
       When an annulment may take, or leave, the modifier that blocks a later
       swap, the route ends at that step and shows each outcome with its
@@ -631,16 +636,21 @@ start from a bought base.
     three prefixes arrives with its prefix side full; untick one to pick
     another prefix.
 
-    **A modifier only an essence adds can be a target** (since 1.0.2).
-    Below Prefixes, Suffixes and Desecrated, the group *Added only by an
-    essence* lists the class's modifiers that a Perfect or special essence
-    adds and no pool rolls, each naming its essence (`Gain #% of Damage as
-    Extra Cold Damage · Perfect Essence of Ice`); the filter matches the
-    essence's name too. Its floor is its one tier. An item holds one
-    crafted modifier, so once one is chosen the others are greyed out and
-    say why (`Only one modifier an essence alone adds: …`), and a chosen
-    one shows its essence. The fractured essence swap aims that essence at
-    it; no other step places it.
+    **A modifier only an essence or an alloy adds can be a target** (since
+    1.0.2; an alloy's since 1.0.7). Below Prefixes, Suffixes and
+    Desecrated, the group *Added only by an essence or alloy* lists the
+    class's modifiers that a Perfect or special essence, or an alloy, adds
+    and no pool rolls, each naming what adds it (`Gain #% of Damage as Extra
+    Cold Damage · Perfect Essence of Ice`, and on a ring *Swift Alloy*
+    beside its Attack Speed); the filter matches that name too. Its floor is
+    its one tier. An item holds one crafted modifier, so once one is chosen
+    the others are greyed out and say why (`Only one modifier an essence or
+    alloy alone adds: …`), and a chosen one shows its essence or alloy.
+    Since 1.0.7 every route with a safe swap (below) places it with that
+    currency, where its removal can take no target, or, on the Chaos reroll
+    routes, at the lowest risk; and while it is missing, no route spends the
+    item's crafted place on another modifier. The fractured essence swap
+    places an essence's, and no exalt, desecration or Chaos Orb places one.
 
     A grab that enters planning arrives with the item's own explicit
     prefixes and suffixes already ticked as targets, each with its floor
@@ -956,9 +966,10 @@ start from a bought base.
   sets *Search for* to *A base to finish this craft*, since 1.0.6), and the
   status line says how many
   were filled and what was left out (`Filled from the craft: 3 modifiers
-  at their floors.`); a target only an essence adds is left out, counted
-  as `1 only an essence adds`, and listed under *Not searchable on trade*,
-  since the trade site's stat list has no id for it (1.0.2). An edited
+  at their floors.`); a target only an essence or an alloy adds is left
+  out, counted as `1 only an essence adds` or `1 only an alloy adds`, and
+  listed under *Not searchable on trade*, since the trade site's stat list
+  has no id for it (1.0.2; an alloy's since 1.0.7). An edited
   selection survives a close and reopen
   until the craft's class, base, targets or floors change, or the bought
   base takes the place of a planned one. While the
@@ -1874,6 +1885,8 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test seeds_codex  # jewellery-catalyst-exalt: hit, miss, refused start
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test reroll  # the chaos reroll routes against the model's reroll cases, safe swaps, split removals
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test crystallised_swap  # the safe swap with a Crystallisation omen, and the plans it leaves alone
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test essence_general  # a target only an essence or an alloy adds, on the general routes
+cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test whittle_erasure  # the whittle with an Erasure omen and past a fractured modifier, and the plans it leaves alone
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test route_chance  # the route's chance and expected uses against the model's chains
 cargo test --manifest-path apps/crafting-helper/Cargo.toml -p ch-engine --locked --test conflicts  # a swap on its own family: refused as shipped, forced under a test value
 py -3 -m unittest tests.test_crafting_helper_slot_model                                # the slot model: its baselines, cases, invariants, reveal odds, reroll cases and route chains
@@ -3054,19 +3067,29 @@ release already exists, only its assets are replaced.
     documented (`side-crystallisation`); on the special essences it is a
     simulator result, not measured in game
     (`crystallisation-special-essences`).
-  - **A target only an essence adds** (since 1.0.2). The modifiers a
-    Perfect or special essence adds that no class pool holds (80 over 20
-    classes, six on Talismans) can be chosen, one per craft, under *Added
-    only by an essence*; only that essence's swap places one. Not a target:
+  - **A target only an essence or an alloy adds** (since 1.0.2; an alloy's
+    since 1.0.7). The modifiers a Perfect or special essence adds that no
+    class pool holds (80 over 20 classes, six on Talismans), and the alloys'
+    own (122 over the 27 classes other than Jewels), can be chosen, one per
+    craft of either kind, under *Added only by an essence or alloy*. Only a
+    swap of that essence or alloy places one: the `swap` step of the eight
+    routes with a safe swap (only the essences until 1.0.7, and then only on
+    `fractured-essence-swap`), on the six that add only where its removal is
+    certain. While one is missing the crafted place is kept for it, so an
+    ordinary target that only a swap currency could still add at its floor
+    may leave a route unable to finish. Not a target:
     Essence of the Abyss (its mark is its own mechanism), Essence of the
     Breach (its modifier arrives fractured), Perfect Essence of the Infinite
     on Amulets (three outcomes, aimed by no route), and four entries whose
     lines equal a pool modifier's, so an item line of theirs cannot be told
     apart (Perfect Essence of Sorcery on Staves and on Wands, Perfect
     Essence of Enhancement on Amulets, Perfect Essence of Alacrity on Foci).
+    Nor are five of the alloys' entries: Mystic and Prismatic Alloy on
+    Staves and on Wands, whose lines equal a pool modifier's, and The
+    Runefather's Alloy on Talismans, which has no value in the data.
     The data carries no tier, weight or affix name for them: the tier is
-    one, named after the essence, and the affix name the item's header
-    shows for an essence modifier is not established, so a pasted item
+    one, named after the essence or alloy, and the affix name the item's
+    header shows for one is not established, so a pasted item
     joins such a line by its values. The screen watcher does not know these
     lines and reads an item holding one as unreadable. There is no trade
     search for one: the trade site's stat list, as shipped, has no id for
@@ -3125,6 +3148,20 @@ release already exists, only its assets are replaced.
     item is not checked that way, so a route may still offer one there.
     What the game does then was not tried here; the outcome is classified
     from the item as usual.
+  - **A whittle is taken only where it is certain** (`whittling-mod-level`,
+    a simulator result). One lowest level among the modifiers that are not
+    fractured, every level known, no Forgemark or Bloodmark on the item, and
+    the one that goes not wanted. Since 1.0.7 a fractured modifier of a lower
+    level no longer rules it out (`whittling-skips-fractured`), and where the
+    other side holds the item's lowest level, Omen of Sinistral or Dextral
+    Erasure keeps the whittle to the blocked side (`whittling-with-erasure`).
+    All three are simulator (Craft of Exile 2), not measured in game. Only
+    Omen of Dextral Erasure was tried beside Omen of Whittling: that the
+    Sinistral one works the same is read from that try and from it keeping a
+    Chaos Orb to the prefixes on its own, and the step names the fact. The
+    modifier the orb adds may land on either side and is not shown in the
+    preview, so a later step's chance, a Fracturing Orb's among them, leaves
+    it out.
   - **Alloys count as the crafted modifier.** The 0.5.0 patch notes have
     an alloy add a crafted modifier by replacing one already on the item,
     and an item holds one, so an alloy's modifier is the item's one
@@ -3874,9 +3911,26 @@ the helper now looks for an omen that sends the removal to the other side.
   block it and you get the old route. Liquid emotions are not affected.
 - **Fractured essence swap** can use the other side's omen too, when it adds a
   lost essence modifier back and its own side holds only modifiers you want.
+- **An alloy's modifier can be a target.** The modifiers only an alloy adds
+  (Swift Alloy's Attack Speed on a ring, say) are in the list of targets, in
+  the group *Added only by an essence or alloy*. You can choose one of that
+  group per craft, because an item holds one crafted modifier.
+- **More routes for those targets.** A modifier only an essence or an alloy
+  adds used to need the fractured essence swap. Now the general routes place
+  it too, where the removal cannot take a modifier you want, and they keep the
+  item's crafted place free for it. The trade panel still cannot search for
+  one, and says which of the two adds it.
+- **Safer clean-ups with the Erasure omens.** When the lowest-level modifier
+  of the side you want to clear is one you do not want, but the other side
+  has a lower one, the helper now names a Chaos Orb with Omen of Whittling
+  and Omen of Sinistral or Dextral Erasure. That removes the right one for
+  certain, where an Orb of Annulment could take a target. A fractured
+  modifier with a lower level no longer stops a whittle either. If you do not
+  have the omens, block them and you get the annulment.
 - **What this rests on.** That the omens work with the corrupted essences was
-  tried in Craft of Exile 2's simulator, not in the game. The same tries
-  settled a few open questions about Omen of Whittling, Omen of Catalysing
+  tried in Craft of Exile 2's simulator, not in the game; so was Omen of
+  Whittling with Omen of Dextral Erasure, and past a fractured modifier. The
+  same tries settled a few open questions about Omen of Catalysing
   Exaltation and catalysts, and the helper's notes now say so. If the game
   does something else, please report it.
 

@@ -155,7 +155,7 @@ pub use trade::{
     percent_encode, trade_link, trade_link_light, CraftPlan, CraftTargets, StartStrength,
     TradeBaseView, TradeModView, TradePickChoice, TradeSearchFor, TradeSelection,
     TradeUnsearchableView, TradeView, TradeWeightSource, CRAFT_MODS_FRACTURED_HELP,
-    CRAFT_START_CHECK, ESSENCE_ONLY_NO_SEARCH_ID, MAX_TRADE_BASES, MAX_TRADE_ITEM_LEVEL,
+    ALLOY_ONLY_NO_SEARCH_ID, CRAFT_START_CHECK, ESSENCE_ONLY_NO_SEARCH_ID, MAX_TRADE_BASES, MAX_TRADE_ITEM_LEVEL,
     MAX_TRADE_LINK_CHARS, TRADE_SEARCH_URL,
 };
 pub use updates::{Clock, SteadyClock, UpdateSetup, TICK_EVERY};

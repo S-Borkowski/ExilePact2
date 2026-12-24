@@ -429,7 +429,25 @@
         "essence": [
           {
             "best_tier": 1,
-            "disabled": "Only one modifier an essence alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Celestial Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-celestial-alloy",
+            "side": "prefix",
+            "text": "+# to Accuracy Rating / #% increased Critical Hit Chance"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
             "essence": "Perfect Essence of Abrasion",
             "floors": [
               {
@@ -447,7 +465,7 @@
           },
           {
             "best_tier": 1,
-            "disabled": "Only one modifier an essence alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
             "essence": "Perfect Essence of Battle",
             "floors": [
               {
@@ -465,7 +483,7 @@
           },
           {
             "best_tier": 1,
-            "disabled": "Only one modifier an essence alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
             "essence": "Perfect Essence of Electricity",
             "floors": [
               {
@@ -483,7 +501,7 @@
           },
           {
             "best_tier": 1,
-            "disabled": "Only one modifier an essence alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
             "essence": "Perfect Essence of Flames",
             "floors": [
               {
@@ -501,7 +519,7 @@
           },
           {
             "best_tier": 1,
-            "disabled": "Only one modifier an essence alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
             "essence": "Perfect Essence of Haste",
             "floors": [
               {
@@ -534,6 +552,78 @@
             "mod_id": "essence-prefix-perfect-essence-of-ice",
             "side": "prefix",
             "text": "Gain #% of Damage as Extra Cold Damage"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Prismatic Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-prismatic-alloy",
+            "side": "suffix",
+            "text": "#% increased Magnitude of Ailments you inflict"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Protective Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-protective-alloy",
+            "side": "suffix",
+            "text": "+# to maximum Runic Ward"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Sovereign Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-sovereign-alloy",
+            "side": "suffix",
+            "text": "#% increased effect of Socketed Augment Items"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Transcendent Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-transcendent-alloy",
+            "side": "suffix",
+            "text": "#% increased Physical Damage / +# to all Attributes"
           }
         ],
         "prefixes": [
@@ -1630,10 +1720,31 @@
         "fractured_base": null,
         "other_routes": [
           {
+            "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
+            "name": "Essence, desecrate the hardest, then side slams",
+            "number": 2,
+            "recommended": false
+          },
+          {
             "blueprint": "full-rare-desecration-rescue",
             "chance": "chance unknown",
             "name": "Rescue a full rare with one target missing by desecration",
-            "number": 2,
+            "number": 3,
+            "recommended": false
+          },
+          {
+            "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
+            "name": "Clean a rare, then side slams",
+            "number": 4,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 5,
             "recommended": false
           }
         ],
@@ -1747,10 +1858,31 @@
             "recommended": false
           },
           {
+            "blueprint": "essence-desecrate-double-slam",
+            "chance": "certain",
+            "name": "Essence, desecrate the hardest, then side slams",
+            "number": 2,
+            "recommended": false
+          },
+          {
             "blueprint": "full-rare-desecration-rescue",
             "chance": "chance unknown",
             "name": "Rescue a full rare with one target missing by desecration",
-            "number": 2,
+            "number": 3,
+            "recommended": false
+          },
+          {
+            "blueprint": "rare-clean-then-slam",
+            "chance": "certain",
+            "name": "Clean a rare, then side slams",
+            "number": 4,
+            "recommended": false
+          },
+          {
+            "blueprint": "chaos-reroll",
+            "chance": "certain",
+            "name": "Annul down, then Chaos Orb the last one",
+            "number": 5,
             "recommended": false
           }
         ]

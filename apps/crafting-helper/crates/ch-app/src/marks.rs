@@ -467,7 +467,7 @@ fn marked_words(marking: &Marking) -> String {
 ///
 /// - `Auric Gold on 10(8-12)% increased Cooldown Recovery Rate (suffix),
 ///   which becomes a Greater Forgemark; then grab the item`;
-/// - `Eternal Gold on +90(80-107) to Evasion Rating (prefix), which becomes a
+/// - `Eternal Gold on +150(142-174) to Evasion Rating (prefix), which becomes a
 ///   Perfect Forgemark for +# to Accuracy Rating; then grab the item`.
 ///
 /// `None` on any other step.
@@ -775,7 +775,7 @@ mod tests {
         // The prefixes are full and an accuracy prefix is missing.
         let full = rare(&[
             "{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n",
-            "{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n",
+            "{ Prefix Modifier \"Vaporous\" (Tier: 3) — Evasion }\n+150(142-174) to Evasion Rating\n",
             "{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n",
             "{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+13(11-15)% to Fire Resistance\n",
         ]);

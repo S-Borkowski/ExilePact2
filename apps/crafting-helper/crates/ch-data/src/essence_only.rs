@@ -1,15 +1,16 @@
-//! The modifiers only an essence adds (1.0.2): a Perfect essence's own
-//! modifier, and the few special-essence modifiers no class pool holds. The
-//! class files list them only as essence entries with no match, so a craft
-//! could not aim at one. Loading a class derives one class modifier per such
-//! entry, in the [`Section::Essence`] section, and points the entry's match
-//! at it, in the loaded copy only; the files are unchanged.
+//! The modifiers only an essence or an alloy adds: a Perfect essence's own
+//! modifier, the few special-essence modifiers no class pool holds (1.0.2),
+//! and the alloys' own (since 2026-12-24). The class files list them only as
+//! essence entries with no match (an alloy is one, with `alloy` set), so a
+//! craft could not aim at one. Loading a class derives one class modifier per
+//! such entry, in the [`Section::Essence`] section, and points the entry's
+//! match at it, in the loaded copy only; the files are unchanged.
 //!
 //! The rule is ours, read from the shipped data. An entry is essence-only
-//! when all of these hold:
+//! ("alloy-only" for an alloy: the same section and the same rule) when all
+//! of these hold:
 //!
-//! - it removes a modifier before adding its own (`removes`) and is not an
-//!   alloy;
+//! - it removes a modifier before adding its own (`removes`);
 //! - it is not Essence of the Abyss (its mark is no modifier a craft aims
 //!   at) or Essence of the Breach (its modifier arrives fractured);
 //! - it matches no class modifier on any variant it lists;
@@ -22,17 +23,24 @@
 //! The derived modifier has the entry's side, family and lines, and one
 //! tier, tier 1, on each variant the entry lists, with the entry's level and
 //! values and no weight, so it is in no pool. The tier's name is the
-//! essence's: the affix name an item's header shows for it is not
+//! essence's or alloy's: the affix name an item's header shows for it is not
 //! established, so the join decides by values.
+//!
+//! Counted on the shipped data, 2026-12-24: 80 essence modifiers in 20
+//! classes and 122 alloy modifiers in the 27 classes other than Jewels, no
+//! two of a class sharing a side and lines. Five alloy entries stay out: four
+//! have a pool modifier's lines (Mystic and Prismatic Alloy on Staves and
+//! Wands), and The Runefather's Alloy on Talismans has no value.
 
-use crate::model::{ClassData, DataMod, EssenceMatch, Kind, Section, Tier};
+use crate::model::{ClassData, DataMod, Essence, EssenceMatch, Kind, Section, Tier};
 
 /// Essences whose modifier is never an essence-only target.
 const EXCLUDED: [&str; 2] = ["Essence of the Abyss", "Essence of the Breach"];
 
-/// The id of the essence-only modifier `name` adds on `kind`'s side:
-/// `essence-<side>-<the essence's catalogue id>`
-/// (`essence-prefix-perfect-essence-of-ice`). The catalogue id is
+/// The id of the essence- or alloy-only modifier `name` adds on `kind`'s
+/// side: `essence-<side>-<the essence's or alloy's catalogue id>`
+/// (`essence-prefix-perfect-essence-of-ice`,
+/// `essence-suffix-swift-alloy`). The catalogue id is
 /// `ch_blueprint::catalogue::id_from_name`'s rule, written again here
 /// because `ch-blueprint` depends on this crate; `ch-engine`'s
 /// `essence_target` tests hold the two equal.
@@ -59,14 +67,22 @@ pub fn essence_only_id(name: &str, kind: Kind) -> String {
 }
 
 impl ClassData {
-    /// Derives the class's essence-only modifiers (the module's rule) and
-    /// points each entry's match at its modifier. Run once, on load, after
-    /// the weight overrides.
+    /// The entry of the essence or alloy (its `alloy` set) that alone adds
+    /// the `essence`-section modifier `mod_id`; `None` for any other modifier.
+    pub fn only_source(&self, mod_id: &str) -> Option<&Essence> {
+        self.find_mod(mod_id).filter(|m| m.section == Section::Essence)?;
+        self.essences.iter().find(|e| {
+            e.matches.values().flatten().any(|x| x.mod_id == mod_id)
+        })
+    }
+
+    /// Derives the class's essence- and alloy-only modifiers (the module's
+    /// rule) and points each entry's match at its modifier. Run once, on
+    /// load, after the weight overrides.
     pub fn add_essence_only(&mut self) {
         let mut added = Vec::new();
         for (i, e) in self.essences.iter().enumerate() {
             let only = e.removes == Some(true)
-                && e.alloy != Some(true)
                 && !EXCLUDED.contains(&e.name.as_str())
                 && e.matches.values().all(Option::is_none)
                 && !e.values.is_empty()

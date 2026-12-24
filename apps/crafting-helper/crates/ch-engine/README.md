@@ -463,6 +463,13 @@ engine computes the same numbers and picks the same steps.
   the first removable non-target on that side, fillers last (`swap_takes`),
   and places the target. A state-ordered `swap` step offers every swap
   currency, alloys and liquid emotions too.
+- **A target only an essence or an alloy adds** (since 1.0.7 on the general
+  routes; the spec's section of that name). `reroll::swap_aim` aims the
+  `swap` step at it before any other target, and
+  `reroll::crafted_place_kept_for` keeps the crafted place for it while it is
+  missing and its currency is not blocked: no `essence` binding claims an
+  ordinary target, and an earlier claim on a missing one is dropped. The odds
+  basis says it is the only way the modifier is added.
 - **The safe side** (`side = "safe"`, since 1.0.7): `reroll::safe_side`
   picks the side a Crystallisation omen keeps the removal to, the target's
   when that takes something and can take no target, else the other one's when
@@ -481,9 +488,12 @@ engine computes the same numbers and picks the same steps.
   Greater Exaltation only where the side has two free slots the step can
   use (two placeable targets, or a fill) and the omen is not blocked; a
   removal takes Omen of Whittling only when the whittle is certain (one
-  lowest-level modifier, a removable non-target on its side, every level
-  known) and the first annulment that would otherwise fit could take a
-  target, and a Sinistral or Dextral Annulment only when the other side
+  lowest-level modifier, fractured ones not counted since 1.0.7, a removable
+  non-target on its side, every level known) and the first annulment that
+  would otherwise fit could take a target; the second whittle (1.0.7), with
+  `side-omen` for the step's side, is certain by that side's modifiers alone
+  (`slots::whittle_certain`) and comes after the plain one in file order; and
+  a Sinistral or Dextral Annulment only when the other side
   holds a target. A `last-remaining` desecration does not fit when the
   class has no desecrated modifier on the target's side at the item level
   (`no desecrated <side> modifier on <class> at item level <n>`). The
@@ -555,7 +565,8 @@ One step, never a simulation: an add is the targets' counting weight
 (tiers at or better than the floor) over the pool of the sides it can land
 on (`ch-data`'s pool, Minimum Modifier Level included); a removal is the
 chance the removed modifier is not a wanted one (whittling: certain when
-the lowest level is unique; Omen of Light: the desecrated one); an essence
+the lowest level, of the Erasure omen's side when one is beside it, is
+unique; Omen of Light: the desecrated one); an essence
 is certain, times the removal factor when it removes. Desecration and
 every jewel are unknown, with the exceptions below, and so is any pool
 holding a modifier with only poe2db's placeholder weight; a reveal is an
@@ -824,6 +835,8 @@ cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test fracture
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test rules_1_0
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test crystallised_swap
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test essence_general
+cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test whittle_erasure
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test seeds_guides
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test relax
 cargo test --manifest-path apps/crafting-helper/Cargo.toml --locked -p ch-engine --test blocker
@@ -1069,6 +1082,15 @@ rings: the omen on the target's side and on the other one, its uses and
 cost, the unproven fact in the odds basis, `fractured-essence-swap` with a
 Perfect essence, and what must not change: both omens blocked, a blueprint
 copy with the plain alternative alone, and a target on both sides.
+`tests/essence_general.rs` (1.0.7) covers a target only an essence or an
+alloy adds on the general routes, over `tests/items/essence-general/`: placed
+by each with its own currency, the crafted place kept for it, the
+Crystallisation omen where only that is safe, and ordinary targets planned as
+before. `tests/whittle_erasure.rs` (1.0.7) covers the whittle over
+`tests/items/whittle-erasure/`: with an Erasure omen where only that makes it
+certain, past a fractured lowest level, at a tie, beside a mark, and as
+before against blueprint copies without the second alternative, with the omen
+blocked too.
 `tests/limits_flux.rs` (1.0.2) covers the fluxes in state order over
 constructed rings in `tests/items/limits/` and a test copy of
 `rare-clean-then-slam` with the `flux` step: a certain Blazing Flux on one
@@ -1105,7 +1127,8 @@ fractured modifiers as the refused control
 (`a_state_chaos_on_an_only_fractured_modifier_adds_without_removing`), and
 a listed Chaos Orb there counts the add alone
 (`a_listed_chaos_orb_on_an_only_fractured_modifier_counts_the_add_alone`).
-`tests/essence_target.rs` (1.0.2) covers essence-only targets over the
+`tests/essence_target.rs` (1.0.2) covers essence-only targets on
+`fractured-essence-swap` over the
 items in `tests/items/essence-target/` (its README lists them): added by
 their essence alone, one tier, refused two at a time, no fractured-base
 entry, `gloves-crit-melee` shipped again, and the owner's Talisman running

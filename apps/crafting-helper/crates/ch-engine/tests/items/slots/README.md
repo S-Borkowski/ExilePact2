@@ -60,6 +60,9 @@ real target ids and floors behind each case's aliases.
 | `rare-wrong-reveal-same-side-exalt.txt` | `rare-wrong-reveal`'s ring without its Life prefix: Mana T5 and the desecrated Remnant effect prefix; Fire Resistance T5. One prefix slot free. | Mana T5, Life T4 (missing, the hardest), Fire T5. |
 | `rare-certain-removal-first.txt` | `rare-fractured`'s ring with Fire Resistance T5, the lowest level, and an unrevealed desecrated suffix. | Mana T4, Life T4 (missing), Fire T5, the desecrated Skill Speed suffix T1 (missing, the hardest). |
 | `rare-uncertain-removal-keeps-order.txt` | The same ring with its Mana not fractured. | As `rare-certain-removal-first`. |
+| `rare-uncertain-removal-keeps-order.txt` again | Two cases: `rare-uncertain-removal-keeps-order` blocks Omen of Sinistral Erasure, `whittle-erasure-certain` does not, and there the prefixes' lowest level, Accuracy Rating T3, is certain to go. | As `rare-certain-removal-first`. |
+| `rare-whittle-fractured-lowest.txt` | Rare ring: Mana T5, Rarity of Items T2, Accuracy Rating T3; a fractured Fire Resistance T6, the lowest level. The case is `whittle-over-fractured-lowest`. | Mana T5, Life T4 (missing), Fire T6. |
+| `reroll-swap-lowest-loss.txt` (below) | The cases `alloy-only-target` and `alloy-only-target-keeps-the-crafted-place`. | Mana T4 and Swift Alloy's own modifier (missing); the second case adds Mana Regeneration Rate T2 (missing), which Essence of Hysteria adds. |
 | `rare-prefixes-full.txt`, `rare-prefixes-full-dextral-blocked.txt` | Rare Amethyst Ring, item level 76: Mana T4, Life T1, Accuracy Rating T4, the lowest level; Fire Resistance T4. The prefixes are full. The same item twice; the second case blocks Omen of Dextral Exaltation. | Mana T4, Life T4, Accuracy Rating T4, Fire T4, Cold Resistance T2 (missing, the hardest), Lightning Resistance T3 (missing). |
 | `rare-suffixes-full.txt` | Rare ring: Mana T4; Fire Resistance T4, Cold Resistance T5, the lowest level, and a revealed desecrated Skill Speed suffix (`of Ulaman`). The suffixes are full. | Mana T4, Life T4 (missing, the hardest), Fire T4, Cold T5, the desecrated Skill Speed suffix T1. |
 
@@ -126,7 +129,8 @@ prefix target missing.
 
 | Case | What it pins |
 |---|---|
-| `last-resort-removal-could-take-target` | The annulment may take a target: Eternal Gold marks the junk, the target awaits it, the forge is next. |
+| `last-resort-removal-could-take-target` | The annulment may take a target, Omen of Sinistral Erasure blocked: Eternal Gold marks the junk, the target awaits it, the forge is next. |
+| `last-resort-erasure-whittle-first` | The same item with that omen not blocked: the junk is the prefixes' lowest level, so the whittle with it is a certain way out and nothing is marked. |
 | `last-resort-removals-blocked` | Every removal blocked: the same, once no other step is left. |
 | `last-resort-certain-removal-first` | A certain whittle: no mark. |
 | `last-resort-free-slot-add-first`, `last-resort-blocked-side-with-a-free-slot` | A free slot an add fits, on a side that is not blocked and on one that is: no mark. |

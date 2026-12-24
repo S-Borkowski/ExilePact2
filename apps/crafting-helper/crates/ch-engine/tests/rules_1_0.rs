@@ -288,19 +288,24 @@ fn crystallisation_omen_fits_an_alloy_in_the_blueprint_check() {
 
 #[test]
 fn alloy_that_matches_no_modifier_is_refused_at_load() {
-    // The Celestial Alloy adds maximum Mana with a level of all Spell
-    // Skills, which no Wands tier has: the data matches it to nothing, so a
-    // step that binds it to a target never binds, and the engine says so.
-    let errors = match Engine::load(&[items_path(ALLOY)]) {
-        Ok(_) => panic!("the blueprint that aims the alloy at maximum Mana loads"),
-        Err(errors) => errors,
-    };
+    // The Mystic Alloy's lines on Wands are a pool modifier's with other
+    // values: the data matches it to nothing, so a step that binds it to a
+    // target never binds, and the engine says so.
+    let text = item_text(ALLOY).replace("celestial-alloy", "mystic-alloy");
+    let checked = ch_blueprint::check("test-alloy-omen.toml", &text).unwrap();
+    let errors = ch_engine::resolve(checked).unwrap_err();
     let lines: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
     assert!(
         lines.iter().any(|l| l.contains("step `alloy`")
-            && l.contains("Celestial Alloy")
+            && l.contains("Mystic Alloy")
             && l.contains("never binds")
             && l.contains("Wands")),
         "{lines:?}"
     );
+
+    // The Celestial Alloy adds a modifier nothing else does, which a target
+    // can name since 2026-12-24: that step loads.
+    if let Err(errors) = Engine::load(&[items_path(ALLOY)]) {
+        panic!("the blueprint with the Celestial Alloy is refused: {errors:?}");
+    }
 }

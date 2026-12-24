@@ -2543,8 +2543,8 @@ fn talisman_targets() -> Vec<Target> {
     ]
 }
 
-/// The essence group lists the modifiers only an essence adds, each naming
-/// its essence; no other group's choice names one, and a chosen essence-only
+/// The essence group lists the modifiers only an essence or an alloy adds,
+/// each naming it; no other group's choice names one, and a chosen essence-only
 /// target names it too.
 #[test]
 fn essence_only_choices_name_their_essence() {
@@ -2564,10 +2564,13 @@ fn essence_only_choices_name_their_essence() {
     assert_eq!(ice.text, "Gain #% of Damage as Extra Cold Damage");
     assert_eq!(ice.best_tier, 1);
     assert!(p.choices.essence.len() >= 2, "{:?}", p.choices.essence);
-    assert!(p.choices.essence.iter().all(|c| c
-        .essence
-        .as_deref()
-        .is_some_and(|e| e.starts_with("Perfect Essence of"))));
+    let named = |by: fn(&str) -> bool| {
+        p.choices.essence.iter().filter(|c| c.essence.as_deref().is_some_and(by)).count()
+    };
+    let essences = named(|e| e.starts_with("Perfect Essence of"));
+    let alloys = named(|e| e.ends_with(" Alloy"));
+    assert!(essences >= 2 && alloys >= 1, "{:?}", p.choices.essence);
+    assert_eq!(essences + alloys, p.choices.essence.len(), "{:?}", p.choices.essence);
     // The control: no prefix, suffix or desecrated choice names an essence,
     // and none of them is Ice's.
     for c in p.choices.prefixes.iter().chain(&p.choices.suffixes).chain(&p.choices.desecrated) {
@@ -2613,6 +2616,34 @@ fn a_second_essence_only_choice_is_disabled() {
     }
     let ordinary = p.choices.prefixes.iter().find(|c| c.mod_id == "prefix-adds-to-physical-damage").unwrap();
     assert_eq!(ordinary.disabled, None);
+}
+
+/// A ring's alloy modifier is a choice of the same group (1.0.7): it names
+/// its alloy, a chosen one disables the others by that name, and the route
+/// that places it says so.
+#[test]
+fn an_alloy_only_choice_names_its_alloy() {
+    let swift = "essence-suffix-swift-alloy";
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    app.grab_text(Some(&slots_item("reroll-swap-lowest-loss")));
+    app.set_targets(&[Target::new("prefix-to-maximum-mana", Some(4)), Target::new(swift, None)]);
+    let view = app.choose_route("rare-clean-then-slam");
+    app.shutdown();
+    let p = planning(&view);
+    let choice = p.choices.essence.iter().find(|c| c.mod_id == swift).expect("Swift Alloy's choice");
+    assert_eq!((choice.essence.as_deref(), &choice.disabled), (Some("Swift Alloy"), &None));
+    let others: Vec<_> = p.choices.essence.iter().filter(|c| c.mod_id != swift).collect();
+    assert!(!others.is_empty());
+    for c in others {
+        let why = c.disabled.as_deref().unwrap_or_else(|| panic!("{} can be chosen", c.mod_id));
+        assert!(why.contains("an essence or alloy alone adds"), "{why}");
+        assert!(why.contains("Swift Alloy's modifier is chosen"), "{why}");
+    }
+    let named: Vec<_> = p.targets.iter().map(|t| t.essence.as_deref()).collect();
+    assert_eq!(named, [None, Some("Swift Alloy")]);
+    let route = p.preview.as_ref().and_then(|v| v.route.as_ref()).expect("a route");
+    assert_eq!(route.steps[0].uses, ["Swift Alloy", "Omen of Dextral Crystallisation"]);
 }
 
 /// The owner's Talisman planned with `fractured-essence-swap`: the essence

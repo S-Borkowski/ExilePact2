@@ -683,7 +683,9 @@ fn listed_route_chance_is_unknown() {
 /// fractured prefix leaves room for the prefix target, once; Dexterity,
 /// whose fractured suffix leaves two suffix slots for three suffix targets,
 /// once, and that ends the attempt (`fractured-slot-used`). So the chance is
-/// four in five, not the orb's three in five and not certain.
+/// four in five, not the orb's three in five and not certain. Omen of
+/// Dextral Erasure is blocked: with it a Chaos Orb and Omen of Whittling take
+/// the Dexterity, the suffixes' lowest level, before the orb.
 #[test]
 fn a_fracture_miss_that_leaves_no_room_ends_the_attempt() {
     let plan = shipped()
@@ -695,7 +697,7 @@ fn a_fracture_miss_that_leaves_no_room_ends_the_attempt() {
                 ("suffix-to-cold-resistance", Some(3)),
                 ("suffix-to-lightning-resistance", None),
             ]),
-            &[],
+            &common::blocked(&["omen-of-dextral-erasure"]),
         )
         .unwrap();
     let route = route_of(&plan, "chaos-reroll-fracture-first");

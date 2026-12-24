@@ -49,6 +49,8 @@ relies_on = [
     "greater-needs-two-free",
     "open-side-landing",
     "whittling-mod-level",
+    "whittling-skips-fractured",
+    "whittling-with-erasure",
     "omens-active-before-use",
     "lord-with-side-omen",
     "lord-omen-classes",
@@ -294,7 +296,7 @@ currency = "void-flux"
 
 [[step]]
 id = "remove"
-say = "Whittle the blocker when that is certain, else annul it (Sinistral or Dextral Annulment when the other side holds a target)"
+say = "Whittle the blocker when that is certain, with the Erasure omen of its side where only that makes it so, else annul it (Sinistral or Dextral Annulment when the other side holds a target)"
 goal = "remove-unwanted"
 side = "blocked"
 guard = { rarity = ["rare"] }
@@ -302,6 +304,10 @@ guard = { rarity = ["rare"] }
 [[step.action]]
 currency = "chaos-orb"
 omens = ["omen-of-whittling"]
+
+[[step.action]]
+currency = "chaos-orb"
+omens = ["omen-of-whittling", "side-omen"]
 
 [[step.action]]
 currency = "orb-of-annulment"

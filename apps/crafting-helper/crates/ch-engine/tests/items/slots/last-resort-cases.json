@@ -4,7 +4,7 @@
   "cases": [
     {
       "id": "last-resort-removal-could-take-target",
-      "about": "The prefixes are full of two targets and one junk, and the prefix target p3 is missing. The junk is not the item's lowest level, so no whittle is certain, and the annulment confined to the prefixes may take a target two times in three. With last resort on, a Perfect Forgemark (Eternal Gold, the highest grade that holds p3) goes on the junk, p3 awaits it, and the forge comes next. The chaos reroll's own remove-down is no reason to mark.",
+      "about": "The prefixes are full of two targets and one junk, and the prefix target p3 is missing. The junk is not the item's lowest level and Omen of Sinistral Erasure is blocked, so no whittle is certain, and the annulment confined to the prefixes may take a target two times in three. With last resort on, a Perfect Forgemark (Eternal Gold, the highest grade that holds p3) goes on the junk, p3 awaits it, and the forge comes next. The chaos reroll's own remove-down is no reason to mark.",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -23,7 +23,7 @@
         {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "p3",
       "expect": {
         "close-a-side": {
@@ -174,6 +174,65 @@
       }
     },
     {
+      "id": "last-resort-erasure-whittle-first",
+      "about": "last-resort-removal-could-take-target with no omen blocked (2026-12-24): a Chaos Orb with Omen of Whittling and Omen of Sinistral Erasure is certain to take the junk, the lowest of the prefixes, so another way out is left and nothing is marked, last resort on or off.",
+      "class": "Rings",
+      "rarity": "rare",
+      "item_level": 82,
+      "last_resort": true,
+      "prefixes": [
+        {"alias": "p1", "role": "target", "level": 60},
+        {"alias": "junk-p1", "role": "junk", "level": 45},
+        {"alias": "p2", "role": "target", "level": 52}
+      ],
+      "suffixes": [
+        {"alias": "s1", "role": "target", "level": 30}
+      ],
+      "targets": [
+        {"alias": "p1", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p2", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
+        {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
+      ],
+      "blocked": [],
+      "hardest": "p3",
+      "expect": {
+        "close-a-side": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling", "omen-of-sinistral-erasure"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "essence-desecrate-double-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling", "omen-of-sinistral-erasure"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "magic-augment-essence": {"rejected": {"kind": "no-start-fits"}},
+        "rare-clean-then-slam": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling", "omen-of-sinistral-erasure"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        },
+        "chaos-reroll": {
+          "complete": true,
+          "steps": [
+            {"goal": "remove-unwanted", "side": "prefix", "currency": "chaos-orb", "omens": ["omen-of-whittling", "omen-of-sinistral-erasure"], "certain": true},
+            {"goal": "desecrate", "side": "prefix", "currency": "desecrate", "omens": ["omen-of-sinistral-necromancy"]},
+            {"goal": "reveal", "side": null, "currency": "reveal", "omens": ["omen-of-abyssal-echoes"]}
+          ]
+        }
+      }
+    },
+    {
       "id": "last-resort-free-slot-add-first",
       "about": "A free prefix slot and one prefix target missing: the last-target desecration fits, no side is blocked, and nothing is marked.",
       "class": "Rings",
@@ -229,7 +288,7 @@
     },
     {
       "id": "last-resort-blocked-side-with-a-free-slot",
-      "about": "One prefix slot is free and two prefix targets are missing, so the side is blocked and the next step is an annulment that may take p1. An exalt or a desecration could still put a target into the free slot, so nothing is marked, and the route is what it is with last resort off.",
+      "about": "One prefix slot is free and two prefix targets are missing, so the side is blocked and the next step is an annulment that may take p1. An exalt or a desecration could still put a target into the free slot, so nothing is marked, and the route is what it is with last resort off. Omen of Sinistral Erasure is blocked: with it a whittle would be certain (last-resort-erasure-whittle-first).",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -247,7 +306,7 @@
         {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "p3",
       "expect": {
         "close-a-side": {
@@ -316,7 +375,7 @@
     },
     {
       "id": "last-resort-beside-fractured",
-      "about": "`last-resort-removal-could-take-target` with p1 fractured: no mark goes on an item with a fractured modifier, so the route keeps the annulment that may take p2.",
+      "about": "`last-resort-removal-could-take-target` with p1 fractured: no mark goes on an item with a fractured modifier, so the route keeps the annulment that may take p2. Omen of Sinistral Erasure is blocked: with it a whittle would be certain (last-resort-erasure-whittle-first).",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -335,7 +394,7 @@
         {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "p3",
       "expect": {
         "close-a-side": {
@@ -375,7 +434,7 @@
     },
     {
       "id": "last-resort-target-not-in-pool",
-      "about": "The same item, its missing target a desecrated-pool one: no Forgemark becomes that, so nothing is marked.",
+      "about": "The same item, its missing target a desecrated-pool one: no Forgemark becomes that, so nothing is marked. Omen of Sinistral Erasure is blocked: with it a whittle would be certain (last-resort-erasure-whittle-first).",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -394,7 +453,7 @@
         {"alias": "p3", "side": "prefix", "pool": "desecrated", "essence": null},
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "p3",
       "expect": {
         "close-a-side": {
@@ -434,7 +493,7 @@
     },
     {
       "id": "last-resort-no-fitting-grade-holds-the-target",
-      "about": "p3 is in the plain grade's pool only, and at item level 82 no plain Forgemark works on a ring: nothing is marked.",
+      "about": "p3 is in the plain grade's pool only, and at item level 82 no plain Forgemark works on a ring: nothing is marked. Omen of Sinistral Erasure is blocked: with it a whittle would be certain (last-resort-erasure-whittle-first).",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -453,7 +512,7 @@
         {"alias": "p3", "side": "prefix", "pool": "base", "essence": null, "forge_pool": ["plain"]},
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "p3",
       "expect": {
         "close-a-side": {
@@ -493,7 +552,7 @@
     },
     {
       "id": "last-resort-highest-grade-that-holds-the-target",
-      "about": "p3 is in the plain and the Greater grade's pools: the highest grade that holds it is Greater, Auric Gold.",
+      "about": "p3 is in the plain and the Greater grade's pools: the highest grade that holds it is Greater, Auric Gold. Omen of Sinistral Erasure is blocked: with it a whittle would be certain (last-resort-erasure-whittle-first).",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -512,7 +571,7 @@
         {"alias": "p3", "side": "prefix", "pool": "base", "essence": null, "forge_pool": ["plain", "greater"]},
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "p3",
       "expect": {
         "close-a-side": {
@@ -549,7 +608,7 @@
     },
     {
       "id": "last-resort-family-first",
-      "about": "Two junk prefixes beside p1, and p2 is missing. junk-p2 shares p2's family, so while it is on the item no pool holds p2: it is marked, although junk-p1 is listed first. (The chaos reroll annuls both.)",
+      "about": "Two junk prefixes beside p1, and p2 is missing. junk-p2 shares p2's family, so while it is on the item no pool holds p2: it is marked, although junk-p1 is listed first. (The chaos reroll annuls both.) Omen of Sinistral Erasure is blocked: with it a whittle would be certain (last-resort-erasure-whittle-first).",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -567,7 +626,7 @@
         {"alias": "p2", "side": "prefix", "pool": "base", "essence": null, "family": "f-p2"},
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "p2",
       "expect": {
         "close-a-side": {
@@ -605,7 +664,7 @@
     },
     {
       "id": "last-resort-switch-off",
-      "about": "`last-resort-removal-could-take-target` with last resort off: every route is what it is without the rule, and the offer names what turning it on would make the next step.",
+      "about": "`last-resort-removal-could-take-target` with last resort off: every route is what it is without the rule, and the offer names what turning it on would make the next step. Omen of Sinistral Erasure is blocked: with it a whittle would be certain (last-resort-erasure-whittle-first).",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -623,7 +682,7 @@
         {"alias": "p3", "side": "prefix", "pool": "base", "essence": null},
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "p3",
       "offer": {
         "close-a-side": {"side": "prefix", "currency": "eternal-gold", "marked": "junk-p1", "awaits": ["p3"]},
@@ -928,7 +987,7 @@
     },
     {
       "id": "last-resort-two-marks-one-forge",
-      "about": "Both sides are full of two targets and one junk, and each misses a target. The prefix side comes first (p3 is the first missing target), then the suffix side, and one forge finishes both marks. close-a-side does not start: no side is open.",
+      "about": "Both sides are full of two targets and one junk, and each misses a target. The prefix side comes first (p3 is the first missing target), then the suffix side, and one forge finishes both marks. close-a-side does not start: no side is open. Omen of Sinistral Erasure is blocked: with it a whittle would be certain (last-resort-erasure-whittle-first).",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -951,7 +1010,7 @@
         {"alias": "s2", "side": "suffix", "pool": "base", "essence": null},
         {"alias": "s3", "side": "suffix", "pool": "base", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "p3",
       "expect": {
         "close-a-side": {"rejected": {"kind": "no-start-fits"}},
@@ -1357,7 +1416,7 @@
     },
     {
       "id": "bloodforged-target-beside-an-awaited-one",
-      "about": "Both rules on one item: the junk prefix is marked for p3 as a last resort, and because one forge finishes every mark, the junk suffix is marked for b1 before it. The chaos reroll annuls both and marks an added suffix.",
+      "about": "Both rules on one item: the junk prefix is marked for p3 as a last resort, and because one forge finishes every mark, the junk suffix is marked for b1 before it. The chaos reroll annuls both and marks an added suffix. Omen of Sinistral Erasure is blocked: with it a whittle would be certain (last-resort-erasure-whittle-first).",
       "class": "Rings",
       "rarity": "rare",
       "item_level": 82,
@@ -1378,7 +1437,7 @@
         {"alias": "s1", "side": "suffix", "pool": "base", "essence": null},
         {"alias": "b1", "side": "suffix", "pool": "bloodforged", "essence": null}
       ],
-      "blocked": [],
+      "blocked": ["omen-of-sinistral-erasure"],
       "hardest": "p3",
       "expect": {
         "close-a-side": {

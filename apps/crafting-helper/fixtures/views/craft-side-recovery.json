@@ -502,6 +502,60 @@
             "mod_id": "essence-prefix-perfect-essence-of-the-mind",
             "side": "prefix",
             "text": "#% increased maximum Mana"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Runic Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-runic-alloy",
+            "side": "prefix",
+            "text": "+# to maximum Runic Ward"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Sovereign Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-sovereign-alloy",
+            "side": "prefix",
+            "text": "#% increased Explicit Resistance Modifier magnitudes"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Suffixes full: 2 on the item + 1 chosen = 3 of 3",
+            "essence": "Swift Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-swift-alloy",
+            "side": "suffix",
+            "text": "#% increased Attack Speed"
           }
         ],
         "prefixes": [
@@ -1830,7 +1884,7 @@
           },
           {
             "blueprint": "essence-desecrate-double-slam",
-            "chance": "chance unknown",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
             "number": 4,
             "recommended": false
@@ -1879,7 +1933,7 @@
               "odds_detail": "(Essence of Hysteria adds suffix-increased-mana-regeneration-rate at T2) times (1 of 2 removable modifiers are not wanted, a target it takes is followed by the route chance (from the full side: essence-full-side-removal, simulator; each modifier equally likely: removal-equally-likely, not established))",
               "outcomes": [],
               "reach": null,
-              "risk": "Takes a target 1 in 2: +#% to Cold and Chaos Resistances. No route keeps them.",
+              "risk": "Takes a target 1 in 2: +#% to Cold and Chaos Resistances. Route 4 keeps them.",
               "survival": null,
               "targets": [
                 "#% increased Mana Regeneration Rate"
@@ -1917,7 +1971,7 @@
           },
           {
             "blueprint": "essence-desecrate-double-slam",
-            "chance": "chance unknown",
+            "chance": "certain",
             "name": "Essence, desecrate the hardest, then side slams",
             "number": 4,
             "recommended": false

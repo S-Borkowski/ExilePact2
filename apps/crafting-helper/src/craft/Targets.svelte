@@ -1,8 +1,8 @@
 <script lang="ts">
   // Targets (`ui-design.md` § "Mode planning"): the chosen targets with
   // their floors, then the choices for this base in groups (the
-  // fourth, since 1.0.2, the modifiers only an essence adds, each row naming
-  // its essence, Rust's words; the fifth, since 1.0.5, the class's
+  // fourth, since 1.0.2, the modifiers only an essence or an alloy adds, each
+  // row naming it, Rust's words; the fifth, since 1.0.5, the class's
   // Bloodforged modifiers under Rust's note, `odds unknown` where a best
   // tier or a floor would stand: each has one tier), narrowed
   // by the page's own filter. Every change (check, uncheck, a floor,
@@ -59,7 +59,7 @@
         { key: 'prefixes', label: 'Prefixes', note: null, choices: planning.choices.prefixes.map(tiered) },
         { key: 'suffixes', label: 'Suffixes', note: null, choices: planning.choices.suffixes.map(tiered) },
         { key: 'desecrated', label: 'Desecrated', note: null, choices: planning.choices.desecrated.map(tiered) },
-        { key: 'essence', label: 'Added only by an essence', note: null, choices: planning.choices.essence.map(tiered) },
+        { key: 'essence', label: 'Added only by an essence or alloy', note: null, choices: planning.choices.essence.map(tiered) },
         {
           key: 'bloodforged',
           label: 'Bloodforged',
@@ -350,7 +350,7 @@
     color: var(--color-text-muted);
   }
 
-  /* The essence that alone adds an essence-only modifier (1.0.2): a label
+  /* The essence or alloy that alone adds the modifier (1.0.2): a label
      beside the modifier's text, as the tier is. */
   .essence {
     color: var(--color-text-secondary);

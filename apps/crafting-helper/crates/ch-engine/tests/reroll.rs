@@ -618,11 +618,12 @@ fn safe_swap_is_independent_of_modifier_order() {
 
 /// Celestial Alloy adds a hybrid modifier, maximum Mana with a level of all
 /// Spell Skills, whose values no maximum Mana tier has: on Staves and Wands
-/// the data matches it to no tier, so it aims at nothing and the route
-/// rerolls. The control is Essence of Hysteria on a ring of the same shape,
+/// the data matches it to its own modifier alone (since 2026-12-24; before,
+/// to nothing), so it aims at no Mana target and the route rerolls. The
+/// control is Essence of Hysteria on a ring of the same shape,
 /// matched to its tier: there the swap is the route.
 #[test]
-fn celestial_alloy_matches_no_tier_and_aims_at_nothing() {
+fn celestial_alloy_matches_no_mana_tier_and_aims_at_no_mana_target() {
     for (class, rel) in [
         ("Staves", "reroll/staff-alloy.txt"),
         ("Wands", "reroll/wand-alloy.txt"),
@@ -634,11 +635,8 @@ fn celestial_alloy_matches_no_tier_and_aims_at_nothing() {
             .chain(data.liquid.iter())
             .find(|e| e.name == "Celestial Alloy")
             .unwrap_or_else(|| panic!("{class}: no Celestial Alloy"));
-        assert_eq!(
-            alloy.matches.get("all").cloned(),
-            Some(None),
-            "{class}: the alloy is matched"
-        );
+        let own = alloy.matches.get("all").and_then(Option::as_ref).unwrap();
+        assert_eq!(own.mod_id, "essence-prefix-celestial-alloy", "{class}");
 
         let plan = shipped()
             .plan(

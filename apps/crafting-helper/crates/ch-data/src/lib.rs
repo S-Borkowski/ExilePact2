@@ -15,8 +15,8 @@
 //!   [`ClassData::bloodforged_of`]: what a forged Bloodmark may be on a
 //!   variant, with no weight and in no pool.
 //! - [`ClassData::add_essence_only`], [`essence_only_id`]: the modifiers only
-//!   an essence adds (a Perfect essence's own among them), loaded as the
-//!   [`Section::Essence`] section so a craft can aim at one (1.0.2).
+//!   an essence or an alloy adds (a Perfect essence's own among them), loaded
+//!   as the [`Section::Essence`] section so a craft can aim at one.
 //! - [`add_odds`], [`removal_odds`], [`AFFIX_LIMITS`]: slots, pools and the
 //!   chance of one random add or removal. A pool holding a tier with no real
 //!   weight is unknown; a known chance says which weights it counted, in

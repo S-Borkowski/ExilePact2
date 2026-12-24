@@ -422,6 +422,23 @@ pub(crate) const ESSENCE_ONLY: &str = "a Perfect or special essence works on a r
      modifier: essence-magic-to-rare, documented; its modifier is crafted, and an item holds one: \
      one-crafted-one-desecrated, documented";
 
+/// The same for a target only an alloy adds.
+const ALLOY_ONLY: &str = "an alloy replaces a modifier with its own, which is crafted, and an item \
+     holds one: alloy-counts-as-crafted and one-crafted-one-desecrated, documented";
+
+/// What the basis adds where `action` adds a target nothing else does, one
+/// only an essence or an alloy adds; empty for any other target.
+pub(crate) fn only_way_added(ctx: &Ctx, action: &ChosenAction, t: usize) -> String {
+    if ctx.targets[t].section != Some(ch_data::Section::Essence) {
+        return String::new();
+    }
+    let facts = match catalogue::SwapKind::of(&action.uses) {
+        Some(catalogue::SwapKind::Alloy) => ALLOY_ONLY,
+        _ => ESSENCE_ONLY,
+    };
+    format!(", the only way it is added ({facts})")
+}
+
 /// The basis note of an essence swap whose removal may take a target, from
 /// either side: the route chance follows the miss (docs/models/crafting-slots-spec.md,
 /// "The side-only recovery loop").
@@ -492,10 +509,36 @@ pub(crate) fn swap_removal_side(
     (st.free(side) == 0).then_some(side)
 }
 
-/// The chance the modifier the action removes is not a wanted one.
+/// The chance the modifier the action removes is not a wanted one. A whittle
+/// whose answer rests on an Erasure omen, or on Whittling passing over a
+/// fractured modifier at or below the level it takes, says so.
 pub(crate) fn removal_chance(st: &State, action: &ChosenAction) -> Odds {
-    removal_odds(st, action.side.map(kind_of), removal_rule(action))
+    let side = action.side.map(kind_of);
+    let rule = removal_rule(action);
+    let mut odds = removal_odds(st, side, rule);
+    if rule != Removal::Whittle || odds.percent().is_none() {
+        return odds;
+    }
+    if side.is_some() {
+        odds = with_basis_note(odds, WHITTLE_KEPT_TO_SIDE);
+    }
+    let on_side = |fractured: bool| {
+        st.mods
+            .iter()
+            .filter(move |m| m.fractured == fractured && side.is_none_or(|s| m.side == s))
+    };
+    let lowest = on_side(false).filter_map(|m| m.level).min();
+    if on_side(true).any(|m| m.level.is_none() || m.level <= lowest) {
+        odds = with_basis_note(odds, WHITTLE_SKIPS_FRACTURED);
+    }
+    odds
 }
+
+/// The basis notes of a whittle ([`removal_chance`]).
+const WHITTLE_KEPT_TO_SIDE: &str = "the lowest on the Erasure omen's side \
+     (whittling-with-erasure: simulator (Craft of Exile 2), not measured in game)";
+const WHITTLE_SKIPS_FRACTURED: &str = "a fractured modifier is passed over \
+     (whittling-skips-fractured: simulator (Craft of Exile 2), not measured in game)";
 
 /// The chance a random removal from `side` (either side, with none) takes a
 /// modifier that is not wanted.
@@ -740,22 +783,15 @@ fn add_wanted_odds(ctx: &Ctx, st: &State, aims: &[usize], action: &ChosenAction)
                 (m.mod_id == target.mod_id && m.tier <= target.floor).then_some(m.tier)
             });
             if let Some(tier) = tier {
-                // An essence-only target (1.0.2): its essence is the only
-                // thing that adds it, crafted, one per item.
-                let add = if target.section == Some(ch_data::Section::Essence) {
-                    Odds::certain(
-                        true,
-                        format!(
-                            "{} adds {} at T{tier}, the only way it is added ({ESSENCE_ONLY})",
-                            action.name, target.mod_id
-                        ),
-                    )
-                } else {
-                    Odds::certain(
-                        true,
-                        format!("{} adds {} at T{tier}", action.name, target.mod_id),
-                    )
-                };
+                let add = Odds::certain(
+                    true,
+                    format!(
+                        "{} adds {} at T{tier}{}",
+                        action.name,
+                        target.mod_id,
+                        only_way_added(ctx, action, t)
+                    ),
+                );
                 if let Some(i) = conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
                     let wanted = matches!(st.mods[i].role, Role::Wanted(_));
                     let basis = conflict::forced_basis(ctx, st, &action.uses, i);

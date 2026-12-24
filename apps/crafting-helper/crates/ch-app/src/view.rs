@@ -451,12 +451,13 @@ pub struct TargetChoice {
     pub floors: Vec<FloorOption>,
     /// `None` when it can be chosen; otherwise why not, the row's tooltip:
     /// `<Prefixes|Suffixes> full: <a> on the item + <b> chosen = <a+b> of
-    /// <limit>`, or, for a second essence-only modifier while one is
-    /// chosen, that an item holds one crafted modifier. A chosen choice is
+    /// <limit>`, or, for a second essence- or alloy-only modifier while one
+    /// is chosen, that an item holds one crafted modifier. A chosen choice is
     /// never disabled.
     pub disabled: Option<String>,
-    /// The essence that alone adds it (`Perfect Essence of Ice`), for a
-    /// modifier in the `essence` group (1.0.2); `None` for every other.
+    /// The essence (1.0.2) or alloy (1.0.7) that alone adds it (`Perfect
+    /// Essence of Ice`, `Swift Alloy`), for a modifier in the `essence`
+    /// group; `None` for every other.
     pub essence: Option<String>,
 }
 
@@ -468,9 +469,10 @@ pub struct TargetChoices {
     pub suffixes: Vec<TargetChoice>,
     /// Modifiers only desecration places, either side.
     pub desecrated: Vec<TargetChoice>,
-    /// Modifiers only an essence adds (a Perfect essence's own among them),
-    /// either side, each naming its essence (1.0.2). A craft holds at most
-    /// one: an item holds one crafted modifier.
+    /// Modifiers only an essence adds (a Perfect essence's own among them,
+    /// 1.0.2) or only an alloy (1.0.7), either side, each naming its essence
+    /// or alloy. A craft holds at most one: an item holds one crafted
+    /// modifier.
     pub essence: Vec<TargetChoice>,
     /// Since 1.0.5, the class's Bloodforged modifiers, which only a Bloodmark
     /// gives, at the Forgemaster's Bench. Absent (not `null`) for a class
@@ -514,7 +516,7 @@ pub struct ChosenTarget {
     pub side: ModSide,
     /// In the desecrated group.
     pub desecrated: bool,
-    /// In the essence group: the essence that alone adds it (1.0.2);
+    /// In the essence group: the essence or alloy that alone adds it;
     /// `None` otherwise.
     pub essence: Option<String>,
     pub text: String,

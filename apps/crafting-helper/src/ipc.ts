@@ -256,13 +256,14 @@ export interface TargetChoice {
   /**
    * Null when it can be chosen; otherwise why not, Rust's text and the
    * row's tooltip (`Prefixes full: 2 on the item + 1 chosen = 3 of 3`, or,
-   * for a second essence-only modifier while one is chosen, that an item
+   * for a second essence- or alloy-only modifier while one is chosen, that an item
    * holds one crafted modifier). A chosen choice is never disabled.
    */
   disabled: string | null;
   /**
-   * The essence that alone adds it (`Perfect Essence of Ice`), for a choice
-   * in the essence group (1.0.2); null for every other.
+   * The essence (1.0.2) or alloy (1.0.7) that alone adds it (`Perfect
+   * Essence of Ice`, `Swift Alloy`), for a choice in the essence group; null
+   * for every other.
    */
   essence: string | null;
 }
@@ -271,7 +272,7 @@ export interface TargetChoices {
   prefixes: TargetChoice[];
   suffixes: TargetChoice[];
   desecrated: TargetChoice[];
-  /** Modifiers only an essence adds, either side, each naming its essence (1.0.2). A craft holds at most one. */
+  /** Modifiers only an essence (1.0.2) or an alloy (1.0.7) adds, either side, each naming it. A craft holds at most one. */
   essence: TargetChoice[];
   /** Since 1.0.5: the class's Bloodforged modifiers, which only a Bloodmark gives; absent for a class that has none. */
   bloodforged?: BloodforgedChoices;
@@ -299,7 +300,7 @@ export interface ChosenTarget {
   mod_id: string;
   side: ModSide;
   desecrated: boolean;
-  /** In the essence group: the essence that alone adds it (1.0.2); null otherwise. */
+  /** In the essence group: the essence or alloy that alone adds it; null otherwise. */
   essence: string | null;
   text: string;
   /** As chosen: null is "as high as possible". */

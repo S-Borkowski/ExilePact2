@@ -9,14 +9,15 @@
 
 use ch_blueprint::catalogue::{id_from_name, SwapKind, SWAP};
 use ch_blueprint::{Side, Step};
-use ch_data::{low_high, Kind, Odds};
+use ch_data::{low_high, Kind, Odds, Section};
 use ch_item::Rarity;
 
 use crate::conflict;
 use crate::context::{kind_of, side_of, side_word, Ctx, Role, State};
 use crate::last_resort;
 use crate::odds::{
-    add_chance, removal_random, swap_removal_side, with_basis_note, with_crystallisation_note,
+    add_chance, only_way_added, removal_random, swap_removal_side, with_basis_note,
+    with_crystallisation_note,
 };
 use crate::route::{ChosenAction, Leaves};
 use crate::slots::{at_risk, take_rank, Takes, SIDES, TAKE_RANKS};
@@ -67,10 +68,13 @@ pub(crate) fn reroll_one(st: &State) -> Option<usize> {
 /// nothing). Line text is never compared. The data tool pairs a currency
 /// with a tier only when their ranges are equal, so no shipped pair fails
 /// this guard; it stays for the next data refresh
-/// (`swap_currency_with_other_values_than_its_tier_aims_at_nothing`).
+/// (`swap_currency_with_other_values_than_its_tier_aims_at_nothing`). A
+/// target only an essence or alloy adds is matched to its one currency when
+/// the class is loaded (`ch_data`'s `essence_only`), so the same lookup finds
+/// it; no swap currency adds a desecrated or Bloodforged target.
 pub(crate) fn swap_currency(ctx: &Ctx, t: usize) -> Option<String> {
     let target = &ctx.targets[t];
-    if !target.is_normal() {
+    if !matches!(target.section, Some(Section::Normal | Section::Essence)) {
         return None;
     }
     let tiers = ctx.data.mod_tiers(&target.mod_id, ctx.variant)?;
@@ -93,13 +97,28 @@ pub(crate) fn swap_currency(ctx: &Ctx, t: usize) -> Option<String> {
         })
 }
 
-/// The target the safe swap aims at, with its swap currency: the first
+/// The target the safe swap aims at, with its swap currency: the one the
+/// crafted place is kept for ([`crafted_place_kept_for`]), else the first
 /// missing target, in target order, that one aims at and the player did
 /// not block.
 pub(crate) fn swap_aim(ctx: &Ctx, st: &State) -> Option<(usize, String)> {
-    st.missing(ctx.targets.len())
+    let missing = match crafted_place_kept_for(ctx, st) {
+        Some(t) => vec![t],
+        None => st.missing(ctx.targets.len()),
+    };
+    missing
         .into_iter()
         .find_map(|t| swap_currency(ctx, t).map(|id| (t, id)))
+}
+
+/// The missing target only an essence or alloy adds, while its currency is
+/// not blocked: the item's one crafted place is its (docs/models/
+/// crafting-slots-spec.md, "A target only an essence or alloy adds"), so no
+/// other target takes a crafted currency meanwhile.
+pub(crate) fn crafted_place_kept_for(ctx: &Ctx, st: &State) -> Option<usize> {
+    st.missing(ctx.targets.len())
+        .into_iter()
+        .find(|&t| ctx.targets[t].section == Some(Section::Essence) && swap_currency(ctx, t).is_some())
 }
 
 /// The positions in `st.mods`, prefixes first, then fillers, then
@@ -189,11 +208,16 @@ pub(crate) fn swap_loss(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) 
 /// takes a non-target (the conflicting one under `forced`; otherwise any
 /// that is not fractured on the side it comes from, each as likely). With
 /// a Crystallisation omen on a single-tier essence the basis names that
-/// fact.
+/// fact, and for a target nothing else adds it says so.
 pub(crate) fn swap_odds(ctx: &Ctx, st: &State, action: &ChosenAction, t: usize) -> Odds {
     let add = Odds::certain(
         true,
-        format!("{} adds {}", action.name, ctx.targets[t].mod_id),
+        format!(
+            "{} adds {}{}",
+            action.name,
+            ctx.targets[t].mod_id,
+            only_way_added(ctx, action, t)
+        ),
     );
     if let Some(i) = conflict::forced_removal(ctx, st, &action.uses, Some(t)) {
         let wanted = matches!(st.mods[i].role, Role::Wanted(_));

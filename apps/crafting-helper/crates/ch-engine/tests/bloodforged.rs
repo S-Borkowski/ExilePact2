@@ -424,7 +424,7 @@ fn a_bloodforged_forge_has_unknown_odds_and_says_why() {
     // names both.
     let full = [
         R_MANA,
-        "{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n",
+        "{ Prefix Modifier \"Vaporous\" (Tier: 3) — Evasion }\n+150(142-174) to Evasion Rating\n",
         "{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n",
         S_COLD,
     ];

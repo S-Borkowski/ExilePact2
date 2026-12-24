@@ -582,7 +582,7 @@ fn engine_takes(engine: &Engine, item: &Item) -> Result<(), String> {
 }
 
 /// What the item's base can roll at its item level, and the modifiers only
-/// an essence adds to it there (1.0.2).
+/// an essence (1.0.2) or an alloy (1.0.7) adds to it there.
 fn valid_mods(item: &Item) -> Vec<ValidMod<'static>> {
     let Ok((data, variant)) = ch_data::variant_of(item) else {
         return Vec::new();
@@ -597,34 +597,24 @@ fn valid_mods(item: &Item) -> Vec<ValidMod<'static>> {
         .collect()
 }
 
-/// The name of the essence that alone adds `m` on the item's variant, for a
-/// modifier of the `essence` section (1.0.2): the class's essence entry
-/// whose match the load wrote in. `None` for every other modifier.
+/// The name of the essence or alloy that alone adds `m` on the item's
+/// variant, for a modifier of the `essence` section. `None` for every other
+/// modifier.
 fn essence_only_name(item: &Item, m: &ValidMod<'_>) -> Option<String> {
-    if m.section != Section::Essence {
-        return None;
-    }
-    let (data, variant) = ch_data::variant_of(item).ok()?;
-    data.essences
-        .iter()
-        .find(|e| {
-            e.matches
-                .get(variant)
-                .and_then(Option::as_ref)
-                .is_some_and(|x| x.mod_id == m.id)
-        })
-        .map(|e| e.name.clone())
+    let (data, _) = ch_data::variant_of(item).ok()?;
+    data.only_source(m.id).map(|e| e.name.clone())
 }
 
 /// What stands where a chance would that no source gives.
 pub const ODDS_UNKNOWN: &str = "odds unknown";
 
-/// Why a second essence-only modifier cannot be chosen while `chosen` is:
-/// an essence's modifier is crafted, and an item holds one
+/// Why a second essence- or alloy-only modifier cannot be chosen while
+/// `chosen` is: an essence's modifier is crafted, an alloy's too
+/// (`alloy-counts-as-crafted`, documented), and an item holds one
 /// (`one-crafted-one-desecrated`, documented).
 fn second_essence_only(chosen: &str) -> String {
     format!(
-        "Only one modifier an essence alone adds: an item holds one crafted modifier, and {chosen} is chosen"
+        "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and {chosen} is chosen"
     )
 }
 
@@ -1526,7 +1516,7 @@ impl Craft {
             essence: Vec::new(),
             bloodforged: bloodforged_group(item, &valid, counts.as_ref(), &self.targets),
         };
-        // The essence-only target chosen, if any: a craft holds one.
+        // The essence- or alloy-only target chosen, if any: a craft holds one.
         let essence_chosen = valid.iter().find(|m| {
             m.section == Section::Essence && self.targets.iter().any(|t| t.mod_id == m.id)
         });
@@ -4006,13 +3996,17 @@ pub(crate) fn uses_words(action: &ChosenAction) -> String {
 /// A removal step's instruction: the currency with its omens and the
 /// modifier it removes, by its text as the item shows it. A whittle (an
 /// omen that removes the lowest-level modifier) names the removable
-/// modifier of the lowest level, or each that shares it; any other removal
+/// modifier of the lowest level, or each that shares it, and says of which
+/// ones it is the lowest: a side's with an Erasure omen, those not fractured
+/// where a fractured one is lower still; any other removal
 /// names the unwanted removable modifiers and says the orb takes one at
 /// random. Fractured modifiers, and those off the action's side, are not
 /// removable.
 ///
 /// - `Chaos Orb with Omen of Whittling to remove +45(33-60) to Accuracy
 ///   Rating, the lowest-level modifier`;
+/// - `Chaos Orb with Omen of Whittling and Omen of Sinistral Erasure to
+///   remove +45(33-60) to Accuracy Rating, the lowest-level prefix`;
 /// - `Orb of Annulment to remove +95(90-104) to maximum Mana or
 ///   +200(168-236) to Accuracy Rating; it takes one modifier at random`.
 fn removal_instruction(action: &ChosenAction, item: &Item, wanted: &[Target]) -> String {
@@ -4041,6 +4035,7 @@ fn removal_instruction(action: &ChosenAction, item: &Item, wanted: &[Target]) ->
             .is_some_and(|o| o.change == OmenChange::RemoveLowestLevel)
     });
     if whittle {
+        let of = action.side.map_or("modifier", Side::name);
         let levels: Option<Vec<(u32, &JoinedMod)>> = removable
             .iter()
             .map(|m| m.matched().map(|found| (found.tier_ilvl, *m)))
@@ -4055,15 +4050,21 @@ fn removal_instruction(action: &ChosenAction, item: &Item, wanted: &[Target]) ->
                     .filter(|(level, _)| *level == lowest)
                     .map(|(_, m)| shown(m))
                     .collect();
+                let past = join.mods.iter().any(|m| {
+                    m.fractured
+                        && side.is_none_or(|s| s == m.kind)
+                        && m.matched().is_some_and(|found| found.tier_ilvl <= lowest)
+                });
+                let past = if past { " that is not fractured" } else { "" };
                 match at.as_slice() {
-                    [one] => format!("{uses} to remove {one}, the lowest-level modifier"),
+                    [one] => format!("{uses} to remove {one}, the lowest-level {of}{past}"),
                     _ => format!(
-                        "{uses} to remove the lowest-level modifier: {}",
+                        "{uses} to remove the lowest-level {of}{past}: {}",
                         word_list(&at, "or")
                     ),
                 }
             }
-            _ => format!("{uses} to remove the lowest-level modifier"),
+            _ => format!("{uses} to remove the lowest-level {of}"),
         };
     }
     let floors = target_floors(item, wanted);

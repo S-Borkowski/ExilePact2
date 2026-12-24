@@ -354,9 +354,11 @@ fn rare_clean_then_slam_hit_and_miss() {
     // says why. The four fluxes are blocked too: since 1.0.2 the route
     // would first flux the Cold Resistance into Chaos Resistance
     // (`tests/limits_flux.rs`), and this test is about the clean and the
-    // slams.
+    // slams. So is Omen of Sinistral Erasure, with which the clean would be a
+    // whittle (`tests/whittle_erasure.rs`).
     let block: Vec<String> = [
         "omen-of-dextral-necromancy",
+        "omen-of-sinistral-erasure",
         "blazing-flux",
         "chilling-flux",
         "crackling-flux",

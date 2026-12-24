@@ -121,7 +121,8 @@ fn baseline_lines(engine: &Engine, name: &str, marks: bool, plan: &Plan, out: &m
 /// every shipped state-ordered blueprint plans the same steps on the same
 /// items, passes the same steps over and knows the chance or not. The record,
 /// `tests/items/last-resort/off-baseline.txt`, was written by the engine
-/// before the change.
+/// before the change, and before the whittle with an Erasure omen, whose
+/// omens are blocked here.
 #[test]
 fn last_resort_off_plans_as_before_baseline() {
     let engine = shipped();
@@ -132,7 +133,7 @@ fn last_resort_off_plans_as_before_baseline() {
         let it = parse(&text);
         let list = baseline_targets(&it);
         for marks in [false, true] {
-            match engine.plan_with_marks(&it, &list, &[], marks) {
+            match engine.plan_with_marks(&it, &list, &blocked(&ERASURES), marks) {
                 Ok(plan) => baseline_lines(&engine, name, marks, &plan, &mut got),
                 Err(why) => got.push_str(&format!("{name}: refused, {why}\n")),
             }
@@ -165,7 +166,10 @@ const REGEN_RADIUS: &str = "suffix-increased-mana-regeneration-rate-2";
 const P_MANA: &str = "{ Prefix Modifier \"Gentian\" (Tier: 5) — Mana }\n+95(90-104) to maximum Mana\n";
 const P_LIFE: &str = "{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n";
 const P_LOW_LIFE: &str = "{ Prefix Modifier \"Stalwart\" (Tier: 5) — Life }\n+75(70-84) to maximum Life\n";
-const P_EVASION: &str = "{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n";
+/// Tier 3, modifier level 54, no lower than the targets beside it: neither
+/// Omen of Whittling alone nor with an Erasure omen is certain to take it
+/// (docs/models/crafting-slots-spec.md, "Removals").
+const P_EVASION: &str = "{ Prefix Modifier \"Vaporous\" (Tier: 3) — Evasion }\n+150(142-174) to Evasion Rating\n";
 const P_ACCURACY: &str = "{ Prefix Modifier \"Hunter's\" (Tier: 2) — Attack }\n+300(237-346) to Accuracy Rating\n";
 const P_LOW_ACCURACY: &str = "{ Prefix Modifier \"Consistent\" (Tier: 4) — Attack }\n+150(124-167) to Accuracy Rating\n";
 const P_RARITY: &str = "{ Prefix Modifier \"Magpie's\" (Tier: 3) — Drop }\n9(8-11)% increased Rarity of Items found\n";
@@ -183,6 +187,9 @@ const S_WRONG: &str =
 
 /// A ring's Forgemark currencies, by grade.
 const GOLDS: [&str; 3] = ["vermilion-gold", "auric-gold", "eternal-gold"];
+/// The Erasure omens, which make a whittle certain on more items
+/// (`tests/whittle_erasure.rs`).
+const ERASURES: [&str; 2] = ["omen-of-sinistral-erasure", "omen-of-dextral-erasure"];
 /// Every way a removal may take one modifier of a chosen side.
 const REMOVALS: [&str; 2] = ["orb-of-annulment", "omen-of-whittling"];
 /// The blueprints with a last-resort step that start on [`full_prefixes`]
@@ -422,19 +429,21 @@ fn a_target_already_hit_is_never_marked() {
     ] {
         let it = ring(&[mods[0], mods[1], mods[2], S_FIRE]);
         for offer in offers(&engine, &it, &list, &[]) {
-            assert_eq!(offer.step.last_resort.unwrap().lines, ["+90(80-107) to Evasion Rating"]);
+            assert_eq!(offer.step.last_resort.unwrap().lines, ["+150(142-174) to Evasion Rating"]);
         }
     }
-    // The target's own modifier below its floor is not hit: it may be.
+    // The target's own modifier below its floor is not hit: it may be. The
+    // Erasure omens are blocked here and below, where a whittle with one
+    // would be certain to take the wrong modifier.
     let it = ring(&[P_MANA, P_LIFE, P_LOW_ACCURACY, S_FIRE]);
-    for offer in offers(&engine, &it, &list, &[]) {
+    for offer in offers(&engine, &it, &list, &ERASURES) {
         assert_eq!(offer.step.last_resort.unwrap().lines, ["+150(124-167) to Accuracy Rating"]);
     }
     // Two wrong ones: the one that keeps the target out of every pool goes
     // first, whatever the item's order.
     let two = targets(&[(MANA, Some(5)), (LIFE, Some(4)), (FIRE, Some(7))]);
     let it = ring(&[P_MANA, P_EVASION, P_LOW_LIFE, S_FIRE]);
-    for offer in offers(&engine, &it, &two, &[]) {
+    for offer in offers(&engine, &it, &two, &ERASURES) {
         assert_eq!(offer.step.last_resort.unwrap().lines, ["+75(70-84) to maximum Life"]);
     }
 }
@@ -451,7 +460,7 @@ fn the_offer_names_the_modifier_and_the_forge_chance() {
         let offer = offer(&engine, &g, &it).expect("an offer");
         let mark = offer.step.last_resort.as_ref().expect("what it marks");
         assert_eq!((mark.leaves, mark.side), (MarkKind::Forgemark, Side::Prefix));
-        assert_eq!(mark.lines, ["+90(80-107) to Evasion Rating"]);
+        assert_eq!(mark.lines, ["+150(142-174) to Evasion Rating"]);
         assert_eq!((mark.target.as_str(), mark.target_lines.clone()), (ACCURACY, vec!["+# to Accuracy Rating".to_string()]));
         assert_eq!(mark.chance.percent(), want.percent());
         assert!(mark.miss.contains("fractured") && mark.miss.contains("for good"), "{}", mark.miss);
@@ -828,7 +837,7 @@ fn the_mark_step_and_the_forge_step_say_they_are_final() {
     let route = on_route(&engine, "rare-clean-then-slam", &it, &list);
     let mark = route.steps[0].last_resort.as_ref().unwrap();
     every(&mark.warning);
-    for said in ["+90(80-107) to Evasion Rating", "+# to Accuracy Rating` at tier 3 or better", "% of the time"] {
+    for said in ["+150(142-174) to Evasion Rating", "+# to Accuracy Rating` at tier 3 or better", "% of the time"] {
         assert!(mark.warning.contains(said), "{said}: {}", mark.warning);
     }
     // The forge: final either way, and where it may miss, that this ends

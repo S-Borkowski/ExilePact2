@@ -171,9 +171,9 @@ still names it then describes its retired file.
 | `greater-needs-two-free` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `weapons-physical-generic`, `body-armours-single-prefix`, `chaos-reroll`, `chaos-reroll-fracture-first` | `greater-omen` resolves only where two slots are free; the two listed blueprints name Omen of Greater Exaltation where two are. |
 | `open-side-landing` | `close-a-side`, `magic-augment-essence`, `body-armours-single-prefix`, `weapons-physical-generic`, `amulets-resist-spirit`, `boots-runic-ward`, `caster-cast-speed`, `essence-desecrate-double-slam`, `fracture-first`, `gloves-crit-melee`, `jewellery-catalyst-exalt`, `rare-clean-then-slam`, `rings-flat-attack`, `chaos-reroll`, `chaos-reroll-fracture-first` | `close-a-side`'s slam on the one open side has no side omen; `magic-augment-essence`'s augment lands on the magic item's free side; `body-armours-single-prefix`'s Greater exalt with no side omen adds its two prefixes because the suffixes are full; `weapons-physical-generic`'s augment lands on the magic weapon's free side. Every blueprint whose Exalted Orb action carries a side Exaltation omen (`amulets-resist-spirit`, `boots-runic-ward`, `caster-cast-speed`, `essence-desecrate-double-slam`, `fracture-first`, `gloves-crit-melee`, `jewellery-catalyst-exalt`, `rare-clean-then-slam`, `rings-flat-attack`, the two chaos reroll blueprints, and `close-a-side`, `magic-augment-essence` and `weapons-physical-generic` beside them) leaves that omen out while the other side has no free slot (§ "A side Exaltation omen with the other side full"), so the exalt lands on the open side by this fact (added 2026-10-31, issue #42). |
 | `whittling-mod-level` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `chaos-reroll`, `chaos-reroll-fracture-first` | The removal step's whittle alternative is certain only by this reading of "lowest level". |
-| `whittling-skips-fractured` | none | No route uses it yet: a whittle is still not taken with a fractured modifier at or below its level (§ "Removals"). |
+| `whittling-skips-fractured` | `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam` | A whittle, with an Erasure omen or without, is certain of the lowest modifier that is not fractured, a fractured one below it or not (§ "Removals"). |
 | `whittling-tied-level` | none | No route takes a whittle at a tie, so nothing rests on it. |
-| `whittling-with-erasure` | none | No route uses an Erasure omen yet. |
+| `whittling-with-erasure` | `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam` | The removal step's second whittle is certain only because the Erasure omen keeps it to its side's lowest level (§ "Removals"). |
 | `omens-active-before-use` | `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `fracture-first`, `weapons-physical-generic`, `body-armours-single-prefix`, `full-rare-desecration-rescue`, `fractured-essence-swap`, `jewellery-catalyst-exalt`, `chaos-reroll`, `chaos-reroll-fracture-first` | The desecrations' Necromancy omen and the reveals' Abyssal Echoes; the last-target desecration (§ "The last-target desecration") brings them to the three blueprints that had none, and to the two chaos reroll blueprints. `jewellery-catalyst-exalt`'s Catalysing and side omens are active before each slam. |
 | `necromancy-without-pool` | `essence-desecrate-double-slam`, `full-rare-desecration-rescue` | Desecrating for an ordinary prefix target on an armour class. |
 | `removal-equally-likely` | `full-rare-desecration-rescue`, `fractured-essence-swap`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam`, `body-armours-single-prefix`, `weapons-physical-generic`, `chaos-reroll`, `chaos-reroll-fracture-first` | The odds shown for an uncertain removal assume it, and so do the rescue's odds of keeping its targets on a full side and the essence swap's chance that an unrevealed modifier survives, and the route chance that follows the swap's take of a target (§ "The side-only recovery loop"). The chaos reroll's removals down to one modifier and its safe swap show the chance of losing a target by it, and a removal whose possible takes leave different things behind splits into outcomes by it, which decides how often the safe swap is reached (§ "Safe swaps"). Since 1.0.2 every state-ordered blueprint but `fractured-essence-swap` carries the safe swap, and the six others split the removals before it into outcomes by the same fact, though they take it only where its removal is certain (§ "Safe swaps"). |
@@ -312,6 +312,7 @@ take a target"):
 | with Omen of Sinistral or Dextral Annulment | The same, on that side only. |
 | with Omen of Light | The desecrated modifiers; never a Forgemark or Bloodmark, which is not desecrated. |
 | Chaos Orb with Omen of Whittling | The one modifier § "Route rules" finds certain, or else it is not taken; never certain beside a Forgemark or Bloodmark (`whittling-beside-mark`, not established). |
+| with Omen of Sinistral or Dextral Erasure beside it | The same, among the modifiers on that side only (`whittling-with-erasure`, simulator). |
 | A plain Chaos Orb (§ "Regal, Alchemy and Chaos in state order") | Every modifier on the item that is not fractured, a Forgemark or Bloodmark included (`bench-mark-removable`, simulator). |
 | A swap currency (§ "Swap currency and modifier conflicts") | Every modifier that is not fractured on the side its removal comes from, a Forgemark or Bloodmark included (`swap-removal-takes-mark`, not established, so it is counted). |
 
@@ -342,7 +343,8 @@ of the rarity the item has after the currency.
 | `orb-of-annulment` | A magic or rare item with a modifier at risk. | One modifier at risk goes; its slot frees. | `annulment-removes-one`, `fractured-not-removed`, `removal-equally-likely` |
 | + `omen-of-sinistral-annulment` / `omen-of-dextral-annulment` | A modifier at risk on that side. | The removal is confined to that side. | `side-annulment` |
 | + `omen-of-light` | A desecrated modifier. | The desecrated modifier goes. | `light-removes-desecrated` |
-| `chaos-orb` + `omen-of-whittling` | A rare item. | The lowest-level modifier goes, then one random modifier is added, on a side not established. | `whittling-lowest`, `whittling-mod-level` |
+| `chaos-orb` + `omen-of-whittling` | A rare item. | The lowest-level modifier that is not fractured goes, then one random modifier is added, on a side not established. | `whittling-lowest`, `whittling-mod-level`, `whittling-skips-fractured` |
+| + `omen-of-sinistral-erasure` / `omen-of-dextral-erasure` (since 2026-12-24) | A rare item with a modifier on that side that is not fractured. | The lowest-level one of that side goes instead. The omen holds the removal only: the added modifier lands on either side with room. | `whittling-with-erasure`, `whittling-skips-fractured` |
 | `chaos-orb`, Greater, Perfect (the reroll, § "Chaos reroll") | A rare item whose one unfractured modifier is a non-target, and a missing target the orb can add. | That modifier goes, then one random modifier is added: never of a family that stays, possibly of the removed one's family, on a side with a free slot once the removal is made. | `chaos-replacement-family`, `chaos-replacement-side`, `family-excludes`, `fractured-not-removed`, `currency-min-level` |
 | `chaos-orb`, Greater, Perfect (a state-ordered add since 1.0.2, § "Regal, Alchemy and Chaos in state order") | A rare item whose every modifier that is not fractured is a non-target, and a missing target the orb can add whichever of them it removes; or, since 1.0.3, a rare item whose only modifier is fractured, and a missing target of another family on a side with a free slot. | One of those modifiers goes, then one random modifier is added by the reroll's rules. Beside a lone fractured modifier nothing goes: one random modifier is added on a side with a free slot (`chaos-only-fractured-adds`), and a listed Chaos Orb's odds there are the add's alone. | `chaos-replacement-family`, `chaos-replacement-side`, `chaos-only-fractured-adds`, `family-excludes`, `fractured-not-removed`, `currency-min-level` |
 | `fracturing-orb` (listed blueprints and `chaos-reroll-fracture-first`) | A rare item with no fractured modifier and at least four explicit modifiers that are not desecrated and not unrevealed (the Mark of the Abyssal Lord counts among them). | No slot changes: one of those modifiers, picked at random, becomes fractured. Its odds for a target are the targets among them over their number (equal chance each is how "random" is read here; the simulator's 200 tries fell 50, 51, 44 and 55). The mark is one of the modifiers it may pick, so where the item holds it the odds are still the targets over the pool: one target among the mark and three others is 1 in 4. A Forgemark or Bloodmark is another thing: it is neither counted among the four nor in the pool. | `fracture-four-mods`, `desecrated-unfracturable`, `unrevealed-unfracturable`, `fracture-count-excludes-unfracturable`, `abyss-mark-fracturable`, `bench-mark-unfracturable`, `fracture-equally-likely`, `fracture-any-class` |
@@ -385,7 +387,8 @@ model has no essence binding swap; its one swap is the safe swap
 (§ "Safe swaps").
 
 No v2 route uses a Homogenising omen (`homogenising-standard-only`),
-Greater Annulment (`legacy-omens`), the Erasure omens or a Fracturing Orb.
+Greater Annulment (`legacy-omens`) or a Fracturing Orb. The Erasure omens
+reach one beside Omen of Whittling only (§ "Removals", since 2026-12-24).
 A Perfect or corrupted essence, an alloy or a liquid emotion reaches a v2
 route only as its safe swap, which every state-ordered blueprint but
 `fractured-essence-swap` carries since 1.0.2 (§ "Safe swaps"). The
@@ -629,16 +632,30 @@ alternatives in file order:
 - **Whittle** (Chaos Orb with Omen of Whittling) fits only when it is
   certain to take a removable non-target on the resolved side **and** the
   first annulment alternative that would otherwise fit could take a target.
-  Certain means: among every modifier on the item, the lowest level is held
-  by exactly one, that one is a removable non-target on the resolved side,
-  no fractured modifier is at or below its level (Whittling never removes a
-  fractured one, `fractured-not-removed`; in the simulator it then takes the
-  next lowest, `whittling-skips-fractured`, which this rule does not use
-  yet), and the item holds no unrevealed
-  modifier, no projected filler and no Forgemark or Bloodmark
+  Certain means: among every modifier on the item that is not fractured, the
+  lowest level is held by exactly one, that one is a removable non-target on
+  the resolved side, none of them is an unrevealed modifier or a projected
+  filler, and the item holds no Forgemark or Bloodmark
   (`whittling-beside-mark`): their levels are not known. A target
   the projection placed has an unknown level too (added 2026-10-29), so a
-  whittle is never certain after a projected add.
+  whittle is never certain after a projected add. A fractured modifier is
+  left out of the count, whatever its level: Whittling passes over it to the
+  next lowest (`whittling-skips-fractured`, simulator; until 2026-12-24 one at
+  or below the lowest level made the whittle uncertain). A tie for the lowest
+  level is not certain (`whittling-tied-level`).
+- **Whittle with `side-omen`** (added 2026-12-24): the same orb and omen with
+  Omen of Sinistral (Dextral) Erasure, which keeps the removal to the
+  prefixes (suffixes), so the lowest level of that side goes
+  (`whittling-with-erasure`, simulator). It is certain by the rule above read
+  over the resolved side alone: what the other side holds does not matter, a
+  lower level, a tie, an unrevealed modifier or a projected one there
+  included. A Forgemark or Bloodmark still rules it out on either side: no
+  whittle was tried beside one. It fits under the plain whittle's own
+  condition on the annulment, and it is listed after the plain whittle, so
+  the second omen is spent only where the plain whittle is not certain. The
+  omen does not hold the added modifier, which is no more projected than the
+  plain whittle's. With the Erasure omen of that side on the blocked list the
+  step goes on to the annulments, as it did before the omen was added.
 - **Annulment with `side-omen`** fits only when the other side holds a
   target an Orb of Annulment could take (a non-fractured target); a side
   omen that protects nothing is not worth naming.
@@ -653,6 +670,42 @@ side that was blocked before it; other outcomes classify as in listed order
 The removal's odds: certain when every modifier it may take is a
 non-target; otherwise the share of non-targets among them
 (`removal-equally-likely`).
+
+### A target only an essence or alloy adds
+
+Added 2026-12-24. Some modifiers are in no class pool and come from one
+currency alone: a Perfect essence's own, a few special essences', and the
+alloys' (122 alloy modifiers beside the essences' 80 in the shipped data,
+2026-12-24). No exalt, augment, Regal Orb, Chaos Orb, magic-item essence,
+desecration or mark brings one, so its currency's swap is the only step that
+places it.
+
+- **The general `swap` step aims at it** like at any other target (§ "Safe
+  swaps"): with the plain currency where its removal is certain, else with
+  the Crystallisation omen of the safe side. That omen is documented for a
+  Perfect essence and an alloy (`side-crystallisation`) and simulator for a
+  special essence (`crystallisation-special-essences`). Until 2026-12-24 the
+  step passed such a target over, and a general route could not finish it.
+- **The crafted place is kept for it.** An item holds one crafted modifier
+  (`one-crafted-one-desecrated`), and an alloy's counts as it
+  (`alloy-counts-as-crafted`); a second crafted currency is refused
+  (`crafted-second-refused`). So while such a target is missing and its
+  currency is not on the blocked list, the `swap` step aims at it before any
+  ordinary target, whatever the target order, and an `essence` binding never
+  claims an ordinary target. Otherwise the first crafted currency would leave
+  the target with no way onto the item. This is our rule. With its currency
+  blocked nothing can place it, and both go on as they would without it.
+- A craft holds one such target, whichever kind of currency adds it.
+- Nothing is loosened for it. Off the chaos reroll, a route with no state
+  where the swap is certain does not finish (`route-cannot-finish`); a chaos
+  reroll blueprint may take the lowest-loss swap (§ "Safe swaps", "Only where
+  it is certain, off the chaos reroll"). A `hardest` or `last-remaining`
+  binding never names it.
+- `fractured-essence-swap` has no `swap` step. Its own steps list essences
+  only, so an alloy's modifier is no target of that route.
+
+In the model such a target's `pool` is `essence`: it names its `swap`
+currency, no `essence` and no lord.
 
 ### Certain removals first
 
@@ -1366,6 +1419,10 @@ has the form of `marks-cases.json` and records the same five blueprints.
 Beside its keys:
 
 - a case turns the switch on with `last_resort`;
+- a case whose junk is its side's lowest level blocks that side's Erasure omen
+  (since 2026-12-24), since the whittle it makes certain is another way out;
+  `last-resort-erasure-whittle-first` leaves it unblocked, and nothing is
+  marked;
 - a base-pool target may name its `forge_pool`: the Forgemark grades whose
   pool on its side holds it at or above its floor, by tier and item level
   alone (absent: all three). The model has no pools and no tiers, so the case
@@ -1565,7 +1622,8 @@ takes if each one hits, starting from the item as it stands:
    - a removal takes the non-target its action would take: the whittle's
      certain one, otherwise the first removable non-target on the resolved
      side in the item's order (fillers last); Omen of Light takes the
-     desecrated non-target. A whittle's added modifier is not projected.
+     desecrated non-target. A whittle's added modifier is not projected, with
+     an Erasure omen or without.
      Where the modifiers a removal may take leave different things
      behind for a later step, the removal splits into its outcomes
      instead (§ "Safe swaps", added 2026-12-18).
@@ -2217,7 +2275,9 @@ as before.
 - **The step**: `swap`, an `add-wanted` step whose alternatives resolve to
   a target's swap currency, alone and with `side-omen` (above, "With a
   Crystallisation omen"). It aims at the first missing
-  target, in target order, whose swap currency is not on the blocked list.
+  target, in target order, whose swap currency is not on the blocked list; a
+  missing target only an essence or alloy adds goes before the others (§ "A
+  target only an essence or alloy adds").
   A currency aims at a target only when the currency's value ranges are
   equal to those of the pool tier the data matches it to, which makes the
   number of lines equal too; line text is never compared. A currency
@@ -2279,8 +2339,11 @@ as before.
 In the shipped data a swap currency can be aimed at a target in few
 places. Essence of Hysteria can, in 12 classes (Amulets, Belts, Body
 Armours, Boots, Bucklers, Crest Shields, Foci, Helmets, Quivers, Rings,
-Targes, Tower Shields). So can the liquid emotions on Jewels. No alloy
-can: the data tool pairs an essence, alloy or liquid emotion with a tier
+Targes, Tower Shields). So can the liquid emotions on Jewels. These are the
+targets a class pool holds; the ones no pool holds, the alloys' among them,
+are § "A target only an essence or alloy adds"'s. No alloy
+can aim at a pool target: the data tool pairs an essence, alloy or liquid
+emotion with a tier
 only when the tier's value ranges equal the entry's and exactly one tier
 of its kind, family and item level does, and no alloy entry meets that.
 The Celestial Alloy, for one, adds a hybrid modifier, maximum Mana
@@ -2503,7 +2566,9 @@ documented). It is the item's one crafted modifier
 (`one-crafted-one-desecrated`), so a craft holds one essence-only target,
 and an annulment that takes it leaves a lost target like any other:
 recovered when a step of the route adds it again, failed otherwise. No
-fact is relabelled by it.
+fact is relabelled by it. Since 2026-12-24 an alloy's own modifier is such a
+target too, and the general `swap` step places either kind (§ "A target only
+an essence or alloy adds").
 
 **Both takes of an essence swap** (added 2026-12-18, the owner's
 decision). An essence swap's removal may take a revealed desecrated
@@ -2828,8 +2893,11 @@ is a spec or model defect, never a reason to change the expectation.
   junk and whose suffixes are two junk, the lowest-level modifier a junk
   suffix; missing two prefixes and a suffix. The prefix side is blocked,
   the suffix side reserved.
-  - `rare-clean-then-slam`: a plain Orb of Annulment on the prefix side
-    (the suffix side holds no target to protect); add the two prefixes with
+  - `rare-clean-then-slam`: a Chaos Orb with Omen of Whittling and Omen of
+    Sinistral Erasure on the prefix side, certain: the junk is the lowest of
+    the prefixes, and the plain annulment that would otherwise fit may take
+    the target (until 2026-12-24 that annulment, and still with the Erasure
+    omen blocked); add the two prefixes with
     a Perfect Exalted Orb, Greater and Sinistral Exaltation; the suffix is
     then the last target, so desecrate on the suffix side with Omen of
     Dextral Necromancy and reveal with Abyssal Echoes. Done (it used to
@@ -2880,7 +2948,8 @@ is a spec or model defect, never a reason to change the expectation.
     target, so the waiting modifier is revealed with Abyssal Echoes. Done.
   - `magic-augment-essence`: rejected, `no-start-fits`.
 - **`rare-uncertain-removal-keeps-order`**: the control, the same item with
-  the prefix target not fractured, so the annulment may take it.
+  the prefix target not fractured, so the annulment may take it, and
+  `omen-of-sinistral-erasure` on the blocked list.
   - `essence-desecrate-double-slam`: the reveal keeps its file-order place;
     then the annulment, odds not certain; then the prefix slam. Done.
   - `close-a-side`, `rare-clean-then-slam`: as above, the annulment not
@@ -2917,6 +2986,35 @@ is a spec or model defect, never a reason to change the expectation.
     used to name Sinistral Exaltation). Done.
   - `close-a-side`: its slam on the one open side, the same step. Done.
   - `magic-augment-essence`: rejected, `no-start-fits`.
+- **`whittle-erasure-certain`** (2026-12-24, § "Removals"):
+  `rare-uncertain-removal-keeps-order` with nothing blocked. The unrevealed
+  suffix keeps the plain whittle uncertain; the prefixes' lowest level is a
+  junk's alone.
+  - `close-a-side`, `essence-desecrate-double-slam`, `rare-clean-then-slam`:
+    a Chaos Orb with Omen of Whittling and Omen of Sinistral Erasure first,
+    certain (in `essence-desecrate-double-slam` ahead of the reveal, § "Certain
+    removals first"); then as above. Done.
+  - `magic-augment-essence`: rejected, `no-start-fits`.
+- **`whittle-over-fractured-lowest`** (2026-12-24, § "Removals"): a rare whose
+  prefixes are a target and two junk and whose one suffix is a fractured
+  target, the item's lowest level; a prefix target is missing.
+  - `close-a-side`, `essence-desecrate-double-slam`, `rare-clean-then-slam`:
+    the plain whittle first, certain to pass over the fractured suffix to the
+    lowest prefix; then the last target's desecration and reveal. Done.
+  - `magic-augment-essence`: rejected, `no-start-fits`.
+- **`alloy-only-target`** (2026-12-24, § "A target only an essence or alloy
+  adds"): a rare with a target and a junk prefix and a junk suffix; a suffix
+  only Swift Alloy adds is missing.
+  - `close-a-side`, `essence-desecrate-double-slam`, `rare-clean-then-slam`:
+    Swift Alloy with Omen of Dextral Crystallisation, certain. Done.
+  - `magic-augment-essence`: rejected, `no-start-fits`.
+- **`alloy-only-target-keeps-the-crafted-place`** (2026-12-24): the same item
+  with an ordinary suffix target Essence of Hysteria adds listed before the
+  alloy's.
+  - `close-a-side`, `essence-desecrate-double-slam`, `rare-clean-then-slam`:
+    the same swap first, for the alloy's target; the ordinary one is then the
+    last, so it is desecrated for and revealed. Done.
+  - `magic-augment-essence`: rejected, `no-start-fits`.
 
 Invariants over every case and every route:
 
@@ -2929,7 +3027,8 @@ Invariants over every case and every route:
   targets (an add) or two fillers (a fill);
 - a side annulment only where the other side holds a target an annulment
   could take;
-- a whittle only when it is certain and an annulment could take a target;
+- a whittle only when it is certain and an annulment could take a target,
+  and with an Erasure omen only where the plain one is not certain;
 - a fractured modifier is never projected as removed;
 - every omen a step needs is in its list (the side omen with Greater
   while both sides are open, the
@@ -2997,7 +3096,8 @@ Invariants over every case and every route:
   2026-12-23.
 - What a whittle adds, and a whittle where modifiers tie for the lowest
   level (`whittling-tied-level`: one of them at random): a whittle is
-  taken only when certain, and its added modifier is not projected. A
+  taken only when certain, and its added modifier is not projected. An
+  Erasure omen on a Chaos Orb without Omen of Whittling is on no route. A
   Chaos Orb's replacement is projected only as the reroll's hit (§ "Chaos
   reroll").
 - Whether an unrevealed modifier can be annulled, and Putrefaction.
@@ -3009,7 +3109,8 @@ Invariants over every case and every route:
   the route is rejected `route-cannot-finish`.
 - Jewels beyond the chaos reroll (no spawn weights; no v2 blueprint names
   them), Homogenising and Catalysing omens, Greater Annulment, the Erasure
-  omens, Regal, Alchemy, Vaal and Divine, and a flux
+  omens beyond the whittle's second alternative (§ "Removals"), Regal,
+  Alchemy, Vaal and Divine, and a flux
   beyond the state-ordered `convert` step (§ "A flux in state order");
   Perfect and corrupted essences, alloys, Fracturing Orbs and liquid
   emotions beyond the chaos reroll's fracture and safe swap (the rows of

@@ -491,6 +491,60 @@
             "mod_id": "essence-suffix-perfect-essence-of-insulation",
             "side": "suffix",
             "text": "#% of Fire Damage taken Recouped as Life"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Protective Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-protective-alloy",
+            "side": "prefix",
+            "text": "Recover # Runic Ward when a Charm is used"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Runic Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-runic-alloy",
+            "side": "prefix",
+            "text": "#% increased Runic Ward Regeneration Rate"
+          },
+          {
+            "best_tier": 1,
+            "disabled": null,
+            "essence": "Sovereign Alloy",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-prefix-sovereign-alloy",
+            "side": "prefix",
+            "text": "#% increased Explicit Resistance Modifier magnitudes"
           }
         ],
         "prefixes": [

@@ -941,6 +941,11 @@ https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-23). What
 Whittling takes beside a Forgemark or Bloodmark was not tried
 (`whittling-beside-mark`).
 
+The helper whittles only where one modifier it does not want is certain to
+go: the one lowest level among those not fractured, and never beside a mark.
+Since 1.0.7 it adds the Erasure omen of the side to clear where only that
+makes it certain.
+
 Source: https://poe2db.tw/us/Omen, fetched 2026-10-28
 
 ### Omen of Sinistral Erasure

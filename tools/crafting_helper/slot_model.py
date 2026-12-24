@@ -87,7 +87,12 @@ What is here:
   second action and its side rule `safe`, `swap_safe_side`; the spec's "Safe
   swaps", "With a Crystallisation omen"): named where only the omen keeps
   the removal off every target, the target still landing on its own side,
-  held to the engine through `reroll-cases.json`.
+  held to the engine through `reroll-cases.json`;
+- new for 1.0.7 too, a target only an essence or alloy adds (pool
+  `ESSENCE_ONLY`, `crafted_place_kept_for`; the spec's "A target only an
+  essence or alloy adds"), and the whittle with an Erasure omen or past a
+  fractured lowest level (`REMOVE`'s second action, `whittle_certain`; the
+  spec's "Removals"), both held to the engine through `cases.json`.
 
 The model has no spawn weights and no floors: a case gives a chain's
 chances; the rest are the engine's (the spec's "Not covered").
@@ -200,6 +205,9 @@ FORGE_GRADES = ("plain", "greater", "perfect")
 UPGRADING = "upgrading"
 # A Bloodforged target's pool (spec § "A Bloodforged target").
 BLOODFORGED = "bloodforged"
+# The pool of a target only an essence or alloy adds (spec § "A target only an
+# essence or alloy adds"): its swap currency is its only way on.
+ESSENCE_ONLY = "essence"
 # The four fluxes (spec § "A flux in state order", `flux-one-random`): the
 # plain resistance each makes and the ones it converts, in the order a
 # `convert` step lists them.
@@ -227,6 +235,9 @@ SIDE_OMENS = {
     "desecrate": {PREFIX: "omen-of-sinistral-necromancy", SUFFIX: "omen-of-dextral-necromancy"},
     # the side its removal comes from, not the side its modifier lands on
     "swap": {PREFIX: "omen-of-sinistral-crystallisation", SUFFIX: "omen-of-dextral-crystallisation"},
+    # beside Omen of Whittling only (`whittling-with-erasure`): the side the
+    # removal comes from; what the orb adds is not held to it
+    "chaos": {PREFIX: "omen-of-sinistral-erasure", SUFFIX: "omen-of-dextral-erasure"},
 }
 REMOVALS = ("remove-unwanted", "remove-desecrated", "remove-down")
 # A desecrated modifier's lord to the omen that guarantees one of its
@@ -382,7 +393,7 @@ class Item:
 class Target:
     alias: str
     side: str
-    pool: str  # "base", "desecrated" or "bloodforged"
+    pool: str  # "base", "desecrated", "bloodforged" or "essence"
     essence: str | None
     # A desecrated-pool target's lord (a key of LORD_OMENS), when every tier
     # of its modifier names the same one; None otherwise.
@@ -475,6 +486,9 @@ def _target_from_dict(t):
     if pool == BLOODFORGED and (t["side"] != SUFFIX or any(
             t.get(k) for k in ("essence", "lord", "swap", "resistance"))):
         raise ValueError(f"target {t['alias']!r}: a Bloodforged target is a suffix only a Bloodmark and the forge place")
+    if pool == ESSENCE_ONLY and (not t.get("swap") or any(t.get(k) for k in ("essence", "lord", "resistance"))):
+        raise ValueError(f"target {t['alias']!r}: a target only an essence or alloy adds names its `swap` currency "
+                         "and nothing else that places it")
     return Target(t["alias"], t["side"], pool, t.get("essence"), t.get("lord"), t.get("family"), t.get("swap"),
                   t.get("swap_kind"), t.get("resistance"), forge_pool, tuple(vials) if vials else None)
 
@@ -485,8 +499,14 @@ def case_from_dict(d):
     targets = tuple(_target_from_dict(t) for t in d["targets"])
     if sum(1 for t in targets if t.pool == BLOODFORGED) > 1:
         raise ValueError(f"case {d['id']!r}: an item holds one Bloodmark, so one Bloodforged target")
+    only = [t.alias for t in targets if t.pool == ESSENCE_ONLY]
+    if len(only) > 1:
+        raise ValueError(f"case {d['id']!r}: an item holds one crafted modifier, so one target only an essence "
+                         "or alloy adds")
+    if d.get("hardest") in only and only:
+        raise ValueError(f"case {d['id']!r}: `hardest` never names a target only an essence or alloy adds")
     for t in targets:
-        if t.side not in SIDES or t.pool not in ("base", "desecrated", BLOODFORGED):
+        if t.side not in SIDES or t.pool not in ("base", "desecrated", BLOODFORGED, ESSENCE_ONLY):
             raise ValueError(f"case {d['id']!r}: target {t}")
         if t.resistance not in (None,) + RESISTANCES:
             raise ValueError(f"case {d['id']!r}: target {t.alias!r} has resistance {t.resistance!r}")
@@ -788,17 +808,20 @@ def at_risk(state, currency, omens):
     raise ValueError(f"{currency!r} with {omens!r} is not a removal the model knows")
 
 
-def whittle_certain(state, side):
-    """The one modifier Whittling is certain to take on `side`, or None.
+def whittle_certain(state, side, omen=None):
+    """The one modifier Whittling is certain to take on `side`, or None;
+    with `omen`, the side an Erasure omen beside it keeps the removal to
+    (spec § "Removals").
 
-    Certain: the lowest level on the item is held by exactly one modifier, a
-    removable non-target on `side`, no fractured modifier is at or below it,
-    and every modifier's level is known (no unrevealed one, no projected
-    filler or projected target, no Forgemark or Bloodmark:
-    `whittling-beside-mark`)."""
-    if side is None or state.item.rarity != "rare":
+    Certain: among the modifiers that are not fractured (Whittling passes
+    over those, `whittling-skips-fractured`), on the omen's side with one
+    (`whittling-with-erasure`), the lowest level is held by exactly one, a
+    removable non-target on `side`, and every one's level is known (no
+    unrevealed one, no projected filler or projected target). Never beside a
+    Forgemark or Bloodmark, on either side (`whittling-beside-mark`)."""
+    if side is None or state.item.rarity != "rare" or marks_on(state):
         return None
-    mods = state.item.mods()
+    mods = [m for m in (state.item.side(omen) if omen else state.item.mods()) if not m.fractured]
     if not mods or any(m.unrevealed or m.level is None for m in mods):
         return None
     lowest = min(m.level for m in mods)
@@ -806,11 +829,15 @@ def whittle_certain(state, side):
     if len(holders) != 1:
         return None
     mod = holders[0]
-    if mod not in state.item.side(side) or not removable(mod):
-        return None
-    if any(m.fractured and m.level <= lowest for m in mods):
+    if not any(m is mod for m in state.item.side(side)) or not removable(mod):
         return None
     return mod
+
+
+def erasure_side(omens):
+    """The side an Erasure omen among `omens` keeps a Chaos Orb's removal to,
+    or None."""
+    return next((omen_side(o) for o in omens if o in SIDE_OMENS["chaos"].values()), None)
 
 
 # --- blueprints ------------------------------------------------------------
@@ -861,6 +888,7 @@ CHEAPEST_FIRST = EXALTS
 
 REMOVE = Step("remove", "remove-unwanted", side="blocked", actions=(
     Action(CHAOS, (WHITTLING,)),
+    Action(CHAOS, (WHITTLING, "side-omen")),
     Action(ANNUL, ("side-omen",)),
     Action(ANNUL),
 ))
@@ -882,7 +910,7 @@ DESECRATE_LAST = Step("desecrate-last", "desecrate", side="target", bind="last-r
                       actions=(Action(DESECRATE, ("side-omen", "lord-omen")),))
 
 ALL_GREATER = ("greater-with-side-omen", "greater-needs-two-free",
-               "whittling-mod-level")
+               "whittling-mod-level", "whittling-skips-fractured", "whittling-with-erasure")
 # Every v2 blueprint's desecration carries `lord-omen` (spec § "`lord-omen`").
 LORD_FACTS = ("lord-with-side-omen", "lord-omen-classes")
 # Since 1.0.2 every v2 blueprint names all 28 classes: its desecration
@@ -1189,11 +1217,23 @@ def chaos_add_takes(state):
 
 def swap_target(state):
     """The target a safe swap aims at: the first missing one, in target
-    order, whose swap currency is not on the blocked list."""
+    order, whose swap currency is not on the blocked list, the one only an
+    essence or alloy adds before the others (`crafted_place_kept_for`)."""
+    kept = crafted_place_kept_for(state)
+    if kept is not None:
+        return kept
     for t in missing(state):
         if t.swap is not None and t.swap not in state.blocked:
             return t
     return None
+
+
+def crafted_place_kept_for(state):
+    """The missing target only an essence or alloy adds, while its currency
+    is not on the blocked list, or None: the item's one crafted place is its
+    (spec § "A target only an essence or alloy adds"), so no other target
+    takes a crafted currency meanwhile."""
+    return next((t for t in missing(state) if t.pool == ESSENCE_ONLY and t.swap not in state.blocked), None)
 
 
 def conflict_value(state, target):
@@ -1334,7 +1374,9 @@ def essence_target(state):
 
 
 def hardest_target(state):
-    miss = ordinary_missing(state)
+    miss = [t for t in ordinary_missing(state) if t.pool != ESSENCE_ONLY]
+    if not miss:
+        return None
     for t in miss:
         if t.pool == "desecrated":
             return t
@@ -1350,17 +1392,25 @@ def ensure_bindings(state, bp):
     """Make each binding the blueprint uses as soon as the item allows it;
     `essence` and `hardest` once made are kept, `last-remaining` is made
     afresh on every item (spec § "Candidates and the next step"). None is
-    made to a Bloodforged target."""
+    made to a Bloodforged target, nor to one only an essence or alloy adds,
+    and while that one is missing `essence` claims no other: a claim made
+    before it was lost is dropped (spec § "A target only an essence or alloy
+    adds")."""
     binds = bp.binds()
-    if "essence" in binds and "essence" not in state.bindings and state.item.rarity == "magic":
+    kept = crafted_place_kept_for(state)
+    if kept is not None and state.bindings.get("essence") in {t.alias for t in missing(state)}:
+        del state.bindings["essence"]
+    if "essence" in binds and "essence" not in state.bindings and state.item.rarity == "magic" and kept is None:
         t = essence_target(state)
         if t is not None:
             state.bindings["essence"] = t.alias
-    if "hardest" in binds and "hardest" not in state.bindings and ordinary_missing(state):
-        state.bindings["hardest"] = hardest_target(state).alias
+    if "hardest" in binds and "hardest" not in state.bindings:
+        t = hardest_target(state)
+        if t is not None:
+            state.bindings["hardest"] = t.alias
     if "last-remaining" in binds:
         miss = ordinary_missing(state)
-        if len(miss) == 1:
+        if len(miss) == 1 and miss[0].pool != ESSENCE_ONLY:
             state.bindings["last-remaining"] = miss[0].alias
         else:
             state.bindings.pop("last-remaining", None)
@@ -2009,7 +2059,7 @@ def fit(state, step, side, index, acc):
             return None, "no missing target the Chaos Orb can add"
         return omens, ""
     if k == "chaos":
-        if whittle_certain(state, side) is None:
+        if whittle_certain(state, side, erasure_side(omens)) is None:
             return None, "the whittle is not certain"
         for j in range(index + 1, len(step.actions)):
             if kind(step.actions[j].currency) != "annul":
@@ -2284,7 +2334,7 @@ def removal_takes(state, choice):
     """(side, modifier) the removal takes if it hits."""
     item, omens, side = state.item, choice.omens, choice.side
     if choice.kind == "chaos":
-        return side, whittle_certain(state, side)
+        return side, whittle_certain(state, side, erasure_side(omens))
     if LIGHT in omens:
         for s, m in item.placed():
             if m.desecrated and not m.unrevealed and not m.is_target and not m.fractured:
@@ -2735,6 +2785,8 @@ def omen_problems(pstep):
         family = next(f for f, m in SIDE_OMENS.items() if o in m.values())
         if family != k:
             problems.append(f"{o} does not go with {rec['currency']}")
+        elif k == "chaos" and WHITTLING not in omens:
+            problems.append(f"{o} on a Chaos Orb without Omen of Whittling")
     if GREATER in omens:
         if k != "exalt":
             problems.append("Greater Exaltation on a currency that is not an Exalted Orb")

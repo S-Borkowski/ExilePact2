@@ -141,6 +141,21 @@ pub(crate) fn ensure_bindings(
 ) {
     let uses = |kind: Binding| steps.iter().any(|s| binding_of(s.get_ref()) == Some(kind));
     let missing = bloodforged::missing_ordinary(ctx, st);
+    // While a target only an essence or alloy adds is missing the item's one
+    // crafted place is its (the spec's "A target only an essence or alloy
+    // adds"): no other target takes an essence, and a claim made while it was
+    // on the item is dropped.
+    let kept = reroll::crafted_place_kept_for(ctx, st);
+    if kept.is_some() {
+        let held = bound(ctx, steps, bindings, Binding::Essence);
+        if held.is_some_and(|t| Some(t) != kept && missing.contains(&t)) {
+            for s in steps.iter().map(|s| s.get_ref()) {
+                if binding_of(s) == Some(Binding::Essence) {
+                    bindings.remove(s.id.get_ref());
+                }
+            }
+        }
+    }
     // On a Rare item only a Perfect or special essence (a swap) adds.
     if uses(Binding::Essence)
         && bound(ctx, steps, bindings, Binding::Essence).is_none()
@@ -153,9 +168,11 @@ pub(crate) fn ensure_bindings(
             .flat_map(|s| s.actions.iter().map(|a| a.get_ref()))
             .collect();
         // A normal target an essence also adds, or an essence-only one
-        // (1.0.2), which nothing but its essence places.
+        // (1.0.2), which nothing but its essence places: that one alone
+        // while the crafted place is kept for it.
         let found = missing.iter().copied().find(|&t| {
             matches!(ctx.targets[t].section, Some(Section::Normal | Section::Essence))
+                && kept.is_none_or(|k| k == t)
                 && actions.iter().any(|a| essence_action_adds(ctx, st, a, t))
         });
         if let Some(t) = found {
@@ -636,6 +653,12 @@ fn is_whittle(action: &ChosenAction) -> bool {
     has_omen_change(action, OmenChange::RemoveLowestLevel)
 }
 
+/// The modifier the whittle `action` of a step on `side` is certain to
+/// take, by the Erasure omen beside it when it has one ([`whittle_certain`]).
+fn whittled(st: &State, side: Option<Kind>, action: &ChosenAction) -> Option<usize> {
+    whittle_certain(st, side, action.side.map(kind_of))
+}
+
 /// Whether the alternative is a plain Chaos Orb's add on an `add-wanted`
 /// step (the spec's "Regal, Alchemy and Chaos in state order"): neither a
 /// whittle, the reroll nor a swap currency.
@@ -844,7 +867,7 @@ fn fit(
             Ok(chosen)
         }
         Effect::Swap if !chosen.data_backed && is_whittle(&chosen) => {
-            if whittle_certain(st, side).is_none() {
+            if whittled(st, side, &chosen).is_none() {
                 return unfit(if st.mods.iter().any(|m| m.mark.is_some()) {
                     "the whittle is not certain beside a Forgemark or Bloodmark \
                      (whittling-beside-mark: not established)"
@@ -1717,7 +1740,7 @@ pub(crate) fn place(ctx: &Ctx, st: &mut State, t: usize) {
 /// side (both sides, prefix first, with none) in [`take_rank`]'s order.
 fn removal_takes(st: &State, pick: &Pick) -> Option<usize> {
     if is_whittle(&pick.action) {
-        return whittle_certain(st, pick.side);
+        return whittled(st, pick.side, &pick.action);
     }
     if takes(&pick.action) == Takes::Desecrated {
         return st.mods.iter().position(|m| {

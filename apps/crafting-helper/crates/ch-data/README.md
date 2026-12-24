@@ -24,6 +24,15 @@ consumer. Every type a view may render derives `serde::Serialize`.
 - **Essences and liquid emotions.** `ClassData::essences_for(mod, variant,
   floor)` and `liquids_for` return the entries whose `matches[variant]` is
   that modifier at tier `floor` or better (1 is the best tier).
+- **Modifiers only an essence or an alloy adds** (1.0.2; the alloys' since
+  1.0.7). On load, `essence_only` derives one class modifier, in the
+  `essence` section with one tier, for each essence or alloy entry that
+  matches nothing in the class's pools, and points the entry at it: 80 of
+  essences in 20 classes and 122 of alloys in the 27 other than Jewels
+  (`the_shipped_data_has_80_essence_only_and_122_alloy_only_mods`). They have
+  no weight and are in no pool. `ClassData::only_source(id)` is the entry that
+  adds one, its `alloy` set for an alloy. The module's comment holds the rule
+  and the entries left out.
 - **Bloodforged modifiers** (1.0.5): what a forged Bloodmark leaves.
   `ClassData::bloodforged` is the class's list (empty on the eight classes no
   Bloodvial works on), `bloodforged_on(variant)` a variant's part of it,

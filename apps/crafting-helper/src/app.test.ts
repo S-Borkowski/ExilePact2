@@ -515,7 +515,7 @@ describe('the craft window', () => {
       'Prefixes · 0 chosen',
       'Suffixes · 3 chosen',
       'Desecrated · 0 chosen',
-      'Added only by an essence · 0 chosen',
+      'Added only by an essence or alloy · 0 chosen',
       'Bloodforged · 0 chosen',
     ]);
     expect(targets.querySelectorAll('fieldset.choices[data-group="prefixes"] input[type="checkbox"]')).toHaveLength(
@@ -622,7 +622,7 @@ describe('the craft window', () => {
       'Prefixes · 1 chosen',
       'Suffixes · 1 chosen',
       'Desecrated · 0 chosen',
-      'Added only by an essence · 0 chosen',
+      'Added only by an essence or alloy · 0 chosen',
       'Bloodforged · 0 chosen',
     ]);
     for (const name of ['+# to maximum Mana', '+# to Strength']) {
@@ -1297,19 +1297,20 @@ describe('the craft window', () => {
   });
 
   it('essence_only_group_names_its_essence', async () => {
-    // `craft-essence-target` (1.0.2): the modifiers only an essence adds are
-    // a group of their own, after the desecrated one; each row names its
-    // essence, Rust's words, and the chosen Ice target names it too. A
+    // `craft-essence-target` (1.0.2): the modifiers only an essence or an
+    // alloy adds are a group of their own, after the desecrated one; each row
+    // names it, Rust's words, and the chosen Ice target names it too. A
     // second one is disabled with Rust's reason while Ice's is chosen.
     const view = fixtureView('craft-essence-target');
     const p = view.craft.planning!;
     expect(p.choices.essence.length).toBeGreaterThan(1);
+    expect(p.choices.essence.some((c) => c.essence?.endsWith(' Alloy'))).toBe(true);
     const { root } = await render(view);
     const targets = root.querySelector('.targets')!;
     const groups = [...targets.querySelectorAll('fieldset.choices')].map((g) => g.getAttribute('data-group'));
     expect(groups.filter((g) => g !== 'bloodforged').at(-1)).toBe('essence');
     const group = targets.querySelector('fieldset.choices[data-group="essence"]')!;
-    expect(text(group.querySelector('legend'))).toBe('Added only by an essence · 1 chosen');
+    expect(text(group.querySelector('legend'))).toBe('Added only by an essence or alloy · 1 chosen');
     const rows = [...group.querySelectorAll('li')];
     expect(rows).toHaveLength(p.choices.essence.length);
     p.choices.essence.forEach((c, i) => {

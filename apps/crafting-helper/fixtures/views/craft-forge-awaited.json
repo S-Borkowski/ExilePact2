@@ -4,7 +4,7 @@
       "blueprint": "rare-clean-then-slam",
       "history": [
         {
-          "instruction": "Eternal Gold on +90(80-107) to Evasion Rating (prefix), which becomes a Perfect Forgemark for +# to Accuracy Rating; then grab the item",
+          "instruction": "Eternal Gold on +150(142-174) to Evasion Rating (prefix), which becomes a Perfect Forgemark for +# to Accuracy Rating; then grab the item",
           "number": 1,
           "result": "hit",
           "source": "grab",
@@ -125,7 +125,7 @@
     "guide": {
       "instruction": "Finish every Forgemark and Bloodmark at the Forgemaster's Bench; then grab the item",
       "last": {
-        "instruction": "Eternal Gold on +90(80-107) to Evasion Rating (prefix), which becomes a Perfect Forgemark for +# to Accuracy Rating; then grab the item",
+        "instruction": "Eternal Gold on +150(142-174) to Evasion Rating (prefix), which becomes a Perfect Forgemark for +# to Accuracy Rating; then grab the item",
         "number": 1,
         "result": "hit",
         "source": "grab",

@@ -360,13 +360,13 @@ impl<'a> Ctx<'a> {
                 )));
             }
             // An item holds one crafted modifier (`one-crafted-one-desecrated`,
-            // documented), and an essence's is crafted: one essence-only
-            // target at most.
+            // documented), and an essence's or alloy's is crafted: one
+            // target only either adds at most.
             if m.section == Section::Essence {
                 if let Some(other) = infos.iter().find(|o| o.section == Some(Section::Essence)) {
                     return Err(invalid(format!(
-                        "only an essence adds it, as it does the target `{}`, and an item holds \
-                         one crafted modifier ({ONE_CRAFTED})",
+                        "only its own essence or alloy adds it, as with the target `{}`, and an \
+                         item holds one crafted modifier ({ONE_CRAFTED})",
                         other.mod_id
                     )));
                 }

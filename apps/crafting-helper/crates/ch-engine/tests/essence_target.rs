@@ -529,10 +529,12 @@ fn two_essence_only_targets_are_refused() {
 }
 
 #[test]
-fn an_essence_only_target_is_placed_by_no_other_step() {
+fn an_essence_only_target_is_placed_by_no_exalt_desecration_or_reroll() {
     // Every shipped blueprint on the Talisman with a free prefix and Ice's
-    // modifier missing: only the essence step may name it, and a route with
-    // no essence for it is rejected, never given a chance.
+    // modifier missing: a step that aims at it uses its essence (the general
+    // routes' `swap` step, `tests/essence_general.rs`), never an exalt, a
+    // bone or a Chaos Orb, and a route with no essence for it is rejected,
+    // never given a chance.
     let engine = Engine::shipped().unwrap();
     let list = targets(&[(T_COLD, Some(6)), (ICE, None)]);
     let plan = planned(&engine, FREE_PREFIX, &list);

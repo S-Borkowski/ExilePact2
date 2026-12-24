@@ -518,7 +518,7 @@ fn the_watch_asks_for_a_grab_on_a_mark_or_forge_step() {
 
 const ACCURACY: &str = "prefix-to-accuracy-rating";
 const P_TOP_LIFE: &str = "{ Prefix Modifier \"Rapturous\" (Tier: 4) — Life }\n+90(85-99) to maximum Life\n";
-const P_EVASION: &str = "{ Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n";
+const P_EVASION: &str = "{ Prefix Modifier \"Vaporous\" (Tier: 3) — Evasion }\n+150(142-174) to Evasion Rating\n";
 const S_LOW_FIRE: &str =
     "{ Suffix Modifier \"of the Salamander\" (Tier: 7) — Elemental, Fire, Resistance }\n+13(11-15)% to Fire Resistance\n";
 /// The part every warning that a mark is final ends with.
@@ -568,7 +568,7 @@ fn the_last_resort_offer_names_the_modifier_and_warns() {
     assert_eq!(words(offer, "blueprint"), CLEAN);
     assert_eq!(
         words(offer, "lead"),
-        "Eternal Gold turns +90(80-107) to Evasion Rating into a Perfect Forgemark."
+        "Eternal Gold turns +150(142-174) to Evasion Rating into a Perfect Forgemark."
     );
     // The forge's chance of the target, the engine's own.
     let engines = engines_offer();
@@ -587,7 +587,7 @@ fn the_last_resort_offer_names_the_modifier_and_warns() {
     assert!(mark.miss.contains("for good") && mark.miss.contains("the craft has failed"));
     let warning = words(offer, "warning");
     assert_eq!(warning, mark.warning);
-    assert!(warning.contains("+90(80-107) to Evasion Rating` is gone the moment it is marked"), "{warning}");
+    assert!(warning.contains("+150(142-174) to Evasion Rating` is gone the moment it is marked"), "{warning}");
     assert!(warning.contains("each result is fractured") && warning.contains(NOTHING_AFTER), "{warning}");
     assert!(words(offer, "note").contains("this craft"), "{offer}");
     // The cost is off, as in the offer to mark a missed modifier, which is
@@ -656,7 +656,7 @@ fn accepting_the_last_resort_offer_turns_it_on_for_this_craft() {
     assert_eq!((&step["id"], &step["number"]), (&json!("mark-last-resort"), &json!(1)));
     assert_eq!(
         words(step, "instruction"),
-        "Eternal Gold on +90(80-107) to Evasion Rating (prefix), which becomes a Perfect Forgemark for +# to Accuracy Rating; then grab the item"
+        "Eternal Gold on +150(142-174) to Evasion Rating (prefix), which becomes a Perfect Forgemark for +# to Accuracy Rating; then grab the item"
     );
     assert_eq!(step["targets"], json!(["+# to Accuracy Rating"]));
     // The same warning as the offer's, and the forge's chance beside it.
@@ -681,7 +681,7 @@ fn accepting_the_last_resort_offer_turns_it_on_for_this_craft() {
     );
     let missed = deep_ring(&[
         P_MANA,
-        "{ Fractured Prefix Modifier \"Blurred\" (Tier: 5) — Evasion }\n+90(80-107) to Evasion Rating\n",
+        "{ Fractured Prefix Modifier \"Vaporous\" (Tier: 3) — Evasion }\n+150(142-174) to Evasion Rating\n",
         P_TOP_LIFE,
         S_LOW_FIRE,
     ]);
