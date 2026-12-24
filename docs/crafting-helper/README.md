@@ -3380,7 +3380,8 @@ release already exists, only its assets are replaced.
     listed ones included: `amulets-resist-spirit`, `boots-runic-ward`,
     `caster-cast-speed`, `fracture-first`, `gloves-crit-melee`, `jewellery-catalyst-exalt` and
     `rings-flat-attack`), Whittling taking the lowest modifier level
-    (`whittling-mod-level`, the first four), the Necromancy and Abyssal
+    (`whittling-mod-level`, the first four, `chaos-reroll` and
+    `chaos-reroll-fracture-first`), the Necromancy and Abyssal
     Echoes omens needing to be active before use (`omens-active-before-use`,
     all seven since 0.1.2's last-target desecration, 0.1.4 and 0.2.0), and
     what Sinistral Necromancy does on a class with no desecrated prefixes
@@ -3812,8 +3813,12 @@ release already exists, only its assets are replaced.
   or the overrides should change (step 4 there). No tool fetches the site.
 - **A patch that changes slots or omens** (how many prefixes and suffixes
   a magic or rare item holds, what an Exaltation, Annulment or Necromancy
-  omen does, Omen of Greater Exaltation or Whittling, or a crafting item
-  made available or unobtainable): update the facts table and the rules in
+  omen does, Omen of Greater Exaltation, Whittling, an Erasure,
+  Crystallisation or Catalysing Exaltation omen, how much quality a
+  catalyst adds or how much the Catalysing omen favours its kind
+  (`CATALYST_FAVOUR`, `CATALYST_QUALITY` and the counts in `ch-engine`'s
+  `catalysing.rs`, and the counts again in `slot_model.py`), or a crafting
+  item made available or unobtainable): update the facts table and the rules in
   [`docs/models/crafting-slots-spec.md`](../models/crafting-slots-spec.md)
   first, then the model (`tools/crafting_helper/slot_model.py`) and the
   cases it records in `cases.json` (`py -3 -m unittest
