@@ -276,16 +276,18 @@ LORD_OMENS = {
     "kurgal": "omen-of-the-blackblooded",
 }
 # The classes a lord's omen works on (`lord-omen-classes`): the jawbone
-# classes but Quivers, and Amulets and Rings.
+# classes but Quivers, and Amulets and Rings; the swords, Daggers and Traps
+# since the game's patch 1.0.1.
 LORD_CLASSES = (
     "Wands", "One Hand Maces", "Sceptres", "Spears", "Bows", "Staves",
     "Two Hand Maces", "Quarterstaves", "Crossbows", "Talismans", "Amulets", "Rings",
+    "One Hand Swords", "Two Hand Swords", "Daggers", "Traps",
 )
 
 # Every equipment class `fill-desecrate-exalt` names, its Shields as the three
 # classes 1.0 split them into: the classes the v2 blueprints named before
-# 1.0.2. 1.0's new weapon classes are not here: that a jawbone covers them is
-# not established (`jawbone-new-weapons`; `docs/crafting-helper/patch-1-0.md`).
+# 1.0.2. 1.0's new weapon classes are not here: 1.0.2 added them (that a
+# jawbone covers them is documented, `jawbone-new-weapons`).
 EQUIPMENT_CLASSES = (
     "Gloves", "Boots", "Helmets", "Body Armours", "Tower Shields",
     "Crest Shields", "Targes", "Quivers",
@@ -965,9 +967,9 @@ ALL_GREATER = ("greater-with-side-omen", "greater-needs-two-free",
 # Every v2 blueprint's desecration carries `lord-omen` (spec § "`lord-omen`").
 LORD_FACTS = ("lord-with-side-omen", "lord-omen-classes")
 # Since 1.0.2 every v2 blueprint names all 28 classes: its desecration
-# resolves to a jawbone on the swords, Daggers and Traps, and a rare jewel
-# counts two slots a side.
-CLASS_FACTS = ("jawbone-new-weapons", "rare-jewel-two-two")
+# resolves to a jawbone on the swords, Daggers and Traps (documented, so not
+# named here), and a rare jewel counts two slots a side.
+CLASS_FACTS = ("rare-jewel-two-two",)
 # The safe swap (spec § "Safe swaps"): a target's swap currency placed where
 # its removal is safest, not by file order. Since 1.0.2 every state-ordered
 # blueprint but `fractured-essence-swap` carries it, after its `remove` step,
@@ -1117,7 +1119,7 @@ REROLL_FACTS = ALL_GREATER + LORD_FACTS + (
     "essence-full-side-removal", "family-excludes", "chaos-replacement-family",
     "chaos-replacement-side", "swap-family-refused", "crafted-second-refused",
     "crystallisation-special-essences",
-    "rare-jewel-two-two", "jawbone-new-weapons",
+    "rare-jewel-two-two",
 ) + FLUX_FACTS
 FRACTURE_FACTS = (
     "abyss-mark-fracturable", "unrevealed-unfracturable",

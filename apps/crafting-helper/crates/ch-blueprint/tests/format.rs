@@ -633,6 +633,8 @@ fn relies_on_names_only_known_facts() {
     // Documented since 1.0, so naming it is refused.
     assert_eq!(listed("relies_on = [\"fractured-not-removed\"]"), Err(1));
     assert_eq!(listed("relies_on = [\"rare-slots\"]"), Err(1));
+    // Documented since the game's patch 1.0.1.
+    assert_eq!(listed("relies_on = [\"jawbone-new-weapons\"]"), Err(1));
     // Every id the crate knows is kebab case and listed once.
     let mut seen = HashSet::new();
     for id in catalogue::NOT_ESTABLISHED {
@@ -708,17 +710,17 @@ fn lord_omen_needs_a_desecration() {
         let spec = catalogue::entry(omen).and_then(|e| e.omen).expect("a catalogue omen");
         assert_eq!(spec.change, catalogue::OmenChange::Lord, "{omen}");
     }
-    // The lord classes: the jawbone classes but Quivers, Amulets and Rings.
-    // The weapon classes 1.0 added are left out until one is seen to take it.
+    // The lord classes: the jawbone classes but Quivers, Amulets and Rings,
+    // the weapon classes 1.0 added included since the game's patch 1.0.1.
     for class in catalogue::LORD_CLASSES {
         assert!(catalogue::CLASSES.contains(class), "{class}");
     }
-    for class in [
-        "Quivers", "Belts", "Gloves", "Body Armours", "Jewels", "One Hand Swords", "Two Hand Swords", "Daggers", "Traps",
-    ] {
+    for class in ["Quivers", "Belts", "Gloves", "Body Armours", "Jewels"] {
         assert!(!catalogue::LORD_CLASSES.contains(&class), "{class}");
     }
-    assert!(catalogue::LORD_CLASSES.contains(&"Rings") && catalogue::LORD_CLASSES.contains(&"Amulets"));
+    for class in ["Rings", "Amulets", "One Hand Swords", "Two Hand Swords", "Daggers", "Traps"] {
+        assert!(catalogue::LORD_CLASSES.contains(&class), "{class}");
+    }
     // `say` may name the lord omen `lord-omen` resolves to.
     assert_eq!(
         step_errors(

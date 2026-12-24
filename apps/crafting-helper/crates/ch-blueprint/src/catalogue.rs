@@ -139,11 +139,12 @@ impl ItemGroup {
     /// Of the classes 1.0 added, Traps count as martial weapons
     /// (documented: GGG's 1.0.0c notes), and Tower Shields, Crest Shields
     /// and Targes still count as shields (documented: GGG's 1.0.0 notes).
-    /// That the bones cover the swords, the daggers, the Traps and the three
-    /// shield classes is not established, since the bones' text says only
-    /// Weapon or Armour: each follows the group poe2db puts the class's
-    /// essences under. A route that desecrates on the swords, the daggers
-    /// or the Traps names `jawbone-new-weapons` in `relies_on`.
+    /// That a jawbone covers the swords, the daggers and the Traps is
+    /// documented (`jawbone-new-weapons`: poe2db's text says Weapon, and
+    /// GGG's notes for the game's patch 1.0.1 have the lord omens, which act
+    /// only on a desecration, work on them). That a rib covers the three
+    /// shield classes is not established, since its text says only Armour:
+    /// they follow the group poe2db puts their essences under.
     pub const fn classes(self) -> &'static [&'static str] {
         match self {
             Self::WeaponsAndQuivers => &[
@@ -776,9 +777,8 @@ pub const LORD_OMENS: &[(&str, &str)] = &[
 /// `lord-omen-classes`): poe2db names weapons and jewellery, read as the
 /// jawbone classes but Quivers, and Amulets and Rings; Belts and Quivers
 /// are left out (the owner's default, 2026-10-30). One Hand Swords, Two Hand
-/// Swords, Daggers and Traps, which 1.0 added, are left out as well: that
-/// they are jawbone classes is itself not established, and an omen the game
-/// refuses would cost the player more than one not named.
+/// Swords, Daggers and Traps are in since the game's patch 1.0.1, whose
+/// notes name swords, traps and daggers: that part is documented.
 pub const LORD_CLASSES: &[&str] = &[
     "Wands",
     "One Hand Maces",
@@ -792,6 +792,10 @@ pub const LORD_CLASSES: &[&str] = &[
     "Talismans",
     "Amulets",
     "Rings",
+    "One Hand Swords",
+    "Two Hand Swords",
+    "Daggers",
+    "Traps",
 ];
 /// Every grade of Exalted Orb: the currencies `greater-omen` may go on.
 pub const EXALTED_ORBS: &[&str] = EXALT;
@@ -1069,7 +1073,6 @@ pub const NOT_ESTABLISHED: &[&str] = &[
     "swap-removal-takes-mark",
     "whittling-beside-mark",
     "rare-jewel-two-two",
-    "jawbone-new-weapons",
     "alchemy-two-two",
     "reveal-exclusive-row",
     "reveal-ordinary-exalt-weights",

@@ -152,11 +152,14 @@ fn a_sword_rare_clean_route_desecrates_with_a_jawbone() {
 }
 
 /// Target: a dagger whose missing target is Ulaman's desecrated prefix. The
-/// desecration takes the jawbone with Sinistral Necromancy and no lord
-/// omen: Daggers are no lord class (`LORD_CLASSES`, a kept limit), so
-/// `lord-omen` resolves to nothing there, though the modifier is one lord's.
+/// desecration takes the jawbone with Sinistral Necromancy and Omen of the
+/// Sovereign: the game's patch 1.0.1 made the lord omens work on swords,
+/// traps and daggers, so Daggers are a lord class (`LORD_CLASSES`). The
+/// slot case is `dagger-rare-clean-lord-target`; the control, a belt that
+/// still names none, is `belt-rare-clean-lord-target` and
+/// `tests/lord_omen.rs`'s `a_belt_desecration_takes_no_lord_omen`.
 #[test]
-fn a_dagger_desecration_names_no_lord_omen() {
+fn a_dagger_desecration_names_its_lord_omen() {
     let plan = plan(
         DAGGER,
         &[
@@ -172,8 +175,7 @@ fn a_dagger_desecration_names_no_lord_omen() {
         (id.as_str(), bone.as_str()),
         ("desecrate-last", "preserved-jawbone")
     );
-    assert_eq!(omens, [SIN_NEC]);
-    assert!(!omens.iter().any(|o| o == SOVEREIGN), "{omens:?}");
+    assert_eq!(omens, [SIN_NEC, SOVEREIGN]);
     assert_eq!(first.target.as_deref(), Some(AMBUSH));
 }
 

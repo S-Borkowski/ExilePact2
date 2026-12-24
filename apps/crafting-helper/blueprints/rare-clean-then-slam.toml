@@ -37,9 +37,8 @@ With last resort turned on, a modifier no safe removal is left for may \
 become a Forgemark too, for the forge to turn into a missing target; a miss \
 leaves another modifier there for good. \
 The preview assumes every step hits. \
-Since 1.0.2 it names every class: that the jawbone desecrates the swords, \
-Daggers and Traps, and that a rare jewel holds two prefixes and two \
-suffixes, are not established (jawbone-new-weapons, rare-jewel-two-two). \
+Since 1.0.2 it names every class: that a rare jewel holds two prefixes and \
+two suffixes is not established (rare-jewel-two-two). \
 On an amulet or a ring, with prices shown, a slam may take catalysts to 20% \
 quality and Omen of Catalysing Exaltation, where that makes the finished \
 item cheaper (catalysing-favour, catalyst-quality-per-use)."""
@@ -57,7 +56,6 @@ relies_on = [
     "lord-with-side-omen",
     "lord-omen-classes",
     "open-side-landing",
-    "jawbone-new-weapons",
     "rare-jewel-two-two",
     "removal-equally-likely",
     "essence-full-side-removal",

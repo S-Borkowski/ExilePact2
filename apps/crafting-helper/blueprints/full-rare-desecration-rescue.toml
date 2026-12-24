@@ -28,10 +28,8 @@ Echoes, may offer the target; a wrong reveal is taken off with Omen of \
 Light and an Orb of Annulment and the bone used again. A class with no \
 desecrated modifier on that side relies on what Necromancy does there \
 (necromancy-without-pool). Losing a target to the desecration gives the \
-item up. Since 1.0.2 it names every class: that the jawbone desecrates the \
-swords, Daggers and Traps, and that a rare jewel holds two prefixes and \
-two suffixes, are not established (jawbone-new-weapons, \
-rare-jewel-two-two)."""
+item up. Since 1.0.2 it names every class: that a rare jewel holds two \
+prefixes and two suffixes is not established (rare-jewel-two-two)."""
 relies_on = [
     "omens-active-before-use",
     "necromancy-without-pool",
@@ -39,7 +37,6 @@ relies_on = [
     "full-desecration-same-side",
     "lord-with-side-omen",
     "lord-omen-classes",
-    "jawbone-new-weapons",
     "rare-jewel-two-two",
 ]
 

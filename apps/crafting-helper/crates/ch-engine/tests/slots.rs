@@ -335,6 +335,34 @@ fn fixture(case: &str) -> Option<Fixture> {
                 ("s1", "suffix-increased-attack-speed", Some(3)),
             ],
         },
+        // A Cinquedea: increased Physical Damage T3 and Adds Physical
+        // Damage T4 (prefixes), Critical Hit Chance T3 (suffix); increased
+        // Damage with Ambushing Skills, Ulaman's desecrated prefix, missing.
+        "dagger-rare-clean-lord-target" => Fixture {
+            item: "limits/dagger-desecrated-target-missing.txt",
+            targets: &[
+                ("p1", "prefix-increased-physical-damage", Some(3)),
+                ("p2", "prefix-adds-to-physical-damage", Some(4)),
+                (
+                    "p3",
+                    "desecrated-prefix-increased-damage-with-ambushing-skills",
+                    None,
+                ),
+                ("s1", "suffix-increased-critical-hit-chance", Some(3)),
+            ],
+        },
+        // Its control, a class that is no lord class: a Heavy Belt, Life T2
+        // and Mana T2 (prefixes), Fire Resistance T3 (suffix); Strength and
+        // Dexterity, Ulaman's desecrated suffix, missing.
+        "belt-rare-clean-lord-target" => Fixture {
+            item: "lord-omen/belt-2p1s.txt",
+            targets: &[
+                ("p1", LIFE, Some(2)),
+                ("p2", MANA, Some(2)),
+                ("s1", FIRE, Some(3)),
+                ("s2", "desecrated-suffix-to-strength-and-dexterity", Some(1)),
+            ],
+        },
         // A rare Sapphire at two and two: maximum Energy Shield (prefix),
         // Curse Duration and Mana Regeneration Rate (suffixes, full); Spell
         // Damage missing. Every jewel modifier has one tier.

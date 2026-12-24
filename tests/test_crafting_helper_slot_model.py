@@ -66,6 +66,17 @@ FACTS_1_0 = {
     "legacy-omens": ("documented", [], ["https://www.pathofexile.com/api/trade2/data/static"]),
 }
 
+# What the game's patch 1.0.1 changed there, in the same shape. GGG's notes
+# were read in a copy; its own post did not load.
+PATCH_1_0_1 = "https://patchbot.io/games/path-of-exile-2/articles/2837-101-patch-notes"
+FACTS_1_0_1 = {
+    "jawbone-new-weapons": ("documented", ["One Hand Swords, Two Hand Swords, Daggers and Traps", "rare weapon"],
+                            [PATCH_1_0_1, "https://poe2db.tw/us/Stackable_Currency"]),
+    # Belts and Quivers are still a reading
+    "lord-omen-classes": ("not established", ["Belt", "Quiver", "One Hand Swords, Two Hand Swords, Daggers and Traps"],
+                          [PATCH_1_0_1, "https://poe2db.tw/us/Omen"]),
+}
+
 # The facts the chaos reroll, the conflicts and the safe swaps rest on: each
 # one's label and words its text must hold.
 ROUTE_FACTS = {
@@ -172,6 +183,13 @@ NEW_CLASS_CASES = [
     "sword-rare-clean-last-desecration",
     "jewel-rare-clean-last-desecration",
 ]
+# The game's patch 1.0.1: the lord omens work on daggers too, so Ulaman's
+# desecrated target gets his omen there; the control is a belt, which still
+# names none.
+LORD_CLASS_CASES = [
+    "dagger-rare-clean-lord-target",
+    "belt-rare-clean-lord-target",
+]
 # 1.0.2's safe swap on every state route (§ "Safe swaps", "Which blueprints
 # carry it"): a ring whose suffixes are full of non-targets.
 SWAP_CASES = [
@@ -213,6 +231,8 @@ LORD_OMEN = {"ulaman": SOVEREIGN, "amanamu": LIEGE, "kurgal": "omen-of-the-black
 LORD_CLASSES = {
     "Wands", "One Hand Maces", "Sceptres", "Spears", "Bows", "Staves", "Two Hand Maces",
     "Quarterstaves", "Crossbows", "Talismans", "Amulets", "Rings",
+    # since the game's patch 1.0.1
+    "One Hand Swords", "Two Hand Swords", "Daggers", "Traps",
 }
 # The cases whose targets include a desecrated-pool one, each with its lord
 # (the lord every tier of the real modifier the case's item text holds names).
@@ -222,6 +242,8 @@ LORD_TARGETS = {
     "rare-certain-removal-first": ("s2", "ulaman"),
     "rare-uncertain-removal-keeps-order": ("s2", "ulaman"),
     "rare-suffixes-full": ("s3", "ulaman"),
+    "dagger-rare-clean-lord-target": ("p3", "ulaman"),
+    "belt-rare-clean-lord-target": ("s2", "ulaman"),
 }
 
 # The steps the last-target desecration takes on a prefix (suffix).
@@ -373,6 +395,15 @@ MUST_HOLD = {
        for case_id in NEW_CLASS_CASES
        for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
     **{(case_id, "magic-augment-essence"): "no-start-fits" for case_id in NEW_CLASS_CASES},
+    # the game's patch 1.0.1: a dagger's lord target names its lord's omen
+    # after the Necromancy omen, a belt's the Necromancy omen alone
+    **{("dagger-rare-clean-lord-target", bp_id): ([
+        ("desecrate", "prefix", "desecrate", [SIN_NEC, SOVEREIGN]),
+        ("reveal", None, "reveal", [ECHOES]),
+    ], True) for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
+    **{("belt-rare-clean-lord-target", bp_id): (DESECRATE_SUFFIX, True)
+       for bp_id in ("close-a-side", "essence-desecrate-double-slam", "rare-clean-then-slam")},
+    **{(case_id, "magic-augment-essence"): "no-start-fits" for case_id in LORD_CLASS_CASES},
     # 1.0.2: the safe swap, certain at the item as it stands (its full side
     # holds only non-targets), so each rare route takes it and is done
     **{("swap-rare-clean-safe", bp_id): ([("add-wanted", "suffix", "essence-of-hysteria", [], True)], True)
@@ -555,7 +586,8 @@ class Cases(unittest.TestCase):
         cases = {c.id: c for c in load_cases()}
         self.assertEqual(sorted(cases), sorted(OWNERS_CRAFTS + WHITTLE_CONTROLS + LAST_TARGET_CASES
                                                + CERTAIN_FIRST_CASES + LIGHT_WAITS_CASES
-                                               + SIDE_EXALT_FULL_CASES + NEW_CLASS_CASES + SWAP_CASES
+                                               + SIDE_EXALT_FULL_CASES + NEW_CLASS_CASES + LORD_CLASS_CASES
+                                               + SWAP_CASES
                                                + FLUX_CASES + CURRENCY_CASES + ERASURE_CASES
                                                + ESSENCE_ONLY_CASES))
         raw = json.loads(CASES.read_text(encoding="utf-8"))
@@ -1234,6 +1266,12 @@ class Invariants(unittest.TestCase):
         for name, c in controls.items():
             with self.subTest(control=name):
                 self.assertEqual(desecration(c), ("desecrate", "prefix", "desecrate", [SIN_NEC]))
+        # the classes the game's patch 1.0.1 added name it as an amulet does
+        for cls in ("One Hand Swords", "Two Hand Swords", "Daggers", "Traps"):
+            with self.subTest(lord_class=cls):
+                self.assertEqual(desecration(with_changes(two_good, cls=cls))[3], [SIN_NEC, LIEGE])
+        self.assertEqual(set(sm.LORD_CLASSES), LORD_CLASSES)
+        self.assertEqual(len(sm.LORD_CLASSES), len(LORD_CLASSES))
         # another lord's omen blocked changes nothing
         c = with_changes(two_good, blocked=frozenset({SOVEREIGN}))
         self.assertEqual(desecration(c)[3], [SIN_NEC, LIEGE])
@@ -1316,7 +1354,7 @@ class Spec(unittest.TestCase):
     def test_1_0_facts_carry_their_labels_and_sources(self):
         text = SPEC.read_text(encoding="utf-8")
         rows = {r["id"]: r for r in sm.spec_facts(text)}
-        for fact_id, (label, words, sources) in FACTS_1_0.items():
+        for fact_id, (label, words, sources) in {**FACTS_1_0, **FACTS_1_0_1}.items():
             with self.subTest(fact=fact_id):
                 self.assertIn(fact_id, rows)
                 self.assertEqual(rows[fact_id]["label"], label)
@@ -1340,9 +1378,10 @@ class Spec(unittest.TestCase):
         self.assertIn(SIMULATOR_WORDS, labels)
 
     def test_the_old_fracture_rule_is_gone_from_the_routes_relied_on_list(self):
-        # documented in 1.0, so no blueprint names them any more
+        # documented in 1.0 (the jawbone's in 1.0.1), so no blueprint names
+        # them any more
         table = sm.relied_on_table(SPEC.read_text(encoding="utf-8"))
-        for fact_id in ("fractured-not-removed", "desecrated-unfracturable"):
+        for fact_id in ("fractured-not-removed", "desecrated-unfracturable", "jawbone-new-weapons"):
             with self.subTest(fact=fact_id):
                 self.assertNotIn(fact_id, table)
                 for bp in sm.BLUEPRINTS.values():
@@ -1355,8 +1394,10 @@ class Spec(unittest.TestCase):
 
     def test_v2_blueprints_cover_all_28_classes(self):
         # 1.0.2: the bone routes name every class the data covers, the
-        # swords, Daggers, Traps (jawbone-new-weapons) and Jewels
-        # (rare-jewel-two-two) included; the model's lists follow the files
+        # swords, Daggers, Traps and Jewels included; the model's lists
+        # follow the files. That a rare jewel holds two and two is named
+        # (rare-jewel-two-two); that a jawbone covers the new weapon classes
+        # is documented since the game's patch 1.0.1 (jawbone-new-weapons)
         index = json.loads((ROOT / "apps" / "crafting-helper" / "data" / "index.json").read_text(encoding="utf-8"))
         every = {c["class"] for c in index["classes"]}
         self.assertEqual(len(every), 28)
@@ -1367,12 +1408,14 @@ class Spec(unittest.TestCase):
             with self.subTest(blueprint=bp_id):
                 bp = sm.BLUEPRINTS[bp_id]
                 self.assertEqual(set(bp.classes), every)
-                self.assertLessEqual({"jawbone-new-weapons", "rare-jewel-two-two"}, set(bp.relies_on))
+                self.assertIn("rare-jewel-two-two", bp.relies_on)
+                self.assertNotIn("jawbone-new-weapons", bp.relies_on)
         for name in V2 + ["fracture-first", "full-rare-desecration-rescue"]:
             with self.subTest(shipped=name):
                 shipped = tomllib.loads((BLUEPRINT_DIR / f"{name}.toml").read_text(encoding="utf-8"))
                 self.assertEqual(set(shipped["classes"]), every)
-                self.assertLessEqual({"jawbone-new-weapons", "rare-jewel-two-two"}, set(shipped["relies_on"]))
+                self.assertIn("rare-jewel-two-two", shipped["relies_on"])
+                self.assertNotIn("jawbone-new-weapons", shipped["relies_on"])
         # the two cases on the new classes: no v2 blueprint refuses the class
         for case_id in ("sword-rare-clean-last-desecration", "jewel-rare-clean-last-desecration"):
             c = case(case_id)

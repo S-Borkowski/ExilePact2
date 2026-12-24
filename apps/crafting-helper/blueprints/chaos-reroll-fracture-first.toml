@@ -67,7 +67,6 @@ relies_on = [
     "fracture-count-excludes-unfracturable",
     "fracture-equally-likely",
     "fracture-any-class",
-    "jawbone-new-weapons",
     "void-flux-cold-tiers",
     "bench-mark-unfracturable",
 ]
