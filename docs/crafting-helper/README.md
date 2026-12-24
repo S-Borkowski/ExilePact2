@@ -4007,7 +4007,10 @@ the helper now looks for an omen that sends the removal to the other side.
   tried in Craft of Exile 2's simulator, not in the game; so were Omen of
   Whittling with each Erasure omen, and past a fractured modifier, the
   size of Omen of Catalysing Exaltation's favour and the number of catalysts
-  it takes. If the game does something else, please report it.
+  it takes. That an essence or alloy can take an unrevealed modifier was also
+  tried only in the simulator, with Essence of Hysteria and Swift Alloy, and
+  the Survival chance assumes each modifier is equally likely to go, which is
+  not established. If the game does something else, please report it.
 
 ### 1.0.6
 

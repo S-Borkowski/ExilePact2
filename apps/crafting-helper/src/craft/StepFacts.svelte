@@ -4,7 +4,7 @@
   // step may place, as Rust sent them; none for a step that places none),
   // the "Uses" line (currency, then omens), the odds as
   // Rust wrote them (`odds unknown: <reason>` kept whole, never a blank or a
-  // dash), on an essence swap that may take an unrevealed desecrated
+  // dash), on an essence or alloy swap that may take an unrevealed desecrated
   // modifier the survival line under the odds (its chance, and what to do
   // if it stays and if it goes, as Rust wrote it), on a reveal before a
   // same-side exalt the blocker line under the

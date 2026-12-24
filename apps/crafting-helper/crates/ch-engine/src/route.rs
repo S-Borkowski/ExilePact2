@@ -133,7 +133,8 @@ pub struct StepView {
     /// last-target desecration"). The app's Fallback line.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instead_of_desecration: Option<String>,
-    /// State order: an essence swap's removal, what it may take and, when
+    /// State order: an essence's or alloy's swap removal (never a liquid
+    /// emotion's), what it may take and, when
     /// that includes an unrevealed desecrated modifier, the chance it
     /// survives and the step the route takes next if it stays and if it
     /// goes (docs/models/crafting-slots-spec.md, "The essence swap and an

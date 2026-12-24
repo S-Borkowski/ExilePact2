@@ -358,7 +358,7 @@ export interface StepLineView {
    */
   blocker: string | null;
   /**
-   * On an essence swap whose removal may take an unrevealed desecrated
+   * On an essence or alloy swap whose removal may take an unrevealed desecrated
    * modifier: the chance it survives and what to do if it stays and if it
    * goes, in Rust's words; null on every other step.
    */

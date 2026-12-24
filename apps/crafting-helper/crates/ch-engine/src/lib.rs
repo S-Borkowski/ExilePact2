@@ -104,8 +104,9 @@
 //!   if the target is not offered, each with the exalt's chance of a target
 //!   before and after ([`BlockerAdvice`]); the route keeps that modifier
 //!   through the exalt (Omen of Light waits for it).
-//! - State order's essence swap: a [`StepView`] whose action is a Perfect or
-//!   special essence carries its removal ([`EssenceSwap`]): what it may take
+//! - State order's essence or alloy swap: a [`StepView`] whose action is a
+//!   Perfect or special essence, or an alloy, carries its removal
+//!   ([`EssenceSwap`]): what it may take
 //!   and, when that includes an unrevealed desecrated modifier, the chance
 //!   it survives and the step the route takes next if it stays and if it
 //!   goes ([`Survival`]).
