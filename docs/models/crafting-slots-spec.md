@@ -1969,9 +1969,10 @@ its test fails when a catalogued bone has no entry here.
 Added 2026-12-17 (the owner's request for 1.0.1). A **swap currency**
 removes a random modifier and then adds a known one: a Perfect essence, a
 corrupted essence (Hysteria, Delirium, Horror, Insanity, the Abyss, the
-Breach), an alloy or a liquid emotion. A **conflict** is a modifier on the
-item that shares a family with the modifier the currency adds
-(`family-excludes`): any tier of it, the target's own lower tier included.
+Breach, the Sanguar and Bloodbound Essence), an alloy or a liquid emotion. A
+**conflict** is a modifier on the item that shares a family with the modifier
+the currency adds (`family-excludes`): any tier of it, the target's own lower
+tier included.
 
 **The question and its answer.** The owner's claim was that such a
 currency must then remove the conflicting modifier, which would make the

@@ -4048,8 +4048,8 @@ sends the removal to the other side.
   - On rings, increased Fire, Cold, Lightning and Chaos Damage now roll half
     as often again, and Life Regeneration a fifth less often. Other ring
     modifiers are a little rarer when the added modifier can be on either
-    side: a life modifier on a rare ring with no modifiers at item level 82 is
-    about 12.1% instead of 13.3%. Where only a prefix can be added, other
+    side: maximum Life on a rare ring with no modifiers at item level 82 is
+    about 4.8% instead of 5.0%. Where only a prefix can be added, other
     prefixes are rarer too; where only a suffix can, other suffixes are
     slightly more common.
   - On amulets, Life Regeneration rolls a fifth less often, and Cast Speed a
