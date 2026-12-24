@@ -402,7 +402,7 @@ class Patched(Coe2WeightsTestCase):
     def check(self) -> tuple[int, str]:
         return self.run_tool("check", "--data", str(self.data), "--report", str(self.report))
 
-    def test_only_what_the_table_backs_exactly_is_patched(self):
+    def test_a_patch_backed_difference_is_its_own_category(self):
         rows = self.rows()
         fire = rows[("Rings", "all", FIRE, 1)]
         self.assertEqual((fire["category"], fire["poe2db"], fire["coe2"], fire["patch"]),

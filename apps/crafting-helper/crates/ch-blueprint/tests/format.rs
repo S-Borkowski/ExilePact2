@@ -171,7 +171,8 @@ fn omen_must_fit_its_currency() {
             "{shown}:17:10: step `slam`: `omen-of-whittling` does not modify `exalted-orb` (it modifies chaos-orb, greater-chaos-orb, perfect-chaos-orb)"
         )]
     );
-    // Crystallisation fits a Perfect essence and an alloy, not a Lesser one.
+    // Crystallisation fits a Perfect essence, a corrupted one and an alloy,
+    // not a Lesser one.
     let fits = |currency: &str| {
         step_errors(&format!(
             "id = \"e\"\nsay = \"Essence\"\ngoal = \"add-wanted\"\nbind = \"essence\"\non_miss = \"next\"\n[[step.action]]\ncurrency = \"{currency}\"\nomens = [\"omen-of-sinistral-crystallisation\"]"
@@ -179,7 +180,9 @@ fn omen_must_fit_its_currency() {
     };
     assert_eq!(fits("perfect-essence-of-the-body"), Vec::<String>::new());
     assert_eq!(fits("runic-alloy"), Vec::<String>::new());
-    assert_eq!(fits("essence-of-hysteria"), Vec::<String>::new());
+    for corrupted in ["essence-of-hysteria", "essence-of-the-sanguar", "bloodbound-essence"] {
+        assert_eq!(fits(corrupted), Vec::<String>::new(), "{corrupted}");
+    }
     assert_eq!(fits("lesser-essence-of-the-body").len(), 1);
     // Abyssal Echoes fits the reveal, the lords fit the bones.
     assert_eq!(
@@ -1032,7 +1035,7 @@ fn new_classes_take_their_item_groups() {
 fn mark_currencies() -> (Vec<&'static str>, Vec<&'static str>) {
     let marks = catalogue::CATALOGUE.iter().filter(|e| e.effect == ch_blueprint::Effect::Mark);
     let (known, unread): (Vec<_>, Vec<_>) = marks.partition(|e| e.mark.is_some());
-    assert_eq!((known.len(), unread.len()), (14, 4));
+    assert_eq!((known.len(), unread.len()), (14, 3));
     let ids = |list: Vec<&'static catalogue::Entry>| list.iter().map(|e| e.id).collect();
     (ids(known), ids(unread))
 }
@@ -1135,15 +1138,11 @@ fn a_mark_currency_is_refused_on_every_other_goal() {
 }
 
 #[test]
-fn upgrading_forgemarks_and_bloodstone_of_sevira_stay_refused() {
+fn upgrading_forgemark_currencies_stay_refused() {
     let (_, unread) = mark_currencies();
-    assert_eq!(unread, ["sanguar-resin", "sanguar-thread", "sanguar-oil", "bloodstone-of-sevira"]);
+    assert_eq!(unread, ["sanguar-resin", "sanguar-thread", "sanguar-oil"]);
     for id in unread {
-        let reason = if id == "bloodstone-of-sevira" {
-            "no effect text is known for it"
-        } else {
-            "its text does not say which modifier it stands for"
-        };
+        let reason = "its text does not say which modifier it stands for";
         for goal in ["mark", "last-resort", "forge", "manual", "fill", "fracture", "add-wanted", "remove-unwanted"] {
             let list = state_step_errors(goal, "", id);
             assert_eq!(list.len(), 1, "{id} {goal}: {list:#?}");
@@ -1231,9 +1230,11 @@ fn each_mark_currency_names_its_classes_and_levels() {
     ];
     let komaki = [
         "Bows", "Crossbows", "Daggers", "One Hand Maces", "One Hand Swords", "Quarterstaves", "Spears", "Staves",
-        "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Wands",
+        "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Wands", "Sceptres",
     ];
-    let eldra = ["Body Armours", "Boots", "Gloves", "Helmets"];
+    let eldra = [
+        "Body Armours", "Boots", "Gloves", "Helmets", "Tower Shields", "Crest Shields", "Targes", "Bucklers", "Foci",
+    ];
     let (gold, sevira) = (["Amulets", "Rings"], ["Amulets", "Belts"]);
     // Id, mark, classes, minimum modifier level, lowest and highest item level.
     type Row<'a> = (&'a str, catalogue::MarkKind, &'a [&'a str], Option<u32>, Option<u32>, Option<u32>);
@@ -1270,7 +1271,7 @@ fn each_mark_currency_names_its_classes_and_levels() {
         assert_eq!(mark.classes.len(), classes.len(), "{id}: a class that is not the data's, or twice");
     }
 
-    // The table is every currency that leaves a known mark. The four others
+    // The table is every currency that leaves a known mark. The three others
     // of the effect keep the data they had and say no more.
     let named: Vec<&str> = table.iter().map(|row| row.0).collect();
     for e in catalogue::CATALOGUE {
@@ -1280,7 +1281,6 @@ fn each_mark_currency_names_its_classes_and_levels() {
         ("sanguar-resin", Some(35)),
         ("sanguar-thread", Some(35)),
         ("sanguar-oil", Some(35)),
-        ("bloodstone-of-sevira", None),
     ] {
         let e = catalogue::entry(id).unwrap();
         assert_eq!(e.effect, ch_blueprint::Effect::Mark, "{id}");
@@ -1365,4 +1365,23 @@ fn every_flux_is_in_the_flux_table() {
         }
     }
     assert!(catalogue::flux_spec("chaos-orb").is_none());
+}
+
+/// The two essences of the game's patch 1.0.1 add a modifier to a rare item
+/// and remove one, as the corrupted essences do, though only one is named
+/// `essence-of-`: a swap, with the Crystallisation omens.
+#[test]
+fn the_essences_of_1_0_1_swap_like_the_corrupted_ones() {
+    let hysteria = data_backed("essence-of-hysteria").unwrap();
+    assert_eq!(hysteria.effect, catalogue::Effect::Swap);
+    for id in ["essence-of-the-sanguar", "bloodbound-essence"] {
+        assert_eq!(data_backed(id), Some(hysteria), "{id}");
+        assert!(catalogue::UNTRIED_ESSENCES.contains(&id), "{id}");
+    }
+    assert!(hysteria.takes_crystallisation());
+    assert!(!catalogue::UNTRIED_ESSENCES.contains(&"essence-of-hysteria"));
+    // The control: a plain essence only upgrades, and a name nothing lists is
+    // no essence.
+    assert_ne!(data_backed("essence-of-the-body"), Some(hysteria));
+    assert_eq!(data_backed("bloodbound-essences"), None);
 }

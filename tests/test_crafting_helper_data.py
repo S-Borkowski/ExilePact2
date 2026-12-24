@@ -5,7 +5,7 @@ synthetic pages; this module holds the files actually shipped to the same
 rules, plus the facts about the real pages the milestone pins: the 28 item
 classes of the class table and their variant counts, every page's source on
 poe2db.tw with an ISO fetch date, the Gloves life prefix and the essence that
-adds it, the jewels' weights and liquid emotions, the 20 classes with
+adds it, the jewels' weights and liquid emotions, the 26 classes with
 Bloodforged modifiers, and that every currency the helper's catalogue names
 is on poe2db's item lists. Each rule keeps a negative control beside it: the
 same file with one defect fails the check.
@@ -130,10 +130,11 @@ class ShippedData(unittest.TestCase):
 
     def test_weight_labels(self):
         # Desecrated rows never carry a real weight, and the normal rows of
-        # every jewel page and of the seven 1.0 classes are all 1: labelled,
-        # never shipped as spawn.
+        # every jewel page and of six of the seven 1.0 classes are all 1:
+        # labelled, never shipped as spawn. poe2db weighs the seventh,
+        # Daggers, since its fetch of 2026-12-24.
         unweighted = {"Jewels", "Tower Shields", "Crest Shields", "Targes", "One Hand Swords", "Two Hand Swords",
-                      "Daggers", "Traps"}
+                      "Traps"}
         for name, data in self.files.items():
             for page in data["pages"]:
                 with self.subTest(item_class=name, variant=page["variant"]):
@@ -213,10 +214,12 @@ class ShippedData(unittest.TestCase):
 
     def test_every_vial_class_lists_bloodforged_modifiers(self):
         # The classes the four Bloodvials work on, and no other, each on
-        # every one of its pages.
+        # every one of its pages: all but Jewels and Quivers since 1.0.1.
         vials = {"Bows", "Crossbows", "Daggers", "One Hand Maces", "One Hand Swords", "Quarterstaves", "Spears",
                  "Staves", "Talismans", "Traps", "Two Hand Maces", "Two Hand Swords", "Wands", "Body Armours",
-                 "Boots", "Gloves", "Helmets", "Amulets", "Rings", "Belts"}
+                 "Boots", "Gloves", "Helmets", "Amulets", "Rings", "Belts", "Tower Shields", "Crest Shields",
+                 "Targes", "Bucklers", "Foci", "Sceptres"}
+        self.assertEqual(set(self.files) - vials, {"Jewels", "Quivers"})
         listed = {name: data["bloodforged"] for name, data in self.files.items()}
         self.assertEqual({name for name, mods in listed.items() if mods}, vials)
         for name in vials:
@@ -258,11 +261,13 @@ class ShippedData(unittest.TestCase):
             "int", {"mod": "no-such-mod", "tier": 1})))
         self.assertTrue(broken(lambda d: d.__setitem__("class", "Boots")))
 
-    def test_every_override_row_names_a_placeholder_tier_of_the_data(self):
+    def test_every_override_row_names_a_placeholder_or_a_patched_tier(self):
         # weight-overrides.json, as `weight_overrides import` wrote it: each
-        # row a tier of a class file's ordinary pool that poe2db shows only
-        # its placeholder for, the site's weight beside poe2db's 1, and no
-        # jewel (no source has a jewel weight).
+        # row a tier of a class file's ordinary pool, the site's weight
+        # beside poe2db's, and no jewel (no source has a jewel weight).
+        # poe2db shows only its placeholder for the tier, or, where the row
+        # names a patch, a weight from before it that the reviewed table's
+        # percent turns into the site's.
         text, shipped = _read(DATA / poe2db.OVERRIDES_FILE)
         self.assertEqual(weight_overrides.check_file(shipped, text, self.files), [])
         rows = shipped["rows"]
@@ -271,12 +276,24 @@ class ShippedData(unittest.TestCase):
                         for name, data in self.files.items() for m in data["mods"] if m["section"] == "normal"
                         for variant, tiers in m["tiers"].items() for t in tiers
                         if t["weight"] == poe2db.PLACEHOLDER_WEIGHT}
+        percents = {(p["patch"], c["class"], mod): c["percent"]
+                    for p in weight_overrides.PATCHES for c in p["changes"] for mod in c["mods"]}
+        patched = [row for row in rows if "patch" in row]
+        self.assertTrue(patched)
         for row in rows:
-            self.assertIn((row["class"], row["variant"], row["mod"], row["tier"]), placeholders, row)
-            self.assertEqual(row["poe2db"], poe2db.PLACEHOLDER_WEIGHT, row)
+            key = (row["class"], row["variant"], row["mod"], row["tier"])
+            if row in patched:
+                percent = percents[row["patch"], row["class"], row["mod"]]
+                self.assertNotIn(key, placeholders, row)
+                self.assertEqual(row["weight"] * 100, row["poe2db"] * percent, row)
+            else:
+                self.assertIn(key, placeholders, row)
+                self.assertEqual(row["poe2db"], poe2db.PLACEHOLDER_WEIGHT, row)
             self.assertGreater(row["weight"], poe2db.PLACEHOLDER_WEIGHT, row)
             self.assertEqual(row["source"], "Craft of Exile 2", row)
             self.assertNotEqual(row["class"], "Jewels", row)
+        # Every change the table lists is in the file.
+        self.assertEqual({(row["patch"], row["class"], row["mod"]) for row in patched}, set(percents))
         # Negative control: a row moved onto a tier with a real weight fails.
         real = next((name, variant, m["id"], t["tier"])
                     for name, data in self.files.items() for m in data["mods"] if m["section"] == "normal"
@@ -333,7 +350,7 @@ class ShippedTradeStats(unittest.TestCase):
         self.assertLess(trade_stats.coverage(empty)["searchable"], floor)
 
     def test_fractured_ids_cover_the_searchable_modifiers(self):
-        """The 2026-12-17 list has a fractured entry for 922 of the 923 mapped modifiers.
+        """The 2026-12-17 list has a fractured entry for 923 of the 924 mapped modifiers.
 
         The one without is `Recover #% of maximum Mana on Kill` (Jewels),
         which the site lists under no fractured id. A refresh that loses more

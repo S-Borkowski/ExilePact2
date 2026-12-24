@@ -305,7 +305,7 @@ class Patched(WeightOverridesTestCase):
         return (weight_overrides.check_file(data, poe2db.dumps(data), classes),
                 poe2db.check_overrides(data, classes))
 
-    def test_the_file_contract(self):
+    def test_a_patch_row_replaces_a_stale_real_weight(self):
         self.assertEqual(list(self.good), ["schema", "source_note", "patches", "rows"])
         self.assertEqual(self.good["schema"], 1)
         self.assertEqual(self.good["patches"], weight_overrides.PATCHES)
@@ -321,6 +321,19 @@ class Patched(WeightOverridesTestCase):
         self.assertIn("3 rows carry patch", self.good["source_note"])
         self.assertEqual(self.both(self.good), ([], []))
         self.assertEqual(self.run_tool("check"), (0, "%s: clean\n" % self.shipped))
+
+    def test_a_real_weight_without_a_patch_is_still_refused(self):
+        # The same change with nothing to back it, in the import and in both
+        # checks of a file that holds it.
+        before = self.shipped.read_bytes()
+        code, out = self.import_rows(GOOD_ROWS + [research_row("Rings", FIRE, 1, 750, poe2db_weight=500)])
+        self.assertEqual(code, 1, out)
+        self.assertIn("not its placeholder", out)
+        self.assertEqual(self.shipped.read_bytes(), before)
+        data = copy.deepcopy(self.good)
+        self.row(data).pop("patch")
+        for problems in self.both(data):
+            self.assertTrue(any("not the placeholder 1" in p and FIRE in p for p in problems), problems)
 
     def test_the_reviewed_table(self):
         self.assertEqual([(p["patch"], c["class"], sorted(c["mods"]), c["percent"])
@@ -363,7 +376,7 @@ class Patched(WeightOverridesTestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("not a real weight", out)
 
-    def test_both_checks_refuse_what_the_table_does_not_back(self):
+    def test_a_patch_row_that_does_not_prove_its_change_is_refused(self):
         def aim(data, **values):
             self.row(data).update(values)
 
@@ -403,7 +416,7 @@ class Patched(WeightOverridesTestCase):
             self.assertIn("Rings all %s T1" % FIRE, problems[0])
             self.assertIn("150 percent", problems[0])
 
-    def test_poe2db_moving_its_weight_fails_the_row(self):
+    def test_a_patch_row_misfits_once_poe2db_moves(self):
         moved = copy.deepcopy(self.classes)
         fire = next(m for m in moved["Rings"]["mods"] if m["id"] == FIRE)
         fire["tiers"]["all"][0]["weight"] = 750

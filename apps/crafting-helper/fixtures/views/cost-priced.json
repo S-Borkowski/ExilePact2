@@ -1916,7 +1916,7 @@
         "route": {
           "blueprint": "chaos-reroll",
           "chance": "certain",
-          "chance_detail": "That the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_detail": "That the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-24; pre-1.0 weights from poe2db fetched 2026-12-24).",
           "chance_words": "always finishes (misses are retried)",
           "cost": {
             "amounts": [
@@ -1925,7 +1925,7 @@
                 "unit": "Chaos"
               },
               {
-                "amount": "2",
+                "amount": "5",
                 "unit": "Exalted"
               }
             ],
@@ -1941,16 +1941,16 @@
               {
                 "name": "Perfect Chaos Orb",
                 "price": "3 Exalted Orbs",
-                "share": "68 Exalted Orbs",
-                "uses": "23"
+                "share": "71 Exalted Orbs",
+                "uses": "24"
               }
             ],
             "complete": true,
             "detail": [
               "The base is not counted.",
-              "(weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)"
+              "(weights from Craft of Exile 2 read 2026-12-24; pre-1.0 weights from poe2db fetched 2026-12-24)"
             ],
-            "text": "9 Chaos, 2 Exalted per attempt",
+            "text": "9 Chaos, 5 Exalted per attempt",
             "thin": "Thinly traded in the hour: Perfect Chaos Orb (4 traded)."
           },
           "name": "Annul down, then Chaos Orb the last one",
@@ -1998,26 +1998,26 @@
             },
             {
               "blocker": null,
-              "cost": "8 Chaos, 4 Exalted on average",
+              "cost": "8 Chaos, 7 Exalted on average",
               "fallback": null,
               "id": "reroll",
               "instruction": "Chaos Orb until the one unfractured modifier is a target",
               "note": null,
               "number": 3,
-              "odds": "~4.4%",
-              "odds_detail": "2000 of 45200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 62 tier weights from Craft of Exile 2 read 2026-12-17, the replaced modifier's family counted as rollable (chaos-replacement-family: simulator (Craft of Exile 2), not measured in game), on any side with a free slot (chaos-replacement-side: not established), if the earlier steps hit",
+              "odds": "~4.3%",
+              "odds_detail": "2000 of 47000 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 11 of 62 tier weights from Craft of Exile 2 read 2026-12-24, the replaced modifier's family counted as rollable (chaos-replacement-family: simulator (Craft of Exile 2), not measured in game), on any side with a free slot (chaos-replacement-side: not established), if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
               "survival": null,
               "targets": [],
-              "tries": "On average 23 tries.",
+              "tries": "On average 24 tries.",
               "uses": [
                 "Perfect Chaos Orb"
               ]
             }
           ],
-          "uses": "On average per attempt: 2 Orb of Annulment, 23 Perfect Chaos Orb."
+          "uses": "On average per attempt: 2 Orb of Annulment, 24 Perfect Chaos Orb."
         },
         "route_number": 7,
         "routes": [
@@ -2114,7 +2114,7 @@
     "league": "Conquerors of Wraeclast",
     "league_changed": false,
     "line": "Prices: Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17.",
-    "priced": 237,
+    "priced": 238,
     "state": "ready"
   },
   "status": {

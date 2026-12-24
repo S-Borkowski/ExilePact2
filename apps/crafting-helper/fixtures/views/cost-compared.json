@@ -1530,7 +1530,7 @@
         "route": {
           "blueprint": "chaos-reroll",
           "chance": "certain",
-          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: a step reached after a miss has estimated odds; weights from Craft of Exile 2 read 2026-12-24; pre-1.0 weights from poe2db fetched 2026-12-24).",
           "chance_words": "always finishes (misses are retried)",
           "cost": {
             "amounts": [
@@ -1604,7 +1604,7 @@
             "complete": true,
             "detail": [
               "The base is not counted.",
-              "(an estimate: a step reached after a miss has estimated odds; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17)"
+              "(an estimate: a step reached after a miss has estimated odds; weights from Craft of Exile 2 read 2026-12-24; pre-1.0 weights from poe2db fetched 2026-12-24)"
             ],
             "text": "1 Divine, 1 Exalted per attempt",
             "thin": null
@@ -1683,7 +1683,7 @@
               "note": null,
               "number": 4,
               "odds": "~49%",
-              "odds_detail": "7000 of 14200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 15 tier weights from Craft of Exile 2 read 2026-12-17, for each of the two modifiers added, if the earlier steps hit",
+              "odds_detail": "7000 of 14200 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 2 of 15 tier weights from Craft of Exile 2 read 2026-12-24, for each of the two modifiers added, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1800,7 +1800,7 @@
     "league": "Conquerors of Wraeclast",
     "league_changed": false,
     "line": "Prices: Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17.",
-    "priced": 237,
+    "priced": 238,
     "state": "ready"
   },
   "status": {

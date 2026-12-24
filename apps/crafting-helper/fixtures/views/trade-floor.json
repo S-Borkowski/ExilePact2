@@ -1900,8 +1900,8 @@
               "instruction": "Chaos Orb for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
               "note": null,
               "number": 1,
-              "odds": "~4.4%",
-              "odds_detail": "(6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (2 of 2 removable modifiers are not wanted)",
+              "odds": "~4.2%",
+              "odds_detail": "(6000 of 141950 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 36 of 178 tier weights from Craft of Exile 2 read 2026-12-24) times (2 of 2 removable modifiers are not wanted)",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1923,8 +1923,8 @@
               "instruction": "Chaos Orb with Omen of Whittling for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
               "note": null,
               "number": 2,
-              "odds": "~4.4%",
-              "odds_detail": "(6000 of 137350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 178 tier weights from Craft of Exile 2 read 2026-12-17) times (the lowest modifier level (33) is unique)",
+              "odds": "~4.2%",
+              "odds_detail": "(6000 of 141950 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 36 of 178 tier weights from Craft of Exile 2 read 2026-12-24) times (the lowest modifier level (33) is unique)",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1971,8 +1971,8 @@
               "instruction": "Reveal at the Well of Souls for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
               "note": null,
               "number": 4,
-              "odds": "~14%",
-              "odds_detail": "an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 7.51% of the time (6000 of 79850 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 90 tier weights from Craft of Exile 2 read 2026-12-17); rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights",
+              "odds": "~15%",
+              "odds_detail": "an estimate: the first option one of 13 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 7.65% of the time (6000 of 78450 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 12 of 90 tier weights from Craft of Exile 2 read 2026-12-24); rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -2222,18 +2222,22 @@
       "Runeforged Weaver Leggings",
       "Runeforged Wrapped Sandals",
       "Runemastered Ancient Leggings",
+      "Runemastered Bold Sabatons",
       "Runemastered Braced Sabatons",
       "Runemastered Bronze Greaves",
       "Runemastered Cinched Boots",
       "Runemastered Covered Sabatons",
       "Runemastered Embossed Boots",
       "Runemastered Feathered Sandals",
+      "Runemastered Frayed Shoes",
       "Runemastered Hunting Shoes",
       "Runemastered Iron Greaves",
       "Runemastered Laced Boots",
       "Runemastered Lattice Sandals",
       "Runemastered Lizardscale Boots",
       "Runemastered Mail Sabatons",
+      "Runemastered Monument Greaves",
+      "Runemastered Reefsteel Greaves",
       "Runemastered Rough Greaves",
       "Runemastered Secured Leggings",
       "Runemastered Silk Slippers",
@@ -2373,7 +2377,7 @@
         "side": "prefix",
         "text": "#% increased Energy Shield",
         "weight": "6.3",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2416,7 +2420,7 @@
         "side": "prefix",
         "text": "#% increased Movement Speed",
         "weight": "22.0",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2463,7 +2467,7 @@
         "side": "prefix",
         "text": "+# to maximum Energy Shield",
         "weight": "6.3",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2518,7 +2522,7 @@
         "side": "prefix",
         "text": "+# to maximum Life",
         "weight": "4.9",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2573,7 +2577,7 @@
         "side": "prefix",
         "text": "+# to maximum Mana",
         "weight": "4.9",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       }
     ],
@@ -2654,7 +2658,7 @@
         "side": "suffix",
         "text": "# Life Regeneration per second",
         "weight": "8.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2677,7 +2681,7 @@
         "side": "suffix",
         "text": "#% increased Energy Shield Recharge Rate",
         "weight": "65.5",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2708,7 +2712,7 @@
         "side": "suffix",
         "text": "#% increased Rarity of Items found",
         "weight": "21.9",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2747,7 +2751,7 @@
         "side": "suffix",
         "text": "#% reduced Chill Duration on you",
         "weight": "26.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2786,7 +2790,7 @@
         "side": "suffix",
         "text": "#% reduced Freeze Duration on you",
         "weight": "26.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2825,7 +2829,7 @@
         "side": "suffix",
         "text": "#% reduced Shock duration on you",
         "weight": "26.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2876,7 +2880,7 @@
         "side": "suffix",
         "text": "+# to Intelligence",
         "weight": "8.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2939,7 +2943,7 @@
         "side": "suffix",
         "text": "+# to Stun Threshold",
         "weight": "7.4",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2982,7 +2986,7 @@
         "side": "suffix",
         "text": "+#% to Chaos Resistance",
         "weight": "43.7",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3033,7 +3037,7 @@
         "side": "suffix",
         "text": "+#% to Cold Resistance",
         "weight": "8.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3084,7 +3088,7 @@
         "side": "suffix",
         "text": "+#% to Fire Resistance",
         "weight": "8.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3135,7 +3139,7 @@
         "side": "suffix",
         "text": "+#% to Lightning Resistance",
         "weight": "8.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24",
         "weight_source": "spawn"
       }
     ],

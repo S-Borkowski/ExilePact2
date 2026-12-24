@@ -26,7 +26,7 @@
 //! essence's or alloy's: the affix name an item's header shows for it is not
 //! established, so the join decides by values.
 //!
-//! Counted on the shipped data, 2026-12-24: 80 essence modifiers in 20
+//! Counted on the shipped data, 2026-12-24: 93 essence modifiers in 20
 //! classes and 122 alloy modifiers in the 27 classes other than Jewels, no
 //! two of a class sharing a side and lines. Five alloy entries stay out: four
 //! have a pool modifier's lines (Mystic and Prismatic Alloy on Staves and

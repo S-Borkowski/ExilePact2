@@ -234,3 +234,84 @@ fn an_essence_only_target_takes_the_omen_where_only_it_is_safe() {
         assert!(matches!(why.reason, Rejection::RouteCannotFinish { .. }), "{bp}: {:?}", why.reason);
     }
 }
+
+/// A rare of `class` at item level 82 with `mods`, in the measured advanced
+/// layout.
+fn rare(class: &str, base: &str, mods: &[&str]) -> ch_item::Item {
+    common::parse(&format!(
+        "Item Class: {class}\nRarity: Rare\nDoom Loop\n{base}\n--------\nItem Level: 82\n--------\n{}",
+        mods.concat()
+    ))
+}
+
+/// The essences of the game's patch 1.0.1 have a modifier each that nothing
+/// else adds: Bloodbound Essence on the martial weapons, Essence of the
+/// Sanguar on Wands and Staves. The general routes place both with the
+/// swap, with a Crystallisation omen only where it alone keeps the removal
+/// off the target, and the basis says that no try used this essence.
+#[test]
+fn the_general_routes_place_bloodbound_essences_modifier() {
+    const BLOODBOUND: &str = "essence-suffix-bloodbound-essence";
+    const SANGUAR: &str = "essence-suffix-essence-of-the-sanguar";
+    const PHYS: &str = "{ Prefix Modifier \"Heavy\" (Tier: 8) — Damage, Physical, Attack }\n\
+        45(40-49)% increased Physical Damage\n";
+    const WAND_MANA: &str = "{ Prefix Modifier \"Beryl\" (Tier: 11) — Mana }\n+12(10-14) to maximum Mana\n";
+    const DEX: &str = "{ Suffix Modifier \"of the Mongoose\" (Tier: 8) — Attribute }\n+6(5-8) to Dexterity\n";
+    const STR: &str = "{ Suffix Modifier \"of the Brute\" (Tier: 8) — Attribute }\n+6(5-8) to Strength\n";
+    const INT: &str = "{ Suffix Modifier \"of the Pupil\" (Tier: 8) — Attribute }\n+6(5-8) to Intelligence\n";
+    const LIFE_KILL: &str =
+        "{ Suffix Modifier \"of Success\" (Tier: 8) — Life }\nGain 5(4-6) Life per enemy killed\n";
+    const MANA_KILL: &str =
+        "{ Suffix Modifier \"of Absorption\" (Tier: 8) — Mana }\nGain 3(2-3) Mana per enemy killed\n";
+    let phys = ("prefix-increased-physical-damage", Some(8));
+    let cases = [
+        ("Spears", "Akoyan Spear", PHYS, [DEX, STR, LIFE_KILL], phys, BLOODBOUND, "bloodbound-essence"),
+        ("Bows", "Adherent Bow", PHYS, [DEX, LIFE_KILL, MANA_KILL], phys, BLOODBOUND, "bloodbound-essence"),
+        (
+            "Wands",
+            "Acrid Wand",
+            WAND_MANA,
+            [INT, LIFE_KILL, MANA_KILL],
+            (MANA, Some(11)),
+            SANGUAR,
+            "essence-of-the-sanguar",
+        ),
+    ];
+    for (class, base, prefix, suffixes, kept, target, essence) in cases {
+        let list = targets(&[kept, (target, None)]);
+        let on = |suffixes: &[&str], block: &[&str]| {
+            let mods: Vec<&str> = [prefix].iter().chain(suffixes).copied().collect();
+            shipped()
+                .plan(&rare(class, base, &mods), &list, &common::blocked(block))
+                .unwrap_or_else(|e| panic!("{class}: the engine refuses it: {e}"))
+        };
+        // One unwanted suffix: a plain swap could take the target prefix, so
+        // the omen keeps it on the suffix side.
+        let plan = on(&suffixes[..1], &[]);
+        for bp in on_a_rare() {
+            let route = route(&plan, bp);
+            assert!(route.complete, "{class} {bp}");
+            let swap = ("swap".to_string(), essence.to_string(), vec![DEXTRAL.to_string()]);
+            assert_eq!(placed_by(route, target), [swap], "{class} {bp}");
+            let step = &route.steps[0];
+            assert_eq!(step.placed, Some(Placed::Certain), "{class} {bp}");
+            let says = basis(step);
+            for part in [
+                "the only way it is added",
+                "crystallisation-special-essences: not established for this essence",
+            ] {
+                assert!(says.contains(part), "{class} {bp}: {part}: {says}");
+            }
+        }
+        // Three: the essence's own side is full, so a suffix goes in any
+        // case and no omen is spent.
+        let plan = on(&suffixes, &[]);
+        for bp in on_a_rare() {
+            let by = placed_by(route(&plan, bp), target);
+            assert_eq!(by, [("swap".into(), essence.into(), vec![])], "{class} {bp}");
+        }
+        // Nothing else places it: with the essence blocked no route does.
+        let plan = on(&suffixes[..1], &[essence]);
+        assert!(plan.routes.iter().all(|r| r.order == Order::Listed && placed_by(r, target).is_empty()));
+    }
+}

@@ -288,7 +288,7 @@ fn reveal_beside_an_overridden_modifier_names_both_sources() {
         "{odds}"
     );
     assert!(
-        odds.contains("tier weights from Craft of Exile 2 read 2026-12-17"),
+        odds.contains("tier weights from Craft of Exile 2 read 20"),
         "{odds}"
     );
     assert!(odds.contains("reveal-ordinary-exalt-weights"), "{odds}");

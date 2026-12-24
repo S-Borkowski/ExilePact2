@@ -7,7 +7,7 @@
     {
       "variant": "ruby",
       "url": "https://poe2db.tw/us/Ruby",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -25,7 +25,7 @@
     {
       "variant": "emerald",
       "url": "https://poe2db.tw/us/Emerald",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -43,7 +43,7 @@
     {
       "variant": "sapphire",
       "url": "https://poe2db.tw/us/Sapphire",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -61,7 +61,7 @@
     {
       "variant": "diamond",
       "url": "https://poe2db.tw/us/Diamond",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -79,7 +79,7 @@
     {
       "variant": "time-lost-ruby",
       "url": "https://poe2db.tw/us/Time-Lost_Ruby",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -97,7 +97,7 @@
     {
       "variant": "time-lost-emerald",
       "url": "https://poe2db.tw/us/Time-Lost_Emerald",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -115,7 +115,7 @@
     {
       "variant": "time-lost-sapphire",
       "url": "https://poe2db.tw/us/Time-Lost_Sapphire",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"
@@ -133,7 +133,7 @@
     {
       "variant": "time-lost-diamond",
       "url": "https://poe2db.tw/us/Time-Lost_Diamond",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "not-established",
         "desecrated": "not-established"

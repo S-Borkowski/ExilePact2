@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_note": "Base item ids from poe2db's item pages (poe2db.tw; its wiki content is CC BY-NC-SA 3.0), each read from the page's own Type row on the row's read date; an id is the game's identifier for the item, by Grinding Gear Games. `seen` says whether the id was a market key in one recorded hour of GGG's Currency Exchange feed, and is null when no hour was given. An item without an id says why.",
+  "source_note": "Base item ids from poe2db's item pages (poe2db.tw; its wiki content is CC BY-NC-SA 3.0), each read from the page's own Type row on the row's read date; an id is the game's identifier for the item, by Grinding Gear Games. `seen` says whether the id was a market key in one recorded hour of GGG's Currency Exchange feed, and is null when no hour was read for it. An item without an id says why.",
   "rows": [
     {
       "id": "arcanists-etcher",
@@ -36,13 +36,6 @@
       "source": "https://poe2db.tw/us/Blacksmiths_Whetstone",
       "read": "2026-12-18",
       "seen": true
-    },
-    {
-      "id": "bloodstone-of-sevira",
-      "base_item": "Metadata/Items/Currency/ConquerorsReforgeVampireJewel",
-      "source": "https://poe2db.tw/us/Bloodstone_of_Sevira",
-      "read": "2026-12-18",
-      "seen": false
     },
     {
       "id": "bloodvial-of-eldra",
@@ -815,6 +808,13 @@
       "seen": true
     },
     {
+      "id": "bloodbound-essence",
+      "base_item": "Metadata/Items/Currency/CurrencyConquerorsBloodboundEssence",
+      "source": "https://poe2db.tw/us/Bloodbound_Essence",
+      "read": "2026-12-24",
+      "seen": null
+    },
+    {
       "id": "essence-of-abrasion",
       "base_item": "Metadata/Items/Currency/CurrencyEssencePhysical",
       "source": "https://poe2db.tw/us/Essence_of_Abrasion",
@@ -988,6 +988,13 @@
       "source": "https://poe2db.tw/us/Essence_of_the_Mind",
       "read": "2026-12-18",
       "seen": true
+    },
+    {
+      "id": "essence-of-the-sanguar",
+      "base_item": "Metadata/Items/Currency/CurrencyConquerorsSanguarEssence",
+      "source": "https://poe2db.tw/us/Essence_of_the_Sanguar",
+      "read": "2026-12-24",
+      "seen": null
     },
     {
       "id": "greater-essence-of-abrasion",

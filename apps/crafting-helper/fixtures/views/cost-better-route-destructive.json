@@ -121,7 +121,7 @@
             "better": "More likely and cheaper",
             "blueprint": "essence-desecrate-double-slam",
             "chance": "certain",
-            "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-17).",
+            "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-24).",
             "chance_words": "always finishes (misses are retried)",
             "cost": {
               "amounts": [
@@ -217,7 +217,7 @@
               "complete": true,
               "detail": [
                 "The base is not counted.",
-                "(an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
+                "(an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-24)"
               ],
               "text": "1 Divine, 7 Chaos, 7 Exalted per attempt",
               "thin": null
@@ -337,7 +337,7 @@
           ],
           "blueprint": "chaos-reroll-fracture-first",
           "chance": "~78%",
-          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-24).",
           "chance_words": "~78%",
           "cost": {
             "amounts": [
@@ -457,7 +457,7 @@
             "complete": true,
             "detail": [
               "The base is not counted.",
-              "(an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-17)"
+              "(an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 5.60% of the time; pre-1.0 weights from poe2db fetched 2026-12-24)"
             ],
             "text": "1 Divine, 8 Chaos, 4 Exalted per finished item",
             "thin": null
@@ -507,7 +507,7 @@
         ],
         "lead": "Best: Another route from this item, 1 Divine, 7 Chaos, 7 Exalted against 1 Divine, 8 Chaos, 4 Exalted per finished item.",
         "note": "Not counted: the item's base price, already paid. A failed attempt counts as starting again on a like item. The route changes only if you choose; switching clears this craft's history.",
-        "text": "+#% to Cold Resistance (T3) landed: the harder of the targets this step aimed at (1 in 23.2, against 1 in 14.7 for #% increased Evasion Rating; pre-1.0 weights from poe2db fetched 2026-12-17)."
+        "text": "+#% to Cold Resistance (T3) landed: the harder of the targets this step aimed at (1 in 23.2, against 1 in 14.7 for #% increased Evasion Rating; pre-1.0 weights from poe2db fetched 2026-12-24)."
       },
       "reasons": [],
       "route_name": "Fracture a target, annul down, then Chaos Orb",
@@ -592,7 +592,7 @@
     "league": "Conquerors of Wraeclast",
     "league_changed": false,
     "line": "Prices: Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17.",
-    "priced": 237,
+    "priced": 238,
     "state": "ready"
   },
   "status": {

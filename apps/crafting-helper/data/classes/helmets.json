@@ -7,17 +7,22 @@
     {
       "variant": "str",
       "url": "https://poe2db.tw/us/Helmets_str",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "CongealedMist": 1,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 17,
+        "UniqueRune": 31,
         "berserking": 30,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 9,
-        "socketable": 126
+        "corruption_upgrade": 9
       },
       "unused_bases": 0,
       "placeholders": {
@@ -28,17 +33,22 @@
     {
       "variant": "dex",
       "url": "https://poe2db.tw/us/Helmets_dex",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "CongealedMist": 1,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 17,
+        "UniqueRune": 31,
         "berserking": 30,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 9,
-        "socketable": 126
+        "corruption_upgrade": 9
       },
       "unused_bases": 0,
       "placeholders": {
@@ -49,17 +59,22 @@
     {
       "variant": "int",
       "url": "https://poe2db.tw/us/Helmets_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "CongealedMist": 1,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 17,
+        "UniqueRune": 31,
         "berserking": 30,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 9,
-        "socketable": 126
+        "corruption_upgrade": 9
       },
       "unused_bases": 0,
       "placeholders": {
@@ -70,17 +85,22 @@
     {
       "variant": "str_dex",
       "url": "https://poe2db.tw/us/Helmets_str_dex",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "CongealedMist": 1,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 17,
+        "UniqueRune": 31,
         "berserking": 30,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 9,
-        "socketable": 126
+        "corruption_upgrade": 9
       },
       "unused_bases": 0,
       "placeholders": {
@@ -91,17 +111,22 @@
     {
       "variant": "str_int",
       "url": "https://poe2db.tw/us/Helmets_str_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "CongealedMist": 1,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 17,
+        "UniqueRune": 31,
         "berserking": 30,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 9,
-        "socketable": 126
+        "corruption_upgrade": 9
       },
       "unused_bases": 0,
       "placeholders": {
@@ -112,17 +137,22 @@
     {
       "variant": "dex_int",
       "url": "https://poe2db.tw/us/Helmets_dex_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "CongealedMist": 1,
+        "Idol": 10,
+        "Rune": 64,
+        "SoulCore": 17,
+        "UniqueRune": 31,
         "berserking": 30,
         "bonded": 98,
         "corrupted": 9,
-        "corruption_upgrade": 9,
-        "socketable": 126
+        "corruption_upgrade": 9
       },
       "unused_bases": 0,
       "placeholders": {
@@ -1177,6 +1207,12 @@
       "implicits": []
     },
     {
+      "name": "Runemastered Closed Helm",
+      "variant": "str_dex",
+      "req_level": 55,
+      "implicits": []
+    },
+    {
       "name": "Runemastered Corsair Cap",
       "variant": "dex",
       "req_level": 55,
@@ -1249,6 +1285,12 @@
       "implicits": []
     },
     {
+      "name": "Runemastered Goliath Greathelm",
+      "variant": "str",
+      "req_level": 65,
+      "implicits": []
+    },
+    {
       "name": "Runemastered Guarded Helm",
       "variant": "str_dex",
       "req_level": 38,
@@ -1303,6 +1345,12 @@
       "implicits": []
     },
     {
+      "name": "Runemastered Lavish Crown",
+      "variant": "str_int",
+      "req_level": 65,
+      "implicits": []
+    },
+    {
       "name": "Runemastered Leatherbound Hood",
       "variant": "dex",
       "req_level": 65,
@@ -1330,6 +1378,12 @@
       "name": "Runemastered Rusted Greathelm",
       "variant": "str",
       "req_level": 38,
+      "implicits": []
+    },
+    {
+      "name": "Runemastered Shaded Mask",
+      "variant": "dex_int",
+      "req_level": 65,
       "implicits": []
     },
     {

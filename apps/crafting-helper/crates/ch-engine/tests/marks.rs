@@ -483,7 +483,7 @@ fn every_bloodvial_class_has_bloodforged_modifiers_in_the_data() {
     assert_eq!(vials.len(), 4);
     let reached: BTreeSet<&str> = vials.iter().flat_map(|m| m.classes).copied().collect();
     assert_eq!(reached, listed);
-    assert_eq!(listed.len(), 20);
+    assert_eq!(listed.len(), 26);
     // Control: a class with none is no vial's.
     assert!(!listed.contains("Quivers") && !entry("bloodvial-of-komaki").unwrap().fits_class("Quivers"));
 }

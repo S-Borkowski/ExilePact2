@@ -631,7 +631,7 @@ fn odds_detail_keeps_the_basis_and_sources() {
     assert!(detail.contains(" weight"), "{detail}");
     assert!(
         detail.contains("pre-1.0 weights from poe2db fetched 20")
-            && detail.contains("tier weights from Craft of Exile 2 read 2026-12-17"),
+            && detail.contains("tier weights from Craft of Exile 2 read 20"),
         "{detail}"
     );
     let engine = Engine::shipped().unwrap();

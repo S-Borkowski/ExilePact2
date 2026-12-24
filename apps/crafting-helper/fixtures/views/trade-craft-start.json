@@ -1887,7 +1887,7 @@
         "route": {
           "blueprint": "magic-augment-essence",
           "chance": "chance unknown",
-          "chance_detail": "A step off this list (Exalt for a target on its side (Sinistral or Dextral Exaltation)): a missed reveal leaves a desecrated modifier the route cannot know before the reveal, and this step's odds depend on its family. Up to there, on average: 1 Perfect Orb of Transmutation, 28 Perfect Orb of Augmentation, 0 Greater Essence of Ruin, 1 Preserved Collarbone, 0 Omen of Sinistral Necromancy, 1 Omen of Abyssal Echoes, 1 Essence of the Body, 1.4 Omen of Dextral Annulment, 1 Omen of Dextral Necromancy, 16 Omen of Sinistral Annulment, 27 Orb of Annulment.",
+          "chance_detail": "A step off this list (Exalt for a target on its side (Sinistral or Dextral Exaltation)): a missed reveal leaves a desecrated modifier the route cannot know before the reveal, and this step's odds depend on its family. Up to there, on average: 1 Perfect Orb of Transmutation, 30 Perfect Orb of Augmentation, 0 Greater Essence of Ruin, 1 Preserved Collarbone, 0 Omen of Sinistral Necromancy, 1 Omen of Abyssal Echoes, 1 Essence of the Body, 1.4 Omen of Dextral Annulment, 1 Omen of Dextral Necromancy, 18 Omen of Sinistral Annulment, 29 Orb of Annulment.",
           "chance_words": "chance unknown",
           "name": "Magic with two good modifiers, then an essence",
           "source": "maxroll, How to Craft in Path of Exile 2, method 1, fetched 2026-10-29",
@@ -1900,7 +1900,7 @@
               "note": null,
               "number": 1,
               "odds": "~13%",
-              "odds_detail": "3650 of 27350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 1 of 35 tier weights from Craft of Exile 2 read 2026-12-17",
+              "odds_detail": "3650 of 28150 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 6 of 35 tier weights from Craft of Exile 2 read 2026-12-24",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1924,7 +1924,7 @@
               "note": null,
               "number": 2,
               "odds": "~11%",
-              "odds_detail": "2000 of 18950 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 1 of 21 tier weights from Craft of Exile 2 read 2026-12-17, if the earlier steps hit",
+              "odds_detail": "2000 of 18750 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 2 of 21 tier weights from Craft of Exile 2 read 2026-12-24, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1933,7 +1933,7 @@
                 "Adds # to # Physical Damage to Attacks",
                 "+#% to Fire Resistance"
               ],
-              "tries": "On average 9.5 tries.",
+              "tries": "On average 9.4 tries.",
               "uses": [
                 "Perfect Orb of Augmentation"
               ]
@@ -1988,8 +1988,8 @@
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for Adds # to # Physical Damage to Attacks (prefix)",
               "note": null,
               "number": 5,
-              "odds": "~11%",
-              "odds_detail": "an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 2.93% of the time (1800 of 61500 weight, pre-1.0 weights from poe2db fetched 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
+              "odds": "~10%",
+              "odds_detail": "an estimate: the first option one of 7 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 2.67% of the time (1800 of 67500 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 24 of 92 tier weights from Craft of Exile 2 read 2026-12-24); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -2138,7 +2138,7 @@
       "Rings",
       "Jewels"
     ],
-    "count_line": "The search asks for a rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The hardest is the pick worth the most at its floor. Results come cheapest first.",
+    "count_line": "The search asks for a rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 257 or more. The hardest is the pick worth the most at its floor. Results come cheapest first.",
     "craft_mods": [
       {
         "default_reason": null,
@@ -2179,8 +2179,8 @@
         "picked": true,
         "side": "suffix",
         "text": "+#% to Chaos Resistance",
-        "weight": "122.8",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "120.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2234,8 +2234,8 @@
         "picked": true,
         "side": "prefix",
         "text": "Adds # to # Physical Damage to Attacks",
-        "weight": "38.6",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "41.9",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2285,8 +2285,8 @@
         "picked": true,
         "side": "suffix",
         "text": "+#% to Fire Resistance",
-        "weight": "30.7",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "30.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2336,15 +2336,15 @@
         "picked": true,
         "side": "prefix",
         "text": "+# to maximum Life",
-        "weight": "23.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "25.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       }
     ],
     "craft_mods_help": null,
     "league": "Conquerors of Wraeclast",
     "league_note": null,
-    "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22:%7B%22filters%22:%7B%22misc_filters%22:%7B%22filters%22:%7B%22corrupted%22:%7B%22option%22:%22false%22%7D,%22crafted%22:%7B%22option%22:%22false%22%7D,%22desecrated%22:%7B%22option%22:%22false%22%7D,%22fractured_item%22:%7B%22option%22:%22false%22%7D,%22mirrored%22:%7B%22option%22:%22false%22%7D%7D%7D,%22type_filters%22:%7B%22filters%22:%7B%22ilvl%22:%7B%22min%22:60%7D,%22rarity%22:%7B%22option%22:%22rare%22%7D%7D%7D%7D,%22stats%22:%5B%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22min%22:80%7D%7D,%7B%22id%22:%22explicit.stat_3032590688%22,%22value%22:%7B%22min%22:10.5%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22min%22:16%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22min%22:31%7D%7D%5D,%22type%22:%22count%22,%22value%22:%7B%22min%22:1%7D%7D,%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22weight%22:0.1381%7D%7D,%7B%22id%22:%22explicit.stat_3032590688%22,%22value%22:%7B%22weight%22:4.645%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22weight%22:16.38%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22weight%22:2.223%7D%7D%5D,%22type%22:%22weight%22,%22value%22:%7B%22min%22:262%7D%7D%5D,%22status%22:%7B%22option%22:%22available%22%7D,%22type%22:%22Sapphire%20Ring%22%7D%7D",
+    "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22:%7B%22filters%22:%7B%22misc_filters%22:%7B%22filters%22:%7B%22corrupted%22:%7B%22option%22:%22false%22%7D,%22crafted%22:%7B%22option%22:%22false%22%7D,%22desecrated%22:%7B%22option%22:%22false%22%7D,%22fractured_item%22:%7B%22option%22:%22false%22%7D,%22mirrored%22:%7B%22option%22:%22false%22%7D%7D%7D,%22type_filters%22:%7B%22filters%22:%7B%22ilvl%22:%7B%22min%22:60%7D,%22rarity%22:%7B%22option%22:%22rare%22%7D%7D%7D%7D,%22stats%22:%5B%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22min%22:80%7D%7D,%7B%22id%22:%22explicit.stat_3032590688%22,%22value%22:%7B%22min%22:10.5%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22min%22:16%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22min%22:31%7D%7D%5D,%22type%22:%22count%22,%22value%22:%7B%22min%22:1%7D%7D,%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22weight%22:0.1477%7D%7D,%7B%22id%22:%22explicit.stat_3032590688%22,%22value%22:%7B%22weight%22:4.968%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22weight%22:16.08%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22weight%22:2.183%7D%7D%5D,%22type%22:%22weight%22,%22value%22:%7B%22min%22:257%7D%7D%5D,%22status%22:%7B%22option%22:%22available%22%7D,%22type%22:%22Sapphire%20Ring%22%7D%7D",
     "not_searchable": [
       {
         "mod_id": "suffix-increased-mana-regeneration-rate-2",
@@ -2394,8 +2394,8 @@
         "picked": false,
         "side": "prefix",
         "text": "#% increased Chaos Damage",
-        "weight": "23.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "16.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2437,8 +2437,8 @@
         "picked": false,
         "side": "prefix",
         "text": "#% increased Cold Damage",
-        "weight": "23.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "16.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2480,8 +2480,8 @@
         "picked": false,
         "side": "prefix",
         "text": "#% increased Fire Damage",
-        "weight": "23.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "16.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2523,8 +2523,8 @@
         "picked": false,
         "side": "prefix",
         "text": "#% increased Lightning Damage",
-        "weight": "23.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "16.8",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2554,8 +2554,8 @@
         "picked": false,
         "side": "prefix",
         "text": "#% increased Rarity of Items found",
-        "weight": "23.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "25.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2605,8 +2605,8 @@
         "picked": false,
         "side": "prefix",
         "text": "+# to Accuracy Rating",
-        "weight": "11.6",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "12.6",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2660,8 +2660,8 @@
         "picked": false,
         "side": "prefix",
         "text": "+# to Evasion Rating",
-        "weight": "7.7",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "8.4",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2727,8 +2727,8 @@
         "picked": false,
         "side": "prefix",
         "text": "+# to maximum Mana",
-        "weight": "5.8",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "6.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2782,8 +2782,8 @@
         "picked": false,
         "side": "prefix",
         "text": "Adds # to # Cold damage to Attacks",
-        "weight": "17.8",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "19.4",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2837,8 +2837,8 @@
         "picked": false,
         "side": "prefix",
         "text": "Adds # to # Fire damage to Attacks",
-        "weight": "17.8",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "19.4",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -2892,8 +2892,8 @@
         "picked": false,
         "side": "prefix",
         "text": "Adds # to # Lightning damage to Attacks",
-        "weight": "17.8",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17",
+        "weight": "19.4",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       }
     ],
@@ -2903,9 +2903,9 @@
     ],
     "searches": [
       {
-        "asks": "Rare only, a sum of 262 or more",
+        "asks": "Rare only, a sum of 257 or more",
         "base": "Sapphire Ring",
-        "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22:%7B%22filters%22:%7B%22misc_filters%22:%7B%22filters%22:%7B%22corrupted%22:%7B%22option%22:%22false%22%7D,%22crafted%22:%7B%22option%22:%22false%22%7D,%22desecrated%22:%7B%22option%22:%22false%22%7D,%22fractured_item%22:%7B%22option%22:%22false%22%7D,%22mirrored%22:%7B%22option%22:%22false%22%7D%7D%7D,%22type_filters%22:%7B%22filters%22:%7B%22ilvl%22:%7B%22min%22:60%7D,%22rarity%22:%7B%22option%22:%22rare%22%7D%7D%7D%7D,%22stats%22:%5B%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22min%22:80%7D%7D,%7B%22id%22:%22explicit.stat_3032590688%22,%22value%22:%7B%22min%22:10.5%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22min%22:16%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22min%22:31%7D%7D%5D,%22type%22:%22count%22,%22value%22:%7B%22min%22:1%7D%7D,%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22weight%22:0.1381%7D%7D,%7B%22id%22:%22explicit.stat_3032590688%22,%22value%22:%7B%22weight%22:4.645%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22weight%22:16.38%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22weight%22:2.223%7D%7D%5D,%22type%22:%22weight%22,%22value%22:%7B%22min%22:262%7D%7D%5D,%22status%22:%7B%22option%22:%22available%22%7D,%22type%22:%22Sapphire%20Ring%22%7D%7D",
+        "link": "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22:%7B%22filters%22:%7B%22misc_filters%22:%7B%22filters%22:%7B%22corrupted%22:%7B%22option%22:%22false%22%7D,%22crafted%22:%7B%22option%22:%22false%22%7D,%22desecrated%22:%7B%22option%22:%22false%22%7D,%22fractured_item%22:%7B%22option%22:%22false%22%7D,%22mirrored%22:%7B%22option%22:%22false%22%7D%7D%7D,%22type_filters%22:%7B%22filters%22:%7B%22ilvl%22:%7B%22min%22:60%7D,%22rarity%22:%7B%22option%22:%22rare%22%7D%7D%7D%7D,%22stats%22:%5B%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22min%22:80%7D%7D,%7B%22id%22:%22explicit.stat_3032590688%22,%22value%22:%7B%22min%22:10.5%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22min%22:16%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22min%22:31%7D%7D%5D,%22type%22:%22count%22,%22value%22:%7B%22min%22:1%7D%7D,%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22weight%22:0.1477%7D%7D,%7B%22id%22:%22explicit.stat_3032590688%22,%22value%22:%7B%22weight%22:4.968%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22weight%22:16.08%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22weight%22:2.183%7D%7D%5D,%22type%22:%22weight%22,%22value%22:%7B%22min%22:257%7D%7D%5D,%22status%22:%7B%22option%22:%22available%22%7D,%22type%22:%22Sapphire%20Ring%22%7D%7D",
         "why_not": null
       }
     ],
@@ -2984,8 +2984,8 @@
         "picked": false,
         "side": "suffix",
         "text": "# Life Regeneration per second",
-        "weight": "13.2",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "16.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3023,8 +3023,8 @@
         "picked": false,
         "side": "suffix",
         "text": "#% increased Cast Speed",
-        "weight": "18.4",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "18.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3066,8 +3066,8 @@
         "picked": false,
         "side": "suffix",
         "text": "#% increased Mana Regeneration Rate",
-        "weight": "15.3",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "15.1",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3097,8 +3097,8 @@
         "picked": false,
         "side": "suffix",
         "text": "#% increased Rarity of Items found",
-        "weight": "30.7",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "30.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3132,8 +3132,8 @@
         "picked": false,
         "side": "suffix",
         "text": "+# to all Attributes",
-        "weight": "57.6",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "56.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3183,8 +3183,8 @@
         "picked": false,
         "side": "suffix",
         "text": "+# to Dexterity",
-        "weight": "11.5",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "11.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3234,8 +3234,8 @@
         "picked": false,
         "side": "suffix",
         "text": "+# to Intelligence",
-        "weight": "11.5",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "11.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3285,8 +3285,8 @@
         "picked": false,
         "side": "suffix",
         "text": "+# to Strength",
-        "weight": "11.5",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "11.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3324,8 +3324,8 @@
         "picked": false,
         "side": "suffix",
         "text": "+#% to all Elemental Resistances",
-        "weight": "23.0",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "22.7",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3375,8 +3375,8 @@
         "picked": false,
         "side": "suffix",
         "text": "+#% to Cold Resistance",
-        "weight": "11.5",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "11.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3426,8 +3426,8 @@
         "picked": false,
         "side": "suffix",
         "text": "+#% to Lightning Resistance",
-        "weight": "11.5",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "11.3",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3469,8 +3469,8 @@
         "picked": false,
         "side": "suffix",
         "text": "Gain # Life per enemy killed",
-        "weight": "20.5",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "20.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3512,8 +3512,8 @@
         "picked": false,
         "side": "suffix",
         "text": "Gain # Mana per enemy killed",
-        "weight": "20.5",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "20.2",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3539,8 +3539,8 @@
         "picked": false,
         "side": "suffix",
         "text": "Leech #% of Physical Attack Damage as Life",
-        "weight": "46.0",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "45.4",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       },
       {
@@ -3566,8 +3566,8 @@
         "picked": false,
         "side": "suffix",
         "text": "Leech #% of Physical Attack Damage as Mana",
-        "weight": "46.0",
-        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-17; Craft of Exile 2 read 2026-12-17",
+        "weight": "45.4",
+        "weight_from": "weight: pre-1.0, poe2db fetched 2026-12-24; Craft of Exile 2 read 2026-12-24",
         "weight_source": "spawn"
       }
     ],

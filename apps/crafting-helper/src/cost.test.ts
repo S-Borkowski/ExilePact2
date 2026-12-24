@@ -110,7 +110,7 @@ describe('the average cost', () => {
     // Each step's cost after its average tries, as Rust wrote it.
     const steps = [...part.querySelectorAll('ol.steps > li')];
     expect(steps.map((li) => text(li.querySelector('.step-cost')))).toEqual(route.steps.map((s) => s.cost));
-    expect(route.steps.map((s) => s.cost)).toEqual(['3 Exalted on average', '3 Exalted on average', '8 Chaos, 4 Exalted on average']);
+    expect(route.steps.map((s) => s.cost)).toEqual(['3 Exalted on average', '3 Exalted on average', '8 Chaos, 7 Exalted on average']);
     const facts = [...steps[2].querySelectorAll('.odds, .tries, .step-cost')].map((el) => el.className.split(' ')[0]);
     expect(facts).toEqual(['odds', 'tries', 'step-cost']);
 

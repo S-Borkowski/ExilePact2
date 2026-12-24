@@ -7,21 +7,24 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Sceptres",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "none"
       },
       "ignored": {
-        "bonded": 46,
+        "Idol": 32,
+        "Rune": 13,
+        "SoulCore": 14,
+        "UniqueRune": 18,
+        "bonded": 47,
         "corrupted": 6,
         "corruption_upgrade": 6,
-        "destruction": 9,
-        "socketable": 76
+        "destruction": 9
       },
       "unused_bases": 0,
       "placeholders": {
-        "normal": 4,
+        "normal": 6,
         "desecrated": 0
       }
     }
@@ -1723,6 +1726,45 @@
       }
     },
     {
+      "id": "suffix-surpassing-chance-to-gain-a-puppet-master-stack-whenever-you-use-a-command-skill",
+      "section": "normal",
+      "kind": "suffix",
+      "family": [
+        "MinionGainPuppetMasterOnCommand"
+      ],
+      "lines": [
+        "#% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill"
+      ],
+      "tiers": {
+        "all": [
+          {
+            "tier": 1,
+            "name": "of the Master",
+            "ilvl": 75,
+            "weight": 1,
+            "values": [
+              [
+                36,
+                50
+              ]
+            ]
+          },
+          {
+            "tier": 2,
+            "name": "of Manipulation",
+            "ilvl": 55,
+            "weight": 1,
+            "values": [
+              [
+                20,
+                35
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "suffix-to-intelligence",
       "section": "normal",
       "kind": "suffix",
@@ -3162,5 +3204,54 @@
     }
   ],
   "liquid": [],
-  "bloodforged": []
+  "bloodforged": [
+    {
+      "id": "bloodforged-suffix-increased-effect-of-puppet-master",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "PuppeteerEffect"
+      ],
+      "lines": [
+        "#% increased Effect of Puppet Master"
+      ],
+      "values": [
+        [
+          20,
+          30
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    },
+    {
+      "id": "bloodforged-suffix-allies-in-your-presence-regenerate-rage-per-second-if-you-have-gained-rage-recently",
+      "kind": "suffix",
+      "name": "of Blood",
+      "ilvl": 65,
+      "family": [
+        "RageOnHit"
+      ],
+      "lines": [
+        "Allies in your Presence Regenerate # Rage per second if you have gained Rage Recently"
+      ],
+      "values": [
+        [
+          3,
+          3
+        ]
+      ],
+      "tags": [
+        "conquerors_karui_mod"
+      ],
+      "variants": [
+        "all"
+      ]
+    }
+  ]
 }

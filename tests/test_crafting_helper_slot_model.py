@@ -3922,12 +3922,14 @@ class Marks(unittest.TestCase):
             first = next((s for s in sm.plan(sm.BLUEPRINTS[bp_id], with_changes(c, cls=cls)).record()["steps"]
                           if s["goal"] == "mark"), None)
             vials.setdefault(first and first["currency"], set()).add(cls)
-        self.assertEqual(vials[None], {"Bucklers", "Crest Shields", "Foci", "Jewels", "Quivers", "Sceptres",
-                                       "Targes", "Tower Shields"})
-        self.assertEqual(vials["bloodvial-of-eldra"], {"Body Armours", "Boots", "Gloves", "Helmets"})
+        self.assertEqual(vials[None], {"Jewels", "Quivers"})
+        self.assertEqual(vials["bloodvial-of-eldra"],
+                         {"Body Armours", "Boots", "Gloves", "Helmets", "Tower Shields", "Crest Shields", "Targes",
+                          "Bucklers", "Foci"})
         self.assertEqual(vials["bloodvial-of-rithva"], {"Amulets", "Rings"})
         self.assertEqual(vials["bloodvial-of-sevira"], {"Belts"})
-        self.assertEqual(len(vials["bloodvial-of-komaki"]), 13)
+        self.assertEqual(len(vials["bloodvial-of-komaki"]), 14)
+        self.assertIn("Sceptres", vials["bloodvial-of-komaki"])
         # an amulet's second vial when the first is blocked
         blocked = with_changes(c, cls="Amulets", blocked=FORGEMARKS | {"bloodvial-of-rithva"})
         self.assertEqual(sm.plan(sm.BLUEPRINTS[bp_id], blocked).record()["steps"][0]["currency"],

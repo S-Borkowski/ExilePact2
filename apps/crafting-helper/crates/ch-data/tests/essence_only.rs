@@ -231,7 +231,7 @@ fn essence_only_mods_are_in_no_pool() {
             }
         }
     }
-    assert_eq!(seen, 80 + 122);
+    assert_eq!(seen, 93 + 122);
 }
 
 /// Swift Alloy on Rings: until 2026-12-24 no class modifier, so no craft
@@ -356,10 +356,10 @@ fn excluded_essences_stay_unmatched() {
 }
 
 #[test]
-fn the_shipped_data_has_80_essence_only_and_122_alloy_only_mods() {
+fn the_shipped_data_has_93_essence_only_and_122_alloy_only_mods() {
     let raw = raw_essence_only();
     let (alloys, essences): (Vec<_>, Vec<_>) = raw.iter().partition(|(_, e)| e["alloy"] == true);
-    assert_eq!((essences.len(), alloys.len()), (80, 122), "worked from the raw files");
+    assert_eq!((essences.len(), alloys.len()), (93, 122), "worked from the raw files");
     // Loaded, by class: the essences' and the alloys', told apart by the
     // name their one tier carries.
     let mut by_class: BTreeMap<String, usize> = BTreeMap::new();
@@ -371,9 +371,9 @@ fn the_shipped_data_has_80_essence_only_and_122_alloy_only_mods() {
             *of.entry(name.clone()).or_default() += 1;
         }
     }
-    assert_eq!(by_class.values().sum::<usize>(), 80, "{by_class:?}");
-    assert_eq!(by_class.get("Talismans"), Some(&6));
-    // 20 classes hold at least one (counted from the data, 2026-12-18).
+    assert_eq!(by_class.values().sum::<usize>(), 93, "{by_class:?}");
+    assert_eq!(by_class.get("Talismans"), Some(&7));
+    // 20 classes hold at least one (counted from the data, 2026-12-24).
     assert_eq!(by_class.len(), 20, "{by_class:?}");
     // Every class but Jewels holds an alloy's (counted 2026-12-24).
     assert_eq!(alloys_by_class.values().sum::<usize>(), 122, "{alloys_by_class:?}");
@@ -398,6 +398,26 @@ fn the_shipped_data_has_80_essence_only_and_122_alloy_only_mods() {
         .filter(|(_, e)| e["name"].as_str().unwrap().starts_with("Perfect "))
         .count();
     assert_eq!(perfect, 77);
+    // The two of the game's patch 1.0.1, one modifier on each class they
+    // work on, all of one family that no pool modifier has.
+    let of = |essence: &str| -> Vec<&str> {
+        let own = raw.iter().filter(|(_, e)| e["name"] == essence);
+        own.map(|(class, e)| {
+            assert_eq!((&e["kind"], &e["ilvl"]), (&"suffix".into(), &63.into()), "{class}");
+            assert_eq!(e["family"], serde_json::json!(["CorruptedBloodFromAmbush"]), "{class}");
+            assert_eq!(e["lines"].as_array().unwrap().len(), 2, "{class}");
+            class.as_str()
+        })
+        .collect()
+    };
+    assert_eq!(of("Essence of the Sanguar"), ["Wands", "Staves"]);
+    assert_eq!(of("Bloodbound Essence").len(), 11);
+    for (name, _) in classes() {
+        let shared = loaded(&name).mods.iter().find(|m| {
+            m.section != Section::Essence && m.family.iter().any(|f| f == "CorruptedBloodFromAmbush")
+        });
+        assert_eq!(shared, None, "{name}");
+    }
 }
 
 /// The owner's Talisman shape with Perfect Essence of Ice's modifier on it

@@ -7,17 +7,20 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Staves",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "Idol": 3,
+        "Rune": 53,
+        "SoulCore": 18,
+        "UniqueRune": 23,
         "bonded": 75,
         "corrupted": 14,
         "corruption_upgrade": 14,
-        "destruction": 9,
-        "socketable": 97
+        "destruction": 9
       },
       "unused_bases": 1,
       "placeholders": {
@@ -3344,6 +3347,35 @@
         [
           17,
           20
+        ]
+      ],
+      "variants": [
+        "all"
+      ],
+      "matches": {
+        "all": null
+      }
+    },
+    {
+      "name": "Essence of the Sanguar",
+      "slug": "Essence_of_the_Sanguar",
+      "group": "perfect_essence",
+      "perfect": false,
+      "alloy": false,
+      "removes": true,
+      "kind": "suffix",
+      "ilvl": 63,
+      "family": [
+        "CorruptedBloodFromAmbush"
+      ],
+      "lines": [
+        "Empowered Spells inflict Corrupted Blood on",
+        "Hit equal to #% of Damage Dealt"
+      ],
+      "values": [
+        [
+          20,
+          30
         ]
       ],
       "variants": [

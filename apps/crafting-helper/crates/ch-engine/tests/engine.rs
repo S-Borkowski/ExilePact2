@@ -480,8 +480,22 @@ fn odds_unknown_for_desecration_and_jewels() {
     // mana.
     let prefix = engine(&["reveal-odds/test-prefix-exalt.toml"]);
     let plan = prefix.plan(&ring, &ring_targets(), &[]).unwrap();
+    let (data, variant) = ch_engine::ch_data::variant_of(&ring).unwrap();
+    let level = ring.item_level.as_ref().unwrap().value;
+    let weight = |id: Option<&str>, floor: u32| -> u64 {
+        data.valid_mods(variant, level)
+            .normal
+            .iter()
+            .filter(|m| m.kind == ch_engine::ch_data::Kind::Prefix && m.id != MANA && id.is_none_or(|id| m.id == id))
+            .flat_map(|m| &m.tiers)
+            .filter(|t| t.tier <= floor)
+            .map(|t| u64::from(t.weight.expect("a weighed tier")))
+            .sum()
+    };
     match plan.routes[0].steps[0].odds.as_ref().unwrap() {
-        Odds::Known { hits, total, .. } => assert_eq!((*hits, *total), (5000, 57500)),
+        Odds::Known { hits, total, .. } => {
+            assert_eq!((*hits, *total), (weight(Some(LIFE), 5), weight(None, u32::MAX)));
+        }
         other => panic!("expected known odds, got {other:?}"),
     }
 }

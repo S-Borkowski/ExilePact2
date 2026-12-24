@@ -1,4 +1,4 @@
-//! The trade module against the embedded data (2026-12-17 extraction) and
+//! The trade module against the embedded data (2026-12-24 extraction) and
 //! the embedded trade stat mapping (`data/trade-stats.json`, 2026-12-17):
 //! start weights, the modifiers a base offers, and the trade query.
 
@@ -11,7 +11,9 @@ use ch_data::{
     SearchMode, Section, StartRarity, StartStrength, StartWeight, TradePick, TradeQuery,
     TradeScope, TradeSearch, WeightSource, DEFAULT_WEIGHT, MAX_TRADE_PICKS, NO_FRACTURED_STAT,
 };
-use common::{bare_class, hits, raw_fetched, raw_level, raw_pair, raw_rows, total, weight_basis};
+use common::{
+    bare_class, counted_basis, counted_rows, hits, raw_fetched, raw_level, raw_pair, total,
+};
 use serde_json::{json, Value};
 
 fn class(name: &str) -> &'static ClassData {
@@ -81,9 +83,9 @@ const RING_ACCURACY: &str = "prefix-to-accuracy-rating";
 const RING_COLD_RES: &str = "suffix-to-cold-resistance";
 
 /// A ring prefix's weight at `floor` or better and the whole side's, at
-/// item level 82, from the class file's JSON.
+/// item level 82, from the class file's JSON and the shipped rows'.
 fn ring_weights(id: &str, floor: u32) -> (u64, u64) {
-    let rows = raw_rows("Rings", "all", 82, "prefix");
+    let rows = counted_rows("Rings", "all", 82, "prefix");
     (hits(&rows, id, floor), total(&rows))
 }
 
@@ -114,8 +116,11 @@ fn trade_baseline_add_pool_odds_are_unchanged() {
         } => {
             let (want, whole) = ring_weights(RING_LIFE, 1);
             assert_eq!((hits, total), (want, whole));
-            let fetched = raw_fetched("Rings", "all");
-            assert_eq!(basis, weight_basis(want, whole, &fetched));
+            let (rows, fetched) = (
+                counted_rows("Rings", "all", 82, "prefix"),
+                raw_fetched("Rings", "all"),
+            );
+            assert_eq!(basis, counted_basis(want, &rows, &fetched));
         }
         other => panic!("expected known odds, got {other:?}"),
     }
@@ -737,7 +742,9 @@ fn trade_suggested_item_level_is_the_highest_floor_tier_level() {
 
 /// Pinned before the fractured search existed: the magic search's query for
 /// the cases the tests above hold, as the link carries it. The fractured
-/// mode must leave every one as it was.
+/// mode must leave every one as it was. The rings' weights were worked out
+/// again on 2026-12-24 from the game's patch 1.0.1 (the prefix side weighs
+/// 75500 for 69500, the suffix side 90700 for 92100); nothing else moved.
 #[test]
 fn magic_search_is_unchanged_baseline() {
     let mut loose = search(
@@ -755,11 +762,11 @@ fn magic_search_is_unchanged_baseline() {
                 Some(82),
                 vec![pick(RING_LIFE, None), pick(RING_COLD_RES, Some(1))],
             ),
-            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":2}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0625}},{"id":"explicit.stat_4220027924","value":{"weight":2.047}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":2}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0679}},{"id":"explicit.stat_4220027924","value":{"weight":2.016}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
         ),
         (
             loose,
-            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0625}},{"id":"explicit.stat_4220027924","value":{"weight":2.047}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043"},{"id":"explicit.stat_4220027924","value":{"min":41}}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.0679}},{"id":"explicit.stat_4220027924","value":{"weight":2.016}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
         ),
         (
             search(
@@ -768,7 +775,7 @@ fn magic_search_is_unchanged_baseline() {
                 None,
                 vec![pick("suffix-to-all-attributes", None)],
             ),
-            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_1379411836"},{"id":"explicit.stat_2897413282"}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_1379411836","value":{"weight":4.428}},{"id":"explicit.stat_2897413282","value":{"weight":4.428}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
+            r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"}}},"type_filters":{"filters":{"rarity":{"option":"magic"}}}},"stats":[{"filters":[{"id":"explicit.stat_1379411836"},{"id":"explicit.stat_2897413282"}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_1379411836","value":{"weight":4.361}},{"id":"explicit.stat_2897413282","value":{"weight":4.361}}],"type":"weight","value":{}}],"status":{"option":"online"},"type":"Amethyst Ring"},"sort":{"statgroup.1":"desc"}}"#,
         ),
         (
             search(
@@ -1038,7 +1045,7 @@ fn bases(names: &[&str]) -> TradeScope {
 /// from the class file: the 1-in-N over the best tier's top roll, to four
 /// significant digits; and the floor's minimum roll.
 fn worked_prefix(class: &str, variant: &str, id: &str, level: u32, floor: u32) -> (f64, f64) {
-    let rows = raw_rows(class, variant, level, "prefix");
+    let rows = counted_rows(class, variant, level, "prefix");
     let one_in = total(&rows) as f64 / hits(&rows, id, floor) as f64;
     let best = rows.iter().filter(|r| r.id == id).map(|r| r.tier).min();
     let (_, top) = rolls(class, variant, id, best.unwrap());
@@ -1364,7 +1371,7 @@ fn any_jewel_with_some_fitting_names_its_bases() {
 #[test]
 fn a_weight_over_kinds_is_the_lowest() {
     let one_in = |variant: &str| {
-        let rows = raw_rows("Gloves", variant, 82, "prefix");
+        let rows = counted_rows("Gloves", variant, 82, "prefix");
         total(&rows) as f64 / hits(&rows, RING_LIFE, 1) as f64
     };
     let kinds = ["str", "dex", "int", "str_dex", "str_int", "dex_int"];
@@ -1464,7 +1471,7 @@ fn craft_start_asks_for_the_sum_of_the_hardest_pick() {
     // As the link carries it.
     assert_eq!(
         q.query.to_string(),
-        r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"},"crafted":{"option":"false"},"desecrated":{"option":"false"},"fractured_item":{"option":"false"},"mirrored":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"nonunique"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043","value":{"min":80}},{"id":"explicit.stat_803737631","value":{"min":347}}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.1667}},{"id":"explicit.stat_803737631","value":{"weight":0.3861}}],"type":"weight","value":{"min":133}}],"status":{"option":"available"},"type":"Sapphire Ring"}}"#
+        r#"{"query":{"filters":{"misc_filters":{"filters":{"corrupted":{"option":"false"},"crafted":{"option":"false"},"desecrated":{"option":"false"},"fractured_item":{"option":"false"},"mirrored":{"option":"false"}}},"type_filters":{"filters":{"ilvl":{"min":82},"rarity":{"option":"nonunique"}}}},"stats":[{"filters":[{"id":"explicit.stat_3299347043","value":{"min":80}},{"id":"explicit.stat_803737631","value":{"min":347}}],"type":"count","value":{"min":1}},{"filters":[{"id":"explicit.stat_3299347043","value":{"weight":0.1811}},{"id":"explicit.stat_803737631","value":{"weight":0.4194}}],"type":"weight","value":{"min":145}}],"status":{"option":"available"},"type":"Sapphire Ring"}}"#
     );
 
     // The default strength.

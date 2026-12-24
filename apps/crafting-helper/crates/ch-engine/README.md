@@ -1027,8 +1027,11 @@ slam's numbers and the catalyst note where its catalyst is blocked
 (`a_catalysing_slam_counts_its_targets_catalyst`), and no note on a
 slam without Catalysing (`a_plain_slam_carries_no_catalyst_note_baseline`).
 `tests/catalysing.rs` (1.0.7) holds the rule on the general routes: the
-positive control works Craft of Exile 2's own counts on an empty ring out of
-our data (`the_favour_matches_the_simulators_counts`), the baseline compares
+positive control holds Craft of Exile 2's own counts on an empty ring, of its
+weights before the game's patch 1.0.1, and today's pool to the favour of five
+(`the_favour_matches_the_simulators_counts`), today's chances are held to the
+simulator's of 2026-12-24 (`todays_life_chance_is_the_simulators`), the
+baseline compares
 the shipped blueprints with copies without the three alternatives
 (`the_switch_off_plans_as_before_baseline`), and the rest cover the count by
 item level, the catalysts of every try, the choice by price, a jewel and a
@@ -1135,7 +1138,10 @@ copy with the plain alternative alone, and a target on both sides.
 alloy adds on the general routes, over `tests/items/essence-general/`: placed
 by each with its own currency, the crafted place kept for it, the
 Crystallisation omen where only that is safe, and ordinary targets planned as
-before. `tests/whittle_erasure.rs` (1.0.7) covers the whittle over
+before. Bloodbound Essence's modifier on a spear and a bow and Essence of the
+Sanguar's on a wand go the same way, on items built in the test
+(`the_general_routes_place_bloodbound_essences_modifier`).
+`tests/whittle_erasure.rs` (1.0.7) covers the whittle over
 `tests/items/whittle-erasure/`: with an Erasure omen where only that makes it
 certain, past a fractured lowest level, at a tie, beside a mark, and as
 before against blueprint copies without the second alternative, with the omen
@@ -1208,7 +1214,8 @@ odds, and the owner's sword with its two marks through the forge
 `tests/last_resort.rs` (1.0.5) covers the last-resort mark: what a craft
 with the switch off plans and shows, held to a recording made before the
 step existed (`last_resort_off_plans_as_before_baseline`,
-`tests/items/last-resort/off-baseline.txt`), each case with an offer and
+`tests/items/last-resort/off-baseline.txt`; ten lines recorded anew when the
+game's patch 1.0.1 moved the weights, see its README), each case with an offer and
 each without one, why an offer has no route to show, the grade, the forge's chance and its two outcomes, the
 words that say it is final, and the mark currency in the route's uses.
 `last_resort_cases_match_the_engine` (`tests/slots.rs`) runs every case of
@@ -1221,7 +1228,10 @@ ones, so four of the five family cases stand on an amulet and one on a trap.
 chosen, the mark put last and the guide through the forge either way, each
 amulet vial against the four targets one gives and the five both give, the
 unknown odds and the partial cost, the suffix added first, and the owner's
-forged amulet, which holds its target. `src/guide.rs`'s own tests cover the
+forged amulet, which holds its target. Since the game's patch 1.0.1 it also
+covers one on a targe, a focus and a sceptre, the maximum Block chance
+refused beside Ulaman's desecrated one, and that a granted skill excludes no
+other modifier. `src/guide.rs`'s own tests cover the
 forge's third result, a Bloodmark that became what the data cannot read.
 `tests/cost.rs` runs every case of `tests/items/cost/cost-cases.json`
 against `cost_model.py`'s expectations, the three units among them

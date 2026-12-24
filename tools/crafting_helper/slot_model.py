@@ -319,8 +319,8 @@ MARK_CURRENCIES = tuple(
 ) + (
     ("raw-bloodstone", FORGEMARK, "plain", (JEWELS,), None, None),
     ("bloodvial-of-komaki", BLOODMARK, None,
-     tuple(c for c in MARK_WEAPONS if c not in ("Quivers", "Sceptres")), 65, None),
-    ("bloodvial-of-eldra", BLOODMARK, None, ("Body Armours", "Boots", "Gloves", "Helmets"), 65, None),
+     tuple(c for c in MARK_WEAPONS if c != "Quivers"), 65, None),
+    ("bloodvial-of-eldra", BLOODMARK, None, MARK_ARMOUR, 65, None),
     ("bloodvial-of-rithva", BLOODMARK, None, MARK_JEWELLERY, 65, None),
     ("bloodvial-of-sevira", BLOODMARK, None, ("Amulets", "Belts"), 65, None),
 )

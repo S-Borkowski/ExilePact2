@@ -7,18 +7,22 @@
     {
       "variant": "str",
       "url": "https://poe2db.tw/us/Gloves_str",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 9,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 28,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
         "decay": 23,
-        "marksman": 28,
-        "socketable": 116
+        "marksman": 28
       },
       "unused_bases": 0,
       "placeholders": {
@@ -29,18 +33,22 @@
     {
       "variant": "dex",
       "url": "https://poe2db.tw/us/Gloves_dex",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 9,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 28,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
         "decay": 23,
-        "marksman": 28,
-        "socketable": 116
+        "marksman": 28
       },
       "unused_bases": 0,
       "placeholders": {
@@ -51,18 +59,22 @@
     {
       "variant": "int",
       "url": "https://poe2db.tw/us/Gloves_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 9,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 28,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
         "decay": 23,
-        "marksman": 28,
-        "socketable": 116
+        "marksman": 28
       },
       "unused_bases": 0,
       "placeholders": {
@@ -73,18 +85,22 @@
     {
       "variant": "str_dex",
       "url": "https://poe2db.tw/us/Gloves_str_dex",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 9,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 28,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
         "decay": 23,
-        "marksman": 28,
-        "socketable": 116
+        "marksman": 28
       },
       "unused_bases": 0,
       "placeholders": {
@@ -95,18 +111,22 @@
     {
       "variant": "str_int",
       "url": "https://poe2db.tw/us/Gloves_str_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 9,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 28,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
         "decay": 23,
-        "marksman": 28,
-        "socketable": 116
+        "marksman": 28
       },
       "unused_bases": 0,
       "placeholders": {
@@ -117,18 +137,22 @@
     {
       "variant": "dex_int",
       "url": "https://poe2db.tw/us/Gloves_dex_int",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
       },
       "ignored": {
+        "AbyssalEye": 3,
+        "Idol": 9,
+        "Rune": 64,
+        "SoulCore": 12,
+        "UniqueRune": 28,
         "bonded": 93,
         "corrupted": 9,
         "corruption_upgrade": 9,
         "decay": 23,
-        "marksman": 28,
-        "socketable": 116
+        "marksman": 28
       },
       "unused_bases": 0,
       "placeholders": {
@@ -1003,6 +1027,12 @@
       "implicits": []
     },
     {
+      "name": "Runemastered Destroyer Mitts",
+      "variant": "str",
+      "req_level": 65,
+      "implicits": []
+    },
+    {
       "name": "Runemastered Doubled Gauntlets",
       "variant": "str_dex",
       "req_level": 55,
@@ -1114,6 +1144,12 @@
       "name": "Runemastered Spined Bracers",
       "variant": "dex",
       "req_level": 38,
+      "implicits": []
+    },
+    {
+      "name": "Runemastered Spiral Wraps",
+      "variant": "dex_int",
+      "req_level": 48,
       "implicits": []
     },
     {

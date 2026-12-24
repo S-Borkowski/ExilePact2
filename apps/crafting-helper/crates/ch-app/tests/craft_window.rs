@@ -590,7 +590,7 @@ fn targets_plan_a_route_with_odds_in_words() {
     let first = route.steps[0].odds_detail.as_deref().unwrap();
     assert!(
         first.contains("pre-1.0 weights from poe2db fetched 20")
-            && first.contains("tier weights from Craft of Exile 2 read 2026-12-17"),
+            && first.contains("tier weights from Craft of Exile 2 read 20"),
         "{first}"
     );
     assert_eq!(route.steps[2].odds.as_deref(), Some("odds unknown"));
@@ -2581,7 +2581,9 @@ fn essence_only_choices_name_their_essence() {
     let named = |by: fn(&str) -> bool| {
         p.choices.essence.iter().filter(|c| c.essence.as_deref().is_some_and(by)).count()
     };
-    let essences = named(|e| e.starts_with("Perfect Essence of"));
+    // Bloodbound Essence is the one named otherwise.
+    let essences = named(|e| e.starts_with("Perfect Essence of") || e == "Bloodbound Essence");
+    assert_eq!(named(|e| e == "Bloodbound Essence"), 1, "{:?}", p.choices.essence);
     let alloys = named(|e| e.ends_with(" Alloy"));
     assert!(essences >= 2 && alloys >= 1, "{:?}", p.choices.essence);
     assert_eq!(essences + alloys, p.choices.essence.len(), "{:?}", p.choices.essence);

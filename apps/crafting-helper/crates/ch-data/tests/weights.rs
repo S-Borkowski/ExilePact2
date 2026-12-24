@@ -17,7 +17,8 @@ use ch_data::{
     WeightPatch, WeightSources, CLASSES_SINCE_1_0,
 };
 use common::{
-    bare_class, hits, placeholders, raw_class, raw_fetched, raw_rows, total, weight_basis,
+    bare_class, counted_basis, counted_rows, hits, placeholders, raw_class, raw_fetched, raw_rows,
+    total,
 };
 
 const LIFE: &str = "prefix-to-maximum-life";
@@ -124,25 +125,27 @@ fn mixed_pool_is_unknown_with_its_reason() {
 }
 
 /// Every chance worked from poe2db's weights names their age and the page's
-/// fetch date, a miss included.
+/// fetch date, a miss included, and the rings' names Craft of Exile 2 too,
+/// for the weights the game's patch 1.0.1 changed.
 #[test]
 fn known_odds_say_pre_1_0_weights() {
     for (name, variant) in [("Rings", "all"), ("Boots", "dex"), ("Helmets", "str_int")] {
-        let rows = raw_rows(name, variant, 82, "prefix");
+        let rows = counted_rows(name, variant, 82, "prefix");
         let fetched = raw_fetched(name, variant);
+        assert_eq!(rows.iter().any(|r| r.read.is_some()), name == "Rings");
         let pool = class(name).add_pool(variant, 82, &[Kind::Prefix], &[], None);
         match pool.odds(LIFE, 2) {
-            Odds::Known { basis, .. } => assert_eq!(
-                basis,
-                weight_basis(hits(&rows, LIFE, 2), total(&rows), &fetched)
-            ),
+            Odds::Known { basis, .. } => {
+                assert_eq!(basis, counted_basis(hits(&rows, LIFE, 2), &rows, &fetched))
+            }
             other => panic!("{name}: expected known odds, got {other:?}"),
         }
         match pool.odds(COLD, 2) {
             Odds::Known { hits, basis, .. } => {
                 assert_eq!(hits, 0, "{name}");
-                assert!(basis.contains("pre-1.0 weights from poe2db"), "{basis}");
-                assert!(basis.ends_with(&fetched), "{basis}");
+                let named = format!("pre-1.0 weights from poe2db fetched {fetched}");
+                assert!(basis.contains(&named), "{basis}");
+                assert!(name == "Rings" || basis.ends_with(&named), "{basis}");
             }
             other => panic!("{name}: expected known odds, got {other:?}"),
         }
@@ -454,31 +457,29 @@ fn overridden_pool_names_both_sources() {
     let Odds::Known { basis, weights, .. } = &odds else {
         panic!("expected known odds, got {odds:?}");
     };
-    let rows = raw_rows("Rings", "all", 82, "suffix");
-    assert!(
-        basis.contains(&format!(
-            ", {} of {} tier weights from Craft of Exile 2 read 2026-12-17",
-            placeholders(&rows),
-            rows.len()
-        )),
-        "{basis}"
-    );
+    // Cast speed's rows stand in for placeholders, life regeneration's for
+    // weights the game's patch 1.0.1 changed.
+    let rows = counted_rows("Rings", "all", 82, "suffix");
+    let missing = placeholders(&raw_rows("Rings", "all", 82, "suffix"));
+    let looked_up = rows.iter().filter(|r| r.read.is_some()).count();
+    assert!(missing > 0 && looked_up > missing, "{looked_up} {missing}");
+    assert_eq!(*basis, counted_basis(hits(&rows, COLD, 1), &rows, &fetched));
     assert!(!basis.contains("game data"), "{basis}");
     assert_eq!(weights.poe2db, Some(pre_1_0(&fetched)));
     assert_eq!(
         weights.overrides,
         [CountedSource {
             name: "Craft of Exile 2".into(),
-            read: "2026-12-17".into(),
-            patched: false,
+            read: rows.iter().find_map(|r| r.read.clone()).unwrap(),
+            patched: true,
         }]
     );
 }
 
 /// Every weight a pool counts is an override: its chance does not claim
 /// poe2db's weights, and says poe2db has none for the pool. A test pool
-/// (cast speed alone), and the shipped daggers, whose every tier poe2db
-/// shows only its placeholder for.
+/// (cast speed alone), and the shipped traps, whose every tier poe2db shows
+/// only its placeholder for.
 #[test]
 fn pool_with_only_override_weights_says_poe2db_has_none() {
     let rings = rings_overridden(false);
@@ -489,13 +490,13 @@ fn pool_with_only_override_weights_says_poe2db_has_none() {
         .flat_map(|m| m.family.clone())
         .collect();
     let alone = rings.add_pool("all", 82, &[Kind::Suffix], &others, None);
-    let daggers = class("Daggers").add_pool("all", 82, &[Kind::Prefix], &[], None);
-    assert!(daggers
+    let traps = class("Traps").add_pool("all", 82, &[Kind::Prefix], &[], None);
+    assert!(traps
         .entries
         .iter()
         .flat_map(|e| &e.tiers)
         .all(|t| t.weight_source.is_some()));
-    for (pool, target) in [(alone, CAST_SPEED), (daggers, LIFE)] {
+    for (pool, target) in [(alone, CAST_SPEED), (traps, LIFE)] {
         let odds = pool.odds(target, 1);
         let Odds::Known { basis, weights, .. } = &odds else {
             panic!("{target}: expected known odds, got {odds:?}");
@@ -664,7 +665,7 @@ fn suffixes_of<'a>(rings: &'a ClassData, keep: &[&str]) -> Pool<'a> {
 /// A row the patch notes back replaces poe2db's stale weight, and the tier
 /// says which patch it rests on.
 #[test]
-fn a_patch_backed_row_replaces_a_real_weight() {
+fn a_patch_row_replaces_a_stale_real_weight() {
     let rows = patched_rows();
     let mut rings = bare_class("Rings").clone();
     rings.apply_overrides(&patches(), &rows).unwrap();
@@ -686,7 +687,7 @@ fn a_patch_backed_row_replaces_a_real_weight() {
 /// Every link of the proof is needed: each case breaks one, and the row is
 /// refused by name with the tier left as poe2db has it.
 #[test]
-fn a_patch_row_the_table_does_not_prove_is_refused() {
+fn a_patch_row_that_does_not_prove_its_change_is_refused() {
     type Change = fn(&mut Vec<WeightPatch>, &mut WeightOverride);
     let refused: [(&str, Change); 14] = [
         ("not in the table", |_, r| r.patch = Some("9.8".into())),
@@ -776,7 +777,7 @@ fn weight_override_file_reads_with_and_without_patches() {
 /// of poe2db's: poe2db does have a weight for it, so nothing says it has
 /// none. The same pool over placeholders alone does (the control).
 #[test]
-fn a_patched_weight_does_not_say_poe2db_has_none() {
+fn a_patched_pool_never_says_poe2db_has_no_weight() {
     let mut rows = patched_rows();
     rows.extend(cast_speed_rows(600));
     let mut rings = bare_class("Rings").clone();
@@ -849,5 +850,49 @@ fn a_class_since_1_0_has_no_pre_1_0_weights() {
             pre_1_0: !since,
         };
         assert_eq!(weights.poe2db, Some(counted), "{}", c.class);
+    }
+}
+
+/// The daggers' weights are poe2db's since its fetch of 2026-12-24, after
+/// 1.0: every tier is its own weight, none looked up, and a chance names the
+/// page without calling it pre-1.0. The control, the rings, still are.
+#[test]
+fn a_dagger_pool_does_not_call_its_weights_pre_1_0() {
+    let daggers = class("Daggers").add_pool("all", 82, &[Kind::Prefix], &[], None);
+    let mut tiers = daggers.entries.iter().flat_map(|e| &e.tiers);
+    assert!(tiers.all(|t| t.weight.is_some() && t.weight_source.is_none()));
+    let odds = daggers.odds("prefix-adds-to-cold-damage", 1);
+    let Odds::Known { basis, weights, .. } = &odds else {
+        panic!("expected known odds, got {odds:?}");
+    };
+    let fetched = raw_fetched("Daggers", "all");
+    assert!(basis.ends_with(&format!(" weight, weights from poe2db fetched {fetched}")), "{basis}");
+    assert!(!weights.poe2db_has_none() && weights.overrides.is_empty());
+    assert_eq!(weights.poe2db, Some(Poe2dbWeights { fetched, pre_1_0: false }));
+
+    let rings = class("Rings").add_pool("all", 82, &[Kind::Prefix], &[], None);
+    let odds = rings.odds(LIFE, 1);
+    assert!(odds.weights().unwrap().poe2db.as_ref().unwrap().pre_1_0);
+}
+
+/// The shipped rows of the patch, once poe2db shows the new weight itself:
+/// the row no longer matches what it replaces, and the data does not load
+/// with it. The control: against today's page every one applies.
+#[test]
+fn a_patch_row_misfits_once_poe2db_moves() {
+    let shipped: WeightOverrides =
+        serde_json::from_str(include_str!("../../../data/weight-overrides.json")).unwrap();
+    let rows: Vec<WeightOverride> = shipped.rows.into_iter().filter(|r| r.patch.is_some()).collect();
+    assert!(!rows.is_empty());
+    for row in &rows {
+        let one = std::slice::from_ref(row);
+        let page = bare_class(&row.class);
+        page.clone().apply_overrides(&shipped.patches, one).unwrap();
+        let mut moved = page.clone();
+        let m = moved.mods.iter_mut().find(|m| m.id == row.mod_id).unwrap();
+        let tiers = m.tiers.get_mut(&row.variant).unwrap();
+        tiers.iter_mut().find(|t| t.tier == row.tier).unwrap().weight = Some(row.weight);
+        let error = moved.apply_overrides(&shipped.patches, one).unwrap_err();
+        assert!(error.contains(&row.mod_id) && error.contains("another one"), "{error}");
     }
 }

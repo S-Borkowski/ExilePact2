@@ -36,6 +36,8 @@ fn shipped_conflict_values_are_all_refused() {
         "perfect-essence-of-battle",
         "essence-of-hysteria",
         "essence-of-the-breach",
+        "essence-of-the-sanguar",
+        "bloodbound-essence",
         "transcendent-alloy",
         "diluted-liquid-guilt",
         "potent-liquid-contempt",
@@ -45,6 +47,22 @@ fn shipped_conflict_values_are_all_refused() {
     }
     for id in ["greater-essence-of-abrasion", "essence-of-the-body", "chaos-orb", "exalted-orb"] {
         assert!(conflict_value(&[], id).is_none(), "{id}");
+    }
+}
+
+/// The two essences of the game's patch 1.0.1 are corrupted ones by our
+/// reading of their text: no try behind the kind's value used either, so it
+/// says so.
+#[test]
+fn the_corrupted_essences_value_says_which_were_not_tried() {
+    for id in ["essence-of-the-sanguar", "bloodbound-essence"] {
+        assert_eq!(SwapKind::of(id), Some(SwapKind::CorruptedEssence), "{id}");
+    }
+    let tries = conflict_value(&[], "bloodbound-essence").unwrap().tries;
+    assert!(tries.contains("Essence of the Sanguar and Bloodbound Essence were not tried"), "{tries}");
+    // Ids of nearly the same shape are what they were.
+    for id in ["essence-of-sanguar", "greater-essence-of-the-sanguar", "bloodbound-essences"] {
+        assert_eq!(SwapKind::of(id), None, "{id}");
     }
 }
 

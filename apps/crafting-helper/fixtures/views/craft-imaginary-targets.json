@@ -1881,7 +1881,7 @@
         "route": {
           "blueprint": "magic-augment-essence",
           "chance": "certain",
-          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 3.94% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 4.02% of the time; weights from Craft of Exile 2 read 2026-12-24; pre-1.0 weights from poe2db fetched 2026-12-24).",
           "chance_words": "always finishes (misses are retried)",
           "name": "Magic with two good modifiers, then an essence",
           "source": "maxroll, How to Craft in Path of Exile 2, method 1, fetched 2026-10-29",
@@ -1893,8 +1893,8 @@
               "instruction": "Perfect Orb of Transmutation for +#% to Fire Resistance (suffix), +#% to Cold Resistance (suffix) or +#% to Lightning Resistance (suffix)",
               "note": null,
               "number": 1,
-              "odds": "~22%",
-              "odds_detail": "6000 of 27350 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 1 of 35 tier weights from Craft of Exile 2 read 2026-12-17",
+              "odds": "~21%",
+              "odds_detail": "6000 of 28150 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 6 of 35 tier weights from Craft of Exile 2 read 2026-12-24",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1960,7 +1960,7 @@
               "note": null,
               "number": 4,
               "odds": "~15%",
-              "odds_detail": "an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 3.94% of the time (3000 of 76100 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 87 tier weights from Craft of Exile 2 read 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
+              "odds_detail": "an estimate: the first option one of 15 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 4.02% of the time (3000 of 74700 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 12 of 87 tier weights from Craft of Exile 2 read 2026-12-24); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1968,14 +1968,14 @@
               "targets": [
                 "+#% to Lightning Resistance"
               ],
-              "tries": "On average 6.7 tries.",
+              "tries": "On average 6.6 tries.",
               "uses": [
                 "Reveal at the Well of Souls",
                 "Omen of Abyssal Echoes"
               ]
             }
           ],
-          "uses": "On average per attempt: 1 Perfect Orb of Transmutation, 0.1 Greater Essence of Thawing, 6.7 Preserved Collarbone, 6.7 Omen of Dextral Necromancy, 6.7 Omen of Abyssal Echoes, 0.9 Greater Essence of Insulation, 5.7 Omen of Light, 9.1 Orb of Annulment, 4 Perfect Orb of Augmentation."
+          "uses": "On average per attempt: 1 Perfect Orb of Transmutation, 0.1 Greater Essence of Thawing, 6.6 Preserved Collarbone, 6.6 Omen of Dextral Necromancy, 6.6 Omen of Abyssal Echoes, 0.9 Greater Essence of Insulation, 5.6 Omen of Light, 9 Orb of Annulment, 4 Perfect Orb of Augmentation."
         },
         "route_number": 1,
         "routes": [

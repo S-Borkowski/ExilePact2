@@ -430,6 +430,24 @@
           {
             "best_tier": 1,
             "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
+            "essence": "Bloodbound Essence",
+            "floors": [
+              {
+                "floor": null,
+                "label": "As high as possible (T1)"
+              },
+              {
+                "floor": 1,
+                "label": "At least T1"
+              }
+            ],
+            "mod_id": "essence-suffix-bloodbound-essence",
+            "side": "suffix",
+            "text": "Critical Hits with this weapon inflicts Corrupted Blood on / Hit equal to #% of Damage Dealt"
+          },
+          {
+            "best_tier": 1,
+            "disabled": "Only one modifier an essence or alloy alone adds: an item holds one crafted modifier, and Perfect Essence of Ice's modifier is chosen",
             "essence": "Celestial Alloy",
             "floors": [
               {

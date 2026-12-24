@@ -7,7 +7,7 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Belts",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
@@ -4400,7 +4400,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Purity of Fire"
       ],
@@ -4417,7 +4419,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Purity of Ice"
       ],
@@ -4434,7 +4438,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Purity of Lightning"
       ],

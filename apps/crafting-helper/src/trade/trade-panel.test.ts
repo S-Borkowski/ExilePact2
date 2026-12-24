@@ -1125,7 +1125,7 @@ describe('several bases, any base and a base to finish the craft', () => {
     const [one] = several.trade.searches;
     several.trade.searches = [one, { ...one, base: 'Ruby Ring', asks: 'Magic or rare, a sum of 190 or more' }];
     const s = (await render(several)).root;
-    expect(texts(s, '.base-searches .asks')).toEqual(['Rare only, a sum of 262 or more', 'Magic or rare, a sum of 190 or more']);
+    expect(texts(s, '.base-searches .asks')).toEqual(['Rare only, a sum of 257 or more', 'Magic or rare, a sum of 190 or more']);
   });
 });
 

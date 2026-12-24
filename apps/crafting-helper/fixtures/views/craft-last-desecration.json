@@ -1487,7 +1487,7 @@
         "route": {
           "blueprint": "close-a-side",
           "chance": "certain",
-          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time; weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_detail": "That the craft finishes, misses and loops counted (an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time; weights from Craft of Exile 2 read 2026-12-24; pre-1.0 weights from poe2db fetched 2026-12-24).",
           "chance_words": "always finishes (misses are retried)",
           "name": "Close the finished side, then slam the open one",
           "source": "maxroll, How to Craft in Path of Exile 2, method 3 and the domistae PoE2 Crafting Codex, fetched 2026-10-29",
@@ -1522,7 +1522,7 @@
               "note": null,
               "number": 2,
               "odds": "~21%",
-              "odds_detail": "an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time (2000 of 34600 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 5 of 39 tier weights from Craft of Exile 2 read 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
+              "odds_detail": "an estimate: the first option one of 8 exclusive prefix modifiers; the other two drawn like an Exalted Orb over the ordinary prefixes, each a target 5.78% of the time (2000 of 34600 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 5 of 39 tier weights from Craft of Exile 2 read 2026-12-24); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,

@@ -1128,20 +1128,14 @@ fn check_action(errors: &mut Errors<'_>, step: &Step, action: &crate::model::Act
             action.currency.span(),
             format!("step `{id}`: unknown currency `{currency_id}`"),
         ),
-        // Refused on every goal: neither a Sanguar currency's mark nor
-        // Bloodstone of Sevira's effect can be read, so no step could say
-        // what the item is afterwards.
-        Some(Currency::Static(e)) if e.effect == Effect::Mark && e.mark.is_none() => {
-            let why = if currency_id == "bloodstone-of-sevira" {
-                "no effect text is known for it"
-            } else {
-                "it marks a modifier to be raised a tier, and its text does not say which modifier it stands for"
-            };
-            errors.push(
-                action.currency.span(),
-                format!("step `{id}`: no blueprint may use `{currency_id}`: {why}"),
-            );
-        }
+        // Refused on every goal: a Sanguar currency's mark cannot be read,
+        // so no step could say what the item is afterwards.
+        Some(Currency::Static(e)) if e.effect == Effect::Mark && e.mark.is_none() => errors.push(
+            action.currency.span(),
+            format!(
+                "step `{id}`: no blueprint may use `{currency_id}`: it marks a modifier to be raised a tier, and its text does not say which modifier it stands for"
+            ),
+        ),
         Some(Currency::Static(e)) if e.effect == Effect::Mark && !e.effect.serves(goal) => errors.push(
             action.currency.span(),
             format!(
@@ -1342,6 +1336,7 @@ mod tests {
         );
         assert_eq!(named("Essence of the Breach, for quality").as_deref(), Some("essence-of-the-breach"));
         assert_eq!(named("Use a Transcendent Alloy").as_deref(), Some("transcendent-alloy"));
+        assert_eq!(named("Use a Bloodbound Essence, then the forge").as_deref(), Some("bloodbound-essence"));
         assert_eq!(named("Last, the final liquid: an essence or an alloy"), None);
         assert_eq!(named("Reaver Catalysts up to 40% attack quality"), None);
     }

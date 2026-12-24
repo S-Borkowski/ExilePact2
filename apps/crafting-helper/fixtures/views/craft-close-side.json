@@ -1486,7 +1486,7 @@
         "route": {
           "blueprint": "close-a-side",
           "chance": "certain",
-          "chance_detail": "That the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_detail": "That the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-24; pre-1.0 weights from poe2db fetched 2026-12-24).",
           "chance_words": "always finishes (misses are retried)",
           "name": "Close the finished side, then slam the open one",
           "source": "maxroll, How to Craft in Path of Exile 2, method 3 and the domistae PoE2 Crafting Codex, fetched 2026-10-29",
@@ -1520,7 +1520,7 @@
               "note": null,
               "number": 2,
               "odds": "~16%",
-              "odds_detail": "2000 of 12400 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 14 tier weights from Craft of Exile 2 read 2026-12-17, if the earlier steps hit",
+              "odds_detail": "2000 of 12400 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 2 of 14 tier weights from Craft of Exile 2 read 2026-12-24, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,

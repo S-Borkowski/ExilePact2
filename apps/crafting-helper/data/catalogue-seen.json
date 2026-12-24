@@ -1,27 +1,27 @@
 {
   "schema": 1,
   "source_note": "Item names on poe2db's list pages (poe2db.tw; its wiki content is CC BY-NC-SA 3.0) on the fetch date; the names are game text by Grinding Gear Games, quoted under the owner's 2026-10-24 decision. A listed item is not necessarily obtainable.",
-  "fetched": "2026-12-17",
+  "fetched": "2026-12-24",
   "pages": [
     {
       "url": "https://poe2db.tw/us/Stackable_Currency",
-      "fetched": "2026-12-17"
+      "fetched": "2026-12-24"
     },
     {
       "url": "https://poe2db.tw/us/Omen",
-      "fetched": "2026-12-17"
+      "fetched": "2026-12-24"
     },
     {
       "url": "https://poe2db.tw/us/Catalysts",
-      "fetched": "2026-12-17"
+      "fetched": "2026-12-24"
     },
     {
       "url": "https://poe2db.tw/us/Essence",
-      "fetched": "2026-12-17"
+      "fetched": "2026-12-24"
     },
     {
       "url": "https://poe2db.tw/us/Liquid_Emotions",
-      "fetched": "2026-12-17"
+      "fetched": "2026-12-24"
     }
   ],
   "names": [
@@ -56,7 +56,7 @@
     "Black Scythe Artifact",
     "Blacksmith's Whetstone",
     "Blazing Flux",
-    "Bloodstone of Sevira",
+    "Bloodbound Essence",
     "Bloodvial of Eldra",
     "Bloodvial of Komaki",
     "Bloodvial of Rithva",
@@ -108,6 +108,7 @@
     "Essence of the Breach",
     "Essence of the Infinite",
     "Essence of the Mind",
+    "Essence of the Sanguar",
     "Eternal Gold",
     "Exalted Orb",
     "Exceptional Verisium",

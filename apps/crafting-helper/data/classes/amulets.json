@@ -7,7 +7,7 @@
     {
       "variant": "all",
       "url": "https://poe2db.tw/us/Amulets",
-      "fetched": "2026-12-17",
+      "fetched": "2026-12-24",
       "weights": {
         "normal": "spawn",
         "desecrated": "not-established"
@@ -246,6 +246,42 @@
             [
               1,
               1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Enriched Bloodstone Amulet",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "#% increased maximum Life"
+          ],
+          "values": [
+            [
+              5,
+              7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Enriched Crimson Amulet",
+      "variant": "all",
+      "req_level": 65,
+      "implicits": [
+        {
+          "lines": [
+            "Regenerate #% of maximum Life per second"
+          ],
+          "values": [
+            [
+              1.5,
+              3
             ]
           ]
         }
@@ -1663,8 +1699,8 @@
             "weight": 1000,
             "values": [
               [
-                39,
-                45
+                42,
+                48
               ]
             ]
           },
@@ -1675,8 +1711,8 @@
             "weight": 1000,
             "values": [
               [
-                33,
-                38
+                35,
+                41
               ]
             ]
           },
@@ -1687,8 +1723,8 @@
             "weight": 1000,
             "values": [
               [
-                27,
-                32
+                29,
+                34
               ]
             ]
           },
@@ -1699,8 +1735,8 @@
             "weight": 1000,
             "values": [
               [
-                21,
-                26
+                24,
+                28
               ]
             ]
           },
@@ -1711,8 +1747,8 @@
             "weight": 1000,
             "values": [
               [
-                15,
-                20
+                19,
+                23
               ]
             ]
           },
@@ -1723,8 +1759,8 @@
             "weight": 1000,
             "values": [
               [
-                9,
-                14
+                14,
+                18
               ]
             ]
           }
@@ -6426,7 +6462,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Impurity"
       ],
@@ -6444,7 +6482,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Sigil of Power"
       ],
@@ -6461,7 +6501,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Spellslinger"
       ],
@@ -6478,7 +6520,9 @@
       "kind": "suffix",
       "name": "of Blood",
       "ilvl": 65,
-      "family": [],
+      "family": [
+        "GrantedSkill"
+      ],
       "lines": [
         "Grants Skill: Unleash"
       ],

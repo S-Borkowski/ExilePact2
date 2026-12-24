@@ -568,6 +568,25 @@ fn estimate_step_labels_the_route_an_estimate() {
         .all(|s| s.goal.name() != "reveal"));
 }
 
+/// A dagger's weights are poe2db's own and none is from before 1.0, so its
+/// route's chance is labelled so. The control: a ring's reroll, whose pool
+/// counts Craft of Exile 2's weights too.
+#[test]
+fn a_dagger_chance_is_labelled_poe2db_weights() {
+    let engine = shipped();
+    let dagger = item("slots/reroll-bought-fractured-base.txt");
+    let list = targets(&[(PHYS, Some(4)), (CRIT, Some(2))]);
+    let plan = engine.plan(&dagger, &list, &[]).unwrap();
+    let route = route_of(&plan, "chaos-reroll");
+    assert_eq!(route.chance.label, Some(ChanceLabel::Poe2dbWeights));
+    let weights = route.steps[0].odds.as_ref().and_then(Odds::weights).unwrap();
+    assert!(weights.overrides.is_empty() && !weights.poe2db.as_ref().unwrap().pre_1_0);
+
+    let plan = junk_gone();
+    let label = route_of(&plan, "chaos-reroll").chance.label;
+    assert_eq!(label, Some(ChanceLabel::SimulatorWeights));
+}
+
 /// A split removal leads to one state per outcome, with its share, and the
 /// route's chance and expected uses count both: on `reroll-safe-swap` the
 /// annulment is used once, Essence of Hysteria on the outcome that took the

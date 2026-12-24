@@ -1916,7 +1916,7 @@
         "route": {
           "blueprint": "chaos-reroll",
           "chance": "certain",
-          "chance_detail": "That the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-17; pre-1.0 weights from poe2db fetched 2026-12-17).",
+          "chance_detail": "That the craft finishes, misses and loops counted (weights from Craft of Exile 2 read 2026-12-24; pre-1.0 weights from poe2db fetched 2026-12-24).",
           "chance_words": "always finishes (misses are retried)",
           "name": "Annul down, then Chaos Orb the last one",
           "source": "docs/models/crafting-slots-spec.md, \"Chaos reroll\" and \"Safe swaps\" (this project's model, 2026-12-17), after the Mobalytics Fracturing Orbs guide's annul-and-Chaos loop, fetched 2026-10-30",
@@ -1966,20 +1966,20 @@
               "instruction": "Chaos Orb until the one unfractured modifier is a target",
               "note": null,
               "number": 3,
-              "odds": "~4.4%",
-              "odds_detail": "2000 of 45200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, 2 of 62 tier weights from Craft of Exile 2 read 2026-12-17, the replaced modifier's family counted as rollable (chaos-replacement-family: simulator (Craft of Exile 2), not measured in game), on any side with a free slot (chaos-replacement-side: not established), if the earlier steps hit",
+              "odds": "~4.3%",
+              "odds_detail": "2000 of 47000 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 11 of 62 tier weights from Craft of Exile 2 read 2026-12-24, the replaced modifier's family counted as rollable (chaos-replacement-family: simulator (Craft of Exile 2), not measured in game), on any side with a free slot (chaos-replacement-side: not established), if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
               "survival": null,
               "targets": [],
-              "tries": "On average 23 tries.",
+              "tries": "On average 24 tries.",
               "uses": [
                 "Perfect Chaos Orb"
               ]
             }
           ],
-          "uses": "On average per attempt: 2 Orb of Annulment, 23 Perfect Chaos Orb."
+          "uses": "On average per attempt: 2 Orb of Annulment, 24 Perfect Chaos Orb."
         },
         "route_number": 7,
         "routes": [

@@ -67,13 +67,13 @@
       },
       "last_resort_offer": {
         "blueprint": "rare-clean-then-slam",
-        "chance": "~7.4% that the forge turns it into +# to Accuracy Rating at tier 3 or better.",
-        "chance_detail": "1200 of 16200 weight, pre-1.0 weights from poe2db fetched 2026-12-17, the pool an Exalted Orb of minimum modifier level 50 draws from on the prefix side (forgemark-ordinary-pool: simulator (Craft of Exile 2), not measured in game); whether a modifier whose every tier is below the minimum level stays in it, as it does for the orb, is not established for a Forgemark; given as if forged alone: how marks forged together exclude each other is not established; the words a Greater and a Perfect Forgemark are told by on the item are assumed (forgemark-grade-wording: not established)",
+        "chance": "~6.6% that the forge turns it into +# to Accuracy Rating at tier 3 or better.",
+        "chance_detail": "1200 of 18200 weight, pre-1.0 weights from poe2db fetched 2026-12-24, 8 of 30 tier weights from Craft of Exile 2 read 2026-12-24, the pool an Exalted Orb of minimum modifier level 50 draws from on the prefix side (forgemark-ordinary-pool: simulator (Craft of Exile 2), not measured in game); whether a modifier whose every tier is below the minimum level stays in it, as it does for the orb, is not established for a Forgemark; given as if forged alone: how marks forged together exclude each other is not established; the words a Greater and a Perfect Forgemark are told by on the item are assumed (forgemark-grade-wording: not established)",
         "cost_off": "Off. Turn on Show average cost in Settings to see what finishing costs with the Forgemark and without it.",
         "lead": "Eternal Gold turns +150(142-174) to Evasion Rating into a Perfect Forgemark.",
         "miss": "Any other result is fractured and holds the prefix slot for good, and the craft has failed.",
         "note": "Nothing is marked unless you choose. Choosing it holds for this craft only: the route is planned again from this item, a later last resort is a step of it without a second offer, and this craft's history is cleared.",
-        "warning": "`+150(142-174) to Evasion Rating` is gone the moment it is marked. The Perfect Forgemark becomes a random prefix at the forge, `+# to Accuracy Rating` at tier 3 or better 7.4% of the time. Forging finishes every mark on the item at once, each result is fractured, and after it nothing on the item can be marked again."
+        "warning": "`+150(142-174) to Evasion Rating` is gone the moment it is marked. The Perfect Forgemark becomes a random prefix at the forge, `+# to Accuracy Rating` at tier 3 or better 6.6% of the time. Forging finishes every mark on the item at once, each result is fractured, and after it nothing on the item can be marked again."
       },
       "reasons": [],
       "route_name": "Clean a rare, then side slams",

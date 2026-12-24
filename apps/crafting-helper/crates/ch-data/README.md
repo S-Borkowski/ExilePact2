@@ -27,15 +27,15 @@ consumer. Every type a view may render derives `serde::Serialize`.
 - **Modifiers only an essence or an alloy adds** (1.0.2; the alloys' since
   1.0.7). On load, `essence_only` derives one class modifier, in the
   `essence` section with one tier, for each essence or alloy entry that
-  matches nothing in the class's pools, and points the entry at it: 80 of
+  matches nothing in the class's pools, and points the entry at it: 93 of
   essences in 20 classes and 122 of alloys in the 27 other than Jewels
-  (`the_shipped_data_has_80_essence_only_and_122_alloy_only_mods`). They have
+  (`the_shipped_data_has_93_essence_only_and_122_alloy_only_mods`). They have
   no weight and are in no pool. `ClassData::only_source(id)` is the entry that
   adds one, its `alloy` set for an alloy. The module's comment holds the rule
   and the entries left out.
 - **Bloodforged modifiers** (1.0.5): what a forged Bloodmark leaves.
-  `ClassData::bloodforged` is the class's list (empty on the eight classes no
-  Bloodvial works on), `bloodforged_on(variant)` a variant's part of it,
+  `ClassData::bloodforged` is the class's list (empty on Jewels and Quivers,
+  which no Bloodvial works on), `bloodforged_on(variant)` a variant's part of it,
   `find_bloodforged(id)` one by its id, and `bloodforged_of(&modifier)` the
   one an item's modifier is. Each is a suffix named `of Blood` of modifier
   level 65, a static reading of poe2db's class pages. It has no tier and no
@@ -48,8 +48,8 @@ consumer. Every type a view may render derives `serde::Serialize`.
 - **Odds.** `add_odds(&item, target, floor, &AddOptions)` is the chance one
   random add rolls the target at the floor or better; `removal_odds(&join,
   wanted, side, Removal)` the chance a removal takes a modifier that is not
-  wanted. Each is `Odds::Known` (a percent and its basis, such as `8000 of
-  69500 weight, pre-1.0 weights from poe2db fetched 2026-12-17`) or
+  wanted. Each is `Odds::Known` (a percent and its basis, such as `9000 of
+  63700 weight, pre-1.0 weights from poe2db fetched 2026-12-24`) or
   `Odds::Unknown` with the reason. One step only: no simulation, no expected
   cost.
 
@@ -132,8 +132,8 @@ Bloodforged modifier, `Grants Skill: Unleash`.
   over the pool's. Unknown when any tier that can roll has no real weight
   (after the overrides below, that is every jewel pool), when the variant's
   page weights are not `spawn` (every jewel page,
-  `Body_Armours_str_dex_int`, the seven classes new in patch 1.0) unless an
-  override gives every tier in the pool a weight, or when a modifier
+  `Body_Armours_str_dex_int`, the classes new in patch 1.0 but Daggers)
+  unless an override gives every tier in the pool a weight, or when a modifier
   already on the item did not join (its family is then unknown) or is a
   Bloodforged one (what it excludes is not established).
 - **No real weight**: poe2db prints a weight of 1 where it has none, and
@@ -152,7 +152,11 @@ Bloodforged modifier, `Grants Skill: Unleash`.
   That fits poe2db not having refreshed them, and it fits weights the game
   did not change; which it is is not established. So a known chance that
   counts poe2db's weights calls them `pre-1.0 weights from poe2db fetched
-  <date>` (`Pool::share`), never this patch's.
+  <date>` (`Pool::share`), never this patch's. The classes that came with 1.0
+  (`CLASSES_SINCE_1_0`) have no weight from before it, so theirs read
+  `weights from poe2db fetched <date>`. Daggers are the one of them poe2db
+  weighs (since its fetch of 2026-12-24); which patch its weights belong to
+  is not established.
 - **Certain from the shape**: the pool's shape can settle an add whatever the
   weights (`Pool::certainty`, since 0.1.4). When the exclusions leave the
   target alone and each of its tiers counts at the floor, the add is certain
@@ -165,25 +169,39 @@ Bloodforged modifier, `Grants Skill: Unleash`.
   so an add certain from the pool's shape stays certain, and one a missing
   weight leaves unknown stays unknown.
 - **Overrides**: `data/weight-overrides.json` holds Craft of Exile 2's
-  weight for 1,485 tiers that poe2db shows only its placeholder for: every
-  such tier outside the jewels (whose pools no source weighs) in the
-  shipped data, so no pool but a jewel's is left partly weighted. It is
+  weight for 1,371 tiers. For 1,330 of them poe2db shows only its
+  placeholder: every such tier outside the jewels (whose pools no source
+  weighs) in the shipped data, so no pool but a jewel's is left partly
+  weighted. For the other 41, on Rings and Amulets, poe2db shows a weight the
+  game's patch 1.0.1 changed (below). The file is
   written by `py -3 -m tools.crafting_helper.weight_overrides import` from
   the looked-up research files and checked by its `check` (ADR 0002,
   `docs/adr/0002-crafting-helper-weight-sources.md`). A row is `class`,
   `variant`, `mod` (the modifier id), `tier`, `weight` (the site's value),
   `source`, `url`, `read` (ISO date), `poe2db` (the value poe2db prints
-  for that tier, always its placeholder 1) and, on 98 rows, `estimate`:
+  for that tier: its placeholder 1, or the older weight on a row with
+  `patch`) and, on 85 rows, `estimate`:
   every looked-up tier of that modifier in that pool reads 500 and poe2db
   weighs the modifier 500 in no other pool, so the value may be the site's
   flat default. `weight_overrides()` reads the file, and a class file's
   rows are applied when the file is first parsed
   (`ClassData::apply_overrides`), so every pool counts them. A row that
   names no tier, gives no weight, names no source, repeats a tier, aims at
-  a tier poe2db has a real weight for, or disagrees with the class file
-  about poe2db's value is refused there, the installer every pool reads
+  a tier poe2db has a real weight for (but for a patched row, next), or
+  disagrees with the class file about poe2db's value is refused there, the
+  installer every pool reads
   through, and `tests/weights.rs` loads every class, so a refresh that
   outdates a row fails there.
+- **Weights a patch changed**: a row with `patch` replaces a real weight of
+  poe2db's, and only where the file's `patches` table proves it. The table
+  names each patch, its notes and, per class and modifier, the new frequency
+  in percent of the old one. The row's weight must be exactly `poe2db` times
+  that percent, and `poe2db` must still be what the class file shows, so the
+  day poe2db shows the new weight itself the row is refused
+  (`a_patch_row_misfits_once_poe2db_moves`). The table holds patch 1.0.1: fire,
+  cold, lightning and chaos damage on Rings at 150%, Life Regeneration on
+  Rings and Amulets at 80%. A pool with such a row names both sources and
+  never says that poe2db has no weight for it (`CountedSource::patched`).
 - **Which weights a chance counted**: a known chance carries them as data
   beside its basis (`Odds::weights`, `WeightSources`): poe2db's fetch date
   when it counts poe2db's weights, each override source with its read
@@ -197,9 +215,10 @@ Bloodforged modifier, `Grants Skill: Unleash`.
   were made from. A reader that needs the sources (the Blocker line) reads
   the data, never the text, which holds a count per pool.
 - Anchor: a Rare `Amethyst Ring`, item level 76, prefix side, `+# to maximum
-  Life` at floor T8 is 8000 of 69500 (11.5%), at T1 1000 of 69500 (1.4%), and
-  with a Minimum Modifier Level of 50 at T1 1000 of 22200 (4.5%). The refresh
-  of 2026-12-17 left these as they were.
+  Life` at floor T8 is 8000 of 75500 (10.6%), at T1 1000 of 75500 (1.3%), and
+  with a Minimum Modifier Level of 50 at T1 1000 of 23200 (4.3%). Until the
+  data of 2026-12-24, when the game's patch 1.0.1 made the damage prefixes
+  half as likely again, the totals were 69500 and 22200.
 - **Removal odds**: `Random` (chaos, annul, perfect essence, liquid): the
   removable modifiers on the side that are not wanted over all removable
   ones, a fractured one never removable. `Whittle`: the lowest modifier
@@ -229,7 +248,7 @@ or `searchable: false` with the reason (`hybrid`, `no trade stat`). Since
 `fractured` group, one per explicit id, as the tool read them from the list
 (never made by renaming a prefix); the key is absent when the list has no
 fractured entry for one of the ids (on the 2026-12-17 list, one modifier of
-923: Jewels' `Recover #% of maximum Mana on Kill`).
+924: Jewels' `Recover #% of maximum Mana on Kill`).
 
 - **Start weight** (`start_weight(data, variant, item_level, mod, floor)`):
   how rare a modifier is to roll on a base, as a 1-in-N add. The add pool
@@ -239,7 +258,7 @@ fractured entry for one of the ids (on the 2026-12-17 list, one modifier of
   tier, so a stricter floor gives a higher weight; no item level reaches
   every tier. A floor that is not a reachable tier, or a modifier outside
   the ordinary pool, is refused. Anchor: Rings (`all`) at item level 82,
-  `+# to Accuracy Rating` at T1 (400) weighs 69500 / 400 = 173.75, 2.5
+  `+# to Accuracy Rating` at T1 (400) weighs 75500 / 400 = 188.75, 2.5
   times `+# to maximum Life` at T1 (1000).
 - **The default weight**: where the odds are unknown, the weight is 1.0
   (`DEFAULT_WEIGHT`). As one tier without a real weight leaves the whole side
@@ -412,10 +431,12 @@ that moves a weight or tier moves the expected numbers with it, as
 `tests/common/mod.rs` works each from the class file's own JSON, never
 through this crate's pools.
 
-`tests/bloodforged.rs` (1.0.5) holds the Bloodforged lists: the 20 classes
+`tests/bloodforged.rs` (1.0.5) holds the Bloodforged lists: the 26 classes
 that have one, found by id and by an item's lines, no weight in any file and
-none in a pool, and that no two of a class, nor an ordinary suffix, share
-their lines, which the join rests on. The owner's forged amulet joins in
+none in a pool, that no two of a class share their lines, and which of them
+share a line with an ordinary or a desecrated suffix (on shields, bucklers
+and targes, since the game's patch 1.0.1) and how the join tells the two
+apart. The owner's forged amulet joins in
 `tests/data.rs` (`the_forged_bloodmark_joins_its_bloodforged_modifier`).
 
 `tests/weights.rs` holds the honest weights: a fully weighted pool's chance is

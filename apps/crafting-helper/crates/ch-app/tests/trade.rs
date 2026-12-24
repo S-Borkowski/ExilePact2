@@ -1049,18 +1049,17 @@ fn trade_rows_say_where_their_weight_comes_from() {
     let app = start(tmp.path(), &shell);
 
     let view = choose(&app, RINGS, SAPPHIRE_RING, Some(75), &ring_picks());
-    // Life's pool is poe2db's alone; fire resistance's holds tiers poe2db
-    // shows only its placeholder for, weighed by Craft of Exile 2.
-    let life = row(&view, LIFE).weight_from.clone().unwrap();
-    let date = life
-        .strip_prefix("weight: pre-1.0, poe2db fetched ")
-        .unwrap_or_else(|| panic!("{life}"));
-    assert_eq!(date.len(), 10, "an ISO date: {life}");
-    let fire = row(&view, FIRE).weight_from.clone().unwrap();
-    assert!(
-        fire.starts_with(&format!("{life}; Craft of Exile 2 read ")),
-        "{fire}"
-    );
+    // Both sides hold tiers weighed by Craft of Exile 2: the prefixes the
+    // damage modifiers the game's patch 1.0.1 changed, the suffixes also
+    // tiers poe2db shows only its placeholder for.
+    for id in [LIFE, FIRE] {
+        let said = row(&view, id).weight_from.clone().unwrap();
+        let dates = said
+            .strip_prefix("weight: pre-1.0, poe2db fetched ")
+            .and_then(|d| d.split_once("; Craft of Exile 2 read "))
+            .unwrap_or_else(|| panic!("{said}"));
+        assert_eq!((dates.0.len(), dates.1.len()), (10, 10), "ISO dates: {said}");
+    }
     // Every real weight says where it comes from; a default says why instead.
     for r in view.trade.prefixes.iter().chain(&view.trade.suffixes) {
         assert_eq!(
@@ -1076,6 +1075,28 @@ fn trade_rows_say_where_their_weight_comes_from() {
         .iter()
         .chain(&view.trade.suffixes)
         .all(|r| r.weight_from.is_none() && r.default_reason.is_some()));
+    app.shutdown();
+}
+
+/// Every weight of a dagger is poe2db's own, from after 1.0: its rows name
+/// the page and neither an age nor a second source. The control: the
+/// prefixes of gloves, poe2db's alone too, are from before 1.0.
+#[test]
+fn a_dagger_row_names_poe2db_without_pre_1_0() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = start(tmp.path(), &FakeShell::default());
+    let view = choose(&app, "Daggers", "Cinquedea", None, &[]);
+    let rows: Vec<&TradeModView> = view.trade.prefixes.iter().chain(&view.trade.suffixes).collect();
+    assert!(rows.len() > 20, "{}", rows.len());
+    for r in rows {
+        let said = r.weight_from.as_deref().unwrap_or_else(|| panic!("{r:?}"));
+        let date = said.strip_prefix("weight: poe2db fetched ").unwrap_or_else(|| panic!("{said}"));
+        assert_eq!(date.len(), 10, "an ISO date: {said}");
+    }
+    let view = choose(&app, GLOVES, "Adherent Cuffs", None, &[]);
+    let life = row(&view, LIFE).weight_from.clone().unwrap();
+    let date = life.strip_prefix("weight: pre-1.0, poe2db fetched ").unwrap_or_else(|| panic!("{life}"));
+    assert_eq!(date.len(), 10, "an ISO date: {life}");
     app.shutdown();
 }
 
@@ -1489,7 +1510,8 @@ fn set_fractured(sel: &mut TradeSelection, on: bool) {
 }
 
 /// The links of one chosen base, both searches, as the released app opened
-/// them, byte for byte.
+/// them, byte for byte but for the magic one's two weights, worked out again
+/// on 2026-12-24 from the weights of the game's patch 1.0.1.
 #[test]
 fn trade_one_base_links_are_unchanged_baseline() {
     let tmp = tempfile::tempdir().unwrap();
@@ -1498,7 +1520,7 @@ fn trade_one_base_links_are_unchanged_baseline() {
     let picks = [pick(LIFE, Some(3)), pick(FIRE, None)];
     let view = choose(&app, RINGS, SAPPHIRE_RING, None, &picks);
     let magic = view.trade.link.clone().unwrap();
-    assert_eq!(magic, "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22ilvl%22%3A%7B%22min%22%3A38%7D%2C%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3299347043%22%2C%22value%22%3A%7B%22min%22%3A80%7D%7D%2C%7B%22id%22%3A%22explicit.stat_3372524247%22%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A2%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3299347043%22%2C%22value%22%3A%7B%22weight%22%3A0.3939%7D%7D%2C%7B%22id%22%3A%22explicit.stat_3372524247%22%2C%22value%22%3A%7B%22weight%22%3A0.547%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Sapphire%20Ring%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D");
+    assert_eq!(magic, "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22%3A%7B%22filters%22%3A%7B%22misc_filters%22%3A%7B%22filters%22%3A%7B%22corrupted%22%3A%7B%22option%22%3A%22false%22%7D%7D%7D%2C%22type_filters%22%3A%7B%22filters%22%3A%7B%22ilvl%22%3A%7B%22min%22%3A38%7D%2C%22rarity%22%3A%7B%22option%22%3A%22magic%22%7D%7D%7D%7D%2C%22stats%22%3A%5B%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3299347043%22%2C%22value%22%3A%7B%22min%22%3A80%7D%7D%2C%7B%22id%22%3A%22explicit.stat_3372524247%22%7D%5D%2C%22type%22%3A%22count%22%2C%22value%22%3A%7B%22min%22%3A2%7D%7D%2C%7B%22filters%22%3A%5B%7B%22id%22%3A%22explicit.stat_3299347043%22%2C%22value%22%3A%7B%22weight%22%3A0.4242%7D%7D%2C%7B%22id%22%3A%22explicit.stat_3372524247%22%2C%22value%22%3A%7B%22weight%22%3A0.535%7D%7D%5D%2C%22type%22%3A%22weight%22%2C%22value%22%3A%7B%7D%7D%5D%2C%22status%22%3A%7B%22option%22%3A%22online%22%7D%2C%22type%22%3A%22Sapphire%20Ring%22%7D%2C%22sort%22%3A%7B%22statgroup.1%22%3A%22desc%22%7D%7D");
     app.open_trade_search();
     let mut sel = view.trade.selection;
     sel.item_level = Some(75);
@@ -1929,12 +1951,12 @@ fn trade_imaginary_craft_opens_in_craft_start_mode() {
     );
     assert_eq!(
         view.trade.count_line.as_deref(),
-        Some("The search asks for a magic or rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 262 or more. The hardest is the pick worth the most at its floor. Results come cheapest first.")
+        Some("The search asks for a magic or rare base with at least one of your picks at its floor or better, worth at least as much as the hardest of them alone: a weighted sum of 257 or more. The hardest is the pick worth the most at its floor. Results come cheapest first.")
     );
     assert_eq!(view.trade.search_notes, [CRAFT_START_CHECK]);
     assert_eq!(
         view.trade.searches[0].asks.as_deref(),
-        Some("Magic or rare, a sum of 262 or more")
+        Some("Magic or rare, a sum of 257 or more")
     );
 
     // The strengths: their counts and whether a sum is asked for.
@@ -2211,8 +2233,12 @@ fn trade_craft_start_keeps_the_general_note_for_other_causes() {
     app.shutdown();
 }
 
-/// The two links the owner opened on the site on 2026-12-23, byte for byte,
-/// from the panel: any ring, and any gloves with Energy Shield.
+/// The two links the owner opened on the site on 2026-12-23, from the panel:
+/// any ring, and any gloves with Energy Shield. The gloves' is byte for byte
+/// the one opened. The ring's is the one opened but for its numbers, the
+/// three weights and the least sum: they were worked out again on 2026-12-24
+/// from the weights of the game's patch 1.0.1 (0.25, 7.639, 1.098 and 122
+/// when it was opened), and nobody has opened the link with the new ones.
 #[test]
 fn trade_craft_start_links_are_the_two_checked_on_the_site() {
     let tmp = tempfile::tempdir().unwrap();
@@ -2235,7 +2261,7 @@ fn trade_craft_start_links_are_the_two_checked_on_the_site() {
     app.shutdown();
 }
 
-const LINK_ANY_RING: &str = "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22:%7B%22filters%22:%7B%22misc_filters%22:%7B%22filters%22:%7B%22corrupted%22:%7B%22option%22:%22false%22%7D,%22crafted%22:%7B%22option%22:%22false%22%7D,%22desecrated%22:%7B%22option%22:%22false%22%7D,%22fractured_item%22:%7B%22option%22:%22false%22%7D,%22mirrored%22:%7B%22option%22:%22false%22%7D%7D%7D,%22type_filters%22:%7B%22filters%22:%7B%22category%22:%7B%22option%22:%22accessory.ring%22%7D,%22ilvl%22:%7B%22min%22:75%7D,%22rarity%22:%7B%22option%22:%22nonunique%22%7D%7D%7D%7D,%22stats%22:%5B%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22min%22:100%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22min%22:16%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22min%22:31%7D%7D%5D,%22type%22:%22count%22,%22value%22:%7B%22min%22:1%7D%7D,%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22weight%22:0.25%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22weight%22:7.639%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22weight%22:1.098%7D%7D%5D,%22type%22:%22weight%22,%22value%22:%7B%22min%22:122%7D%7D%5D,%22status%22:%7B%22option%22:%22available%22%7D%7D%7D";
+const LINK_ANY_RING: &str = "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22:%7B%22filters%22:%7B%22misc_filters%22:%7B%22filters%22:%7B%22corrupted%22:%7B%22option%22:%22false%22%7D,%22crafted%22:%7B%22option%22:%22false%22%7D,%22desecrated%22:%7B%22option%22:%22false%22%7D,%22fractured_item%22:%7B%22option%22:%22false%22%7D,%22mirrored%22:%7B%22option%22:%22false%22%7D%7D%7D,%22type_filters%22:%7B%22filters%22:%7B%22category%22:%7B%22option%22:%22accessory.ring%22%7D,%22ilvl%22:%7B%22min%22:75%7D,%22rarity%22:%7B%22option%22:%22nonunique%22%7D%7D%7D%7D,%22stats%22:%5B%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22min%22:100%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22min%22:16%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22min%22:31%7D%7D%5D,%22type%22:%22count%22,%22value%22:%7B%22min%22:1%7D%7D,%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_3299347043%22,%22value%22:%7B%22weight%22:0.2716%7D%7D,%7B%22id%22:%22explicit.stat_2923486259%22,%22value%22:%7B%22weight%22:7.517%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22weight%22:1.081%7D%7D%5D,%22type%22:%22weight%22,%22value%22:%7B%22min%22:120%7D%7D%5D,%22status%22:%7B%22option%22:%22available%22%7D%7D%7D";
 const LINK_ANY_ES_GLOVES: &str = "https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=%7B%22query%22:%7B%22filters%22:%7B%22equipment_filters%22:%7B%22filters%22:%7B%22es%22:%7B%22min%22:1%7D%7D%7D,%22misc_filters%22:%7B%22filters%22:%7B%22corrupted%22:%7B%22option%22:%22false%22%7D,%22crafted%22:%7B%22option%22:%22false%22%7D,%22desecrated%22:%7B%22option%22:%22false%22%7D,%22fractured_item%22:%7B%22option%22:%22false%22%7D,%22mirrored%22:%7B%22option%22:%22false%22%7D%7D%7D,%22type_filters%22:%7B%22filters%22:%7B%22category%22:%7B%22option%22:%22armour.gloves%22%7D,%22ilvl%22:%7B%22min%22:75%7D,%22rarity%22:%7B%22option%22:%22nonunique%22%7D%7D%7D%7D,%22stats%22:%5B%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_4052037485%22,%22value%22:%7B%22min%22:42%7D%7D,%7B%22id%22:%22explicit.stat_210067635%22,%22value%22:%7B%22min%22:11%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22min%22:31%7D%7D%5D,%22type%22:%22count%22,%22value%22:%7B%22min%22:1%7D%7D,%7B%22filters%22:%5B%7B%22id%22:%22explicit.stat_4052037485%22,%22value%22:%7B%22weight%22:0.5208%7D%7D,%7B%22id%22:%22explicit.stat_210067635%22,%22value%22:%7B%22weight%22:4.672%7D%7D,%7B%22id%22:%22explicit.stat_3372524247%22,%22value%22:%7B%22weight%22:0.9344%7D%7D%5D,%22type%22:%22weight%22,%22value%22:%7B%22min%22:51.3%7D%7D%5D,%22status%22:%7B%22option%22:%22available%22%7D%7D%7D";
 
 /// Six picks, a full rare's worth, fit one link as the new search writes it;

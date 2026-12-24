@@ -122,7 +122,8 @@ fn baseline_lines(engine: &Engine, name: &str, marks: bool, plan: &Plan, out: &m
 /// items, passes the same steps over and knows the chance or not. The record,
 /// `tests/items/last-resort/off-baseline.txt`, was written by the engine
 /// before the change, and before the whittle with an Erasure omen, whose
-/// omens are blocked here.
+/// omens are blocked here. Ten lines were recorded anew on 2026-12-24, moved
+/// by the weights of the game's patch 1.0.1 alone (its README).
 #[test]
 fn last_resort_off_plans_as_before_baseline() {
     let engine = shipped();

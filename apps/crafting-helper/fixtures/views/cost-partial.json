@@ -1548,14 +1548,14 @@
               ]
             },
             {
-              "blocker": "If +#% to Cold Resistance is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength): the suffix exalt's chance of a target goes from ~17% to ~20% (pre-1.0 weights from poe2db fetched 2026-12-17)",
+              "blocker": "If +#% to Cold Resistance is not offered, take +# to Strength and Dexterity or +# to Strength and Intelligence (keeps out +# to Strength): the suffix exalt's chance of a target goes from ~17% to ~20% (pre-1.0 weights from poe2db fetched 2026-12-24)",
               "fallback": null,
               "id": "reveal",
               "instruction": "Reveal at the Well of Souls with Omen of Abyssal Echoes for +#% to Cold Resistance (suffix)",
               "note": null,
               "number": 3,
               "odds": "~12%",
-              "odds_detail": "an estimate: the first option one of 12 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 3.19% of the time (2000 of 62700 weight, pre-1.0 weights from poe2db fetched 2026-12-17); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
+              "odds_detail": "an estimate: the first option one of 12 exclusive suffix modifiers; the other two drawn like an Exalted Orb over the ordinary suffixes, each a target 3.19% of the time (2000 of 62700 weight, pre-1.0 weights from poe2db fetched 2026-12-24); rerolled once with Omen of Abyssal Echoes when no target is offered; rests on the not-established reveal-exclusive-row, reveal-ordinary-exalt-weights, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1578,7 +1578,7 @@
               "note": null,
               "number": 4,
               "odds": "~9.9%",
-              "odds_detail": "2000 of 20150 weight, pre-1.0 weights from poe2db fetched 2026-12-17, if the earlier steps hit",
+              "odds_detail": "2000 of 20150 weight, pre-1.0 weights from poe2db fetched 2026-12-24, if the earlier steps hit",
               "outcomes": [],
               "reach": null,
               "risk": null,
@@ -1665,7 +1665,7 @@
     "league": "Conquerors of Wraeclast",
     "league_changed": false,
     "line": "Prices: Conquerors of Wraeclast, the hour to 18:00 UTC, 2026-12-17.",
-    "priced": 235,
+    "priced": 236,
     "state": "ready"
   },
   "status": {

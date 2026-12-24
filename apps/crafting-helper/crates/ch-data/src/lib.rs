@@ -41,7 +41,7 @@
 //!     ..Default::default()
 //! };
 //! let odds = ch_data::add_odds(&item, "prefix-to-maximum-life", 8, &options);
-//! assert!((odds.percent().unwrap() - 11.5).abs() < 0.1);
+//! assert!((odds.percent().unwrap() - 10.6).abs() < 0.1);
 //! ```
 
 mod embedded;

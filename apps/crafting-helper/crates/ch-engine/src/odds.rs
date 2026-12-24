@@ -476,21 +476,28 @@ pub(crate) fn is_essence_swap(action: &ChosenAction) -> bool {
             .is_some_and(|d| d.kind == catalogue::Kind::Essence)
 }
 
-/// The basis note of a single-tier essence (Hysteria and the other five)
-/// used with a Crystallisation omen, whose own text names Perfect essences
-/// and alloys only.
+/// The basis note of a single-tier essence (Hysteria and the other special
+/// ones) used with a Crystallisation omen, whose own text names Perfect
+/// essences and alloys only.
 const CRYSTALLISED_SPECIAL: &str = "its removal kept to the omen's side \
      (crystallisation-special-essences: simulator (Craft of Exile 2), not measured in game)";
 
-/// `odds`, a swap's removal, with [`CRYSTALLISED_SPECIAL`] where it rests on
-/// that fact.
+/// The same for an essence no try used ([`catalogue::UNTRIED_ESSENCES`]).
+const CRYSTALLISED_UNTRIED: &str = "its removal kept to the omen's side \
+     (crystallisation-special-essences: not established for this essence; the simulator (Craft of \
+     Exile 2) tried the older ones, and poe2db words this one the same)";
+
+/// `odds`, a swap's removal, with [`CRYSTALLISED_SPECIAL`] or
+/// [`CRYSTALLISED_UNTRIED`] where it rests on that fact.
 pub(crate) fn with_crystallisation_note(odds: Odds, action: &ChosenAction) -> Odds {
     let special = catalogue::data_backed(&action.uses)
         .is_some_and(|d| d.tier == Some(catalogue::EssenceTier::Special));
-    if special && action.side.is_some() {
-        with_basis_note(odds, CRYSTALLISED_SPECIAL)
-    } else {
+    if !special || action.side.is_none() {
         odds
+    } else if catalogue::UNTRIED_ESSENCES.contains(&action.uses.as_str()) {
+        with_basis_note(odds, CRYSTALLISED_UNTRIED)
+    } else {
+        with_basis_note(odds, CRYSTALLISED_SPECIAL)
     }
 }
 

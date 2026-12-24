@@ -712,7 +712,7 @@ class Surprises(Poe2dbTestCase):
         html = edit_view(fixture_text("Gloves_str"), lambda v: v.__setitem__("harbinger", []))
         self.assertEqual(self.extract_pages({"Gloves_str": html}, "empty-group")[0], 0)
 
-    def test_the_socketable_groups_of_1_0_1_are_dropped(self):
+    def test_the_split_socketable_groups_are_ignored(self):
         groups = ("Rune", "SoulCore", "UniqueRune", "Idol", "AbyssalEye", "CongealedMist")
 
         def split(view):
@@ -780,7 +780,7 @@ class BlankRows(Poe2dbTestCase):
             self.assertIn(word, err)
         self.assertFalse(out_dir.exists())
 
-    def test_the_listed_row_borrows_its_sisters_text(self):
+    def test_a_blank_line_is_borrowed_only_for_its_named_row(self):
         code, out, err, out_dir = self.extract_jewels("borrowed", [reload_row("")], [reload_row()])
         self.assertEqual(code, 0, err)
         self.assertIn("Time-Lost_Emerald normal row 3: no displayed line; its text is taken from the same row on "
@@ -822,7 +822,7 @@ class BlankRows(Poe2dbTestCase):
                 self.assert_stops("differs%d" % n, "no other Jewels page",
                                   emerald=[reload_row("")], diamond=[reload_row(**change)])
 
-    def test_a_blank_row_that_is_not_listed_stops_as_before(self):
+    def test_any_other_blank_line_still_stops(self):
         # On another page, and on the listed page under another name, level or family.
         self.assert_stops("page", "Time-Lost_Diamond normal row 3: no displayed line",
                           emerald=[reload_row()], diamond=[reload_row("")])

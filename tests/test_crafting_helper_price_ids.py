@@ -423,7 +423,7 @@ class Extract(PriceIdsTestCase):
         self.assertEqual(self.rows()["lantern-orb"]["base_item"], P + "Currency/CurrencyLantern")
         self.assertIn("2 of 4 ids were market keys", out)
 
-    def test_seen_is_kept_without_an_hour_for_an_id_that_did_not_change(self):
+    def test_extract_keeps_a_known_seen_without_a_market_file(self):
         self.fetched()
         code, _, err = self.extract()
         self.assertEqual(code, 0, err)

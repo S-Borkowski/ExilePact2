@@ -1184,7 +1184,7 @@ fn a_read_after_a_mark_or_forge_step_is_never_a_change() {
 /// (`Cooldown Uses`, `Cooldown uses`): the copy, the tooltip and the data
 /// may each differ, and the item is still itself.
 #[test]
-fn a_trap_line_reads_whatever_its_letter_case() {
+fn a_trap_line_reads_in_either_letter_case() {
     const ID: &str = "desecrated-prefix-skills-which-throw-traps-have-cooldown-uses";
     let trap = |uses: &str| {
         format!(
