@@ -500,10 +500,30 @@ fn resolve_side(
                     (t, id)
                 })
             };
-            aim.map(|(t, id)| Some(reroll::safe_side(ctx, st, &id, t)))
+            aim.map(|(t, id)| Some(omen_side(ctx, st, &id, t)))
                 .ok_or_else(|| "no missing target a swap currency adds".to_string())
         }
     }
+}
+
+/// The side `safe` gives the Crystallisation omen of `currency`, adding
+/// target `t`: [`reroll::safe_side`]'s, but never the other side while the
+/// removal could take an unrevealed desecrated modifier there
+/// ([`omen_on_unrevealed`] says why). Under a `forced` conflict the removal
+/// takes the conflicting modifier alone.
+fn omen_side(ctx: &Ctx, st: &State, currency: &str, t: usize) -> Kind {
+    let own = ctx.targets[t].side;
+    let side = reroll::safe_side(ctx, st, currency, t);
+    let unrevealed = || {
+        at_risk(st, Takes::Any(Some(side)))
+            .into_iter()
+            .any(|i| st.mods[i].unrevealed)
+    };
+    if side != own && conflict::forced_removal(ctx, st, currency, Some(t)).is_none() && unrevealed()
+    {
+        return own;
+    }
+    side
 }
 
 /// The side the step's modifier lands on, `resolved` being what its side
@@ -670,6 +690,26 @@ fn is_chaos_add(step: &Step, action: &ChosenAction) -> bool {
         && *step.goal.get_ref() == Goal::AddWanted
 }
 
+/// Why the safe swap `action`, adding target `t`, does not go with its
+/// Crystallisation omen: the omen would keep the removal to a side with an
+/// unrevealed desecrated modifier. That modifier was paid for and is yet to
+/// be revealed, and that a swap's removal can take one at all is
+/// owner-stated, not established, so it can neither be called a throwaway
+/// nor make the swap certain. The plain alternative is left as it is
+/// without the omen.
+fn omen_on_unrevealed(
+    ctx: &Ctx,
+    st: &State,
+    action: &ChosenAction,
+    t: usize,
+) -> Option<&'static str> {
+    action.side?;
+    let (risk, _) = reroll::swap_at_risk(ctx, st, action, t);
+    risk.iter()
+        .any(|&i| st.mods[i].unrevealed)
+        .then_some("its omen would keep the removal to a side with an unrevealed modifier")
+}
+
 /// Whether alternative `index` fits the item (the spec's "Fitting" rules on
 /// top of the blocked list and the placeholders).
 #[allow(clippy::too_many_arguments)]
@@ -725,7 +765,11 @@ fn fit(
                 return unfit("a swap currency needs a rare item");
             }
             // `can` is the one target it aims at.
-            match can.first().and_then(|&t| reroll::swap_misfit(ctx, st, &chosen, t)) {
+            let misfit = |&t: &usize| {
+                reroll::swap_misfit(ctx, st, &chosen, t)
+                    .or_else(|| omen_on_unrevealed(ctx, st, &chosen, t))
+            };
+            match can.first().and_then(misfit) {
                 Some(why) => unfit(why),
                 None => Ok(chosen),
             }
@@ -1422,7 +1466,9 @@ fn rerolls(steps: &[Spanned<Step>]) -> bool {
 /// blueprint with no `reroll` step (the spec's "Only where it is certain"),
 /// and for a target left to a Forgemark on the item, there is no lowest-loss
 /// fallback, and a state where an unrevealed
-/// modifier waits for the swap's target is no swap state.
+/// modifier waits for the swap's target is no swap state. On every blueprint
+/// the swap's Crystallisation omen does not fit where it would keep the
+/// removal to a side with an unrevealed modifier ([`omen_on_unrevealed`]).
 pub(crate) fn swap_spot(
     ctx: &Ctx,
     st: &State,
@@ -2480,4 +2526,123 @@ fn project_list(
         states,
         complete,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use ch_blueprint::Side;
+
+    use crate::{Engine, Placed, Plan, Route, StepView, Target};
+
+    const MANA: &str = "prefix-to-maximum-mana";
+    const FIRE: &str = "suffix-to-fire-resistance";
+    /// Essence of Hysteria's modifier on rings, at T2.
+    const REGEN: &str = "suffix-increased-mana-regeneration-rate";
+    const OMENS: [&str; 2] = [
+        "omen-of-sinistral-crystallisation",
+        "omen-of-dextral-crystallisation",
+    ];
+    /// The blueprints with a `swap` step that start on a rare ring with no
+    /// fractured modifier.
+    const ON_A_RARE_RING: [&str; 4] = [
+        "chaos-reroll",
+        "close-a-side",
+        "essence-desecrate-double-slam",
+        "rare-clean-then-slam",
+    ];
+    /// Rare ring: Mana T4 and Accuracy Rating T3; Fire Resistance T4.
+    const RING: &str = include_str!("../tests/items/slots/reroll-swap-omen-other-side.txt");
+    const MANA_LINES: &str = "{ Prefix Modifier \"Chalybeous\" (Tier: 4) }\n+114(105-124) to maximum Mana\n";
+    const ACCURACY_LINES: &str = "{ Prefix Modifier \"Steady\" (Tier: 3) }\n+202(168-236) to Accuracy Rating\n";
+    const UNREVEALED: &str = "{ Unrevealed Desecrated Prefix Modifier }\n";
+
+    /// The plan for Mana, Fire Resistance and Mana Regeneration Rate on
+    /// [`RING`] with `prefixes` for its own two.
+    fn plan(prefixes: &str, blocked: &[&str]) -> Plan {
+        let own = [MANA_LINES, ACCURACY_LINES].concat();
+        let text = RING.replace("\r\n", "\n");
+        assert!(text.contains(&own), "{text}");
+        let item = ch_item::parse(&text.replace(&own, prefixes)).expect("item text");
+        let targets = [(MANA, 4), (FIRE, 4), (REGEN, 2)].map(|(id, t)| Target::new(id, Some(t)));
+        let blocked: Vec<String> = blocked.iter().map(|s| s.to_string()).collect();
+        Engine::shipped()
+            .expect("the shipped blueprints load")
+            .plan(&item, &targets, &blocked)
+            .expect("a ring the engine plans")
+    }
+
+    fn route<'a>(plan: &'a Plan, blueprint: &str) -> &'a Route {
+        plan.routes
+            .iter()
+            .find(|r| r.blueprint == blueprint)
+            .unwrap_or_else(|| panic!("no {blueprint} route: {:?}", plan.rejected))
+    }
+
+    /// Every step of the route, each outcome of a split removal included.
+    fn every_step<'a>(steps: &'a [StepView], out: &mut Vec<&'a StepView>) {
+        for s in steps {
+            out.push(s);
+            for o in &s.outcomes {
+                every_step(&o.steps, out);
+            }
+        }
+    }
+
+    /// The route's steps as (id, omens, percent), or `None` with no route.
+    fn told(plan: &Plan, blueprint: &str) -> Option<Vec<(String, Vec<String>, Option<f64>)>> {
+        let route = plan.routes.iter().find(|r| r.blueprint == blueprint)?;
+        let mut steps = Vec::new();
+        every_step(&route.steps, &mut steps);
+        let of = |s: &&StepView| {
+            let omens = s.action.as_ref().map(|a| a.omens.clone()).unwrap_or_default();
+            (s.id.clone(), omens, s.odds.as_ref().and_then(|o| o.percent()))
+        };
+        Some(steps.iter().map(of).collect())
+    }
+
+    /// The bone's unrevealed prefix waits for Mana, and the swap aims at Mana
+    /// Regeneration Rate: Omen of Sinistral Crystallisation would hold the
+    /// removal to the side of the modifier just paid for. Alone there or
+    /// beside a throwaway, every route is the one planned with the omens
+    /// blocked.
+    #[test]
+    fn the_omen_never_holds_the_removal_to_an_unrevealed_modifier() {
+        for prefixes in [UNREVEALED.to_string(), [ACCURACY_LINES, UNREVEALED].concat()] {
+            let with = plan(&prefixes, &[]);
+            let without = plan(&prefixes, &OMENS);
+            let planned = ON_A_RARE_RING.iter().filter(|bp| told(&with, bp).is_some()).count();
+            assert_eq!(planned, 3, "all but close-a-side, whose start needs a closable side");
+            for bp in ON_A_RARE_RING {
+                assert_eq!(told(&with, bp), told(&without, bp), "{bp}: {prefixes}");
+            }
+        }
+        // Control: with a throwaway in its place the omen is taken at once.
+        let control = plan(ACCURACY_LINES, &[]);
+        for bp in ["chaos-reroll", "essence-desecrate-double-slam", "rare-clean-then-slam"] {
+            let step = &route(&control, bp).steps[0];
+            let action = step.action.as_ref().unwrap();
+            assert_eq!(step.id, "swap", "{bp}");
+            assert_eq!(action.omens, [OMENS[0]], "{bp}");
+            assert_eq!(action.side, Some(Side::Prefix), "{bp}");
+            assert_eq!(step.placed, Some(Placed::Certain), "{bp}");
+        }
+    }
+
+    /// `fractured-essence-swap`'s crystallised step shares the side rule: it
+    /// does not turn to the other side for an unrevealed modifier either.
+    #[test]
+    fn the_essence_swap_leaves_the_other_sides_unrevealed_modifier() {
+        let bp = "fractured-essence-swap";
+        let prefixes = [ACCURACY_LINES, UNREVEALED].concat();
+        let with = told(&plan(&prefixes, &[]), bp);
+        assert!(with.is_some());
+        assert_eq!(with, told(&plan(&prefixes, &OMENS), bp));
+        // Control: with the throwaway alone there, it does.
+        let control = plan(ACCURACY_LINES, &[]);
+        let step = &route(&control, bp).steps[0];
+        let action = step.action.as_ref().unwrap();
+        assert_eq!(step.id, "essence-crystallised");
+        assert_eq!(action.omens, [OMENS[0]]);
+        assert_eq!(action.side, Some(Side::Prefix));
+    }
 }
