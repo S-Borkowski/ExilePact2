@@ -171,10 +171,10 @@ All **our rule**, built on the slot spec's expected uses.
   gives the total up to the first time the route reaches that step (the
   slot spec's partial total) and names the step. It has no chance and so
   no cost per finished item.
-- **A label**: a total built on a chance labelled an estimate, or on weights
-  from before 1.0 or from the simulator, says so in the chance's own
-  words. The cost carries the route's label and nothing weaker or
-  stronger.
+- **A label**: a total built on a chance labelled an estimate, or on
+  poe2db's weights (from before 1.0, or of a class that came with 1.0) or
+  the simulator's, says so in the chance's own words. The cost carries the
+  route's label and nothing weaker or stronger.
 - A total that leaves nothing out and has no unknown step is **complete**.
 
 ### The cost in three units

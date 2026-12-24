@@ -4043,7 +4043,8 @@ sends the removal to the other side.
 
 - **The modifiers and values are the game's 1.0.1**, read on 2026-12-24,
   and the chances follow the patch where a source shows its new weights. Most
-  weights behind them are still from before 1.0, as each chance says.
+  weights behind them are still from before 1.0, and a chance that counts
+  one says so.
   - On rings, increased Fire, Cold, Lightning and Chaos Damage now roll half
     as often again, and Life Regeneration a fifth less often. Because there is
     more to roll, other ring modifiers are a little rarer: a life modifier on
@@ -4062,6 +4063,10 @@ sends the removal to the other side.
   spells a similar effect on staves and wands. You can choose either modifier
   as a target, in the group *Added only by an essence or alloy*. Their price
   shows once they have traded in the hour the helper reads.
+- **A new sceptre modifier and new bases.** Sceptres can now roll the Puppet
+  Master suffix, so you can choose it as a target and search for it on the
+  trade site. The two new Enriched amulets are in the base lists, and so are
+  the Runeforged and Runemastered bases poe2db has added.
 - **Bloodvials on more items.** Bloodvial of Eldra now works on shields,
   bucklers and foci too, and Bloodvial of Komaki on sceptres. The Bloodforged
   modifiers they can become there are in the list.

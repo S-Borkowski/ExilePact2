@@ -149,6 +149,20 @@ folder inside a git checkout, as poe2db's cache is refused.
 - **An unchanged set keeps the shipped file.** The override file is
   re-imported only when the site-only set (key and weight) differs from its
   rows, so a re-read that changes no value does not move their read date.
+- **`check`** recomputes, from the shipped data alone, a digest of the
+  override rows and one of poe2db's real weights, holds them and the counts
+  under them to the report's block, and holds both `pending` flags false:
+  "the shipped weights are the ones the report describes" is a command.
+
+This run, against data patch 1.0.0.5.2 read 2026-12-18 and the shipped
+poe2db data (fetched 2026-12-17; poe2db re-read on 2026-12-18 into a fresh
+cache and extracted, with no value changed): 5,734 tiers equal on both
+sites, 0 weighed by both with different values, 0 by poe2db alone, 1,485 by
+Craft of Exile 2 alone (each equal, key and weight, to a shipped override
+row), 702 jewel tiers weighed by neither, 0 unmatched and 0 ambiguous (13
+tiers whose key named two of the site's modifiers were settled by their
+value ranges), and 868 desecrated tiers not compared. Neither `pending` flag
+is set, so no shipped data file changed.
 
 ## 2026-12-24: a patch note may back a row over a real weight, for 1.0.7
 
@@ -221,17 +235,3 @@ weights, new on 2026-12-24, read the same.
   something a check can work out again.
 - *Edit the class files.* They are poe2db's page as fetched, `check` holds
   them to that, and the next refresh would undo the edit without a word.
-- **`check`** recomputes, from the shipped data alone, a digest of the
-  override rows and one of poe2db's real weights, holds them and the counts
-  under them to the report's block, and holds both `pending` flags false:
-  "the shipped weights are the ones the report describes" is a command.
-
-This run, against data patch 1.0.0.5.2 read 2026-12-18 and the shipped
-poe2db data (fetched 2026-12-17; poe2db re-read on 2026-12-18 into a fresh
-cache and extracted, with no value changed): 5,734 tiers equal on both
-sites, 0 weighed by both with different values, 0 by poe2db alone, 1,485 by
-Craft of Exile 2 alone (each equal, key and weight, to a shipped override
-row), 702 jewel tiers weighed by neither, 0 unmatched and 0 ambiguous (13
-tiers whose key named two of the site's modifiers were settled by their
-value ranges), and 868 desecrated tiers not compared. Neither `pending` flag
-is set, so no shipped data file changed.

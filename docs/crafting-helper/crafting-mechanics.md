@@ -27,15 +27,15 @@ disagreement is noted beside the fact and the recorded value stays.
 
 This doc describes Path of Exile 2 1.0.0c. What 1.0 changed was read on
 2026-12-17 and is tagged where it stands, with that date and one more label:
-**simulator (Craft of Exile 2), not measured in game** (what Craft of
-Exile 2's simulator did when tried repeatedly). Since 2026-12-21, by the
-owner's rule, a simulator result counts as confirmed game behaviour: it wins
-over a community guide, and GGG's own text still wins over it. The label
-stays, because this project did not observe it in the game. An entry
-without such a tag was read before 1.0,
-and the 1.0 patch notes name no change to it. Since 1.0 a new fact is taken
-only from GGG's own sites, poe2db and Craft of Exile 2. The full list of
-changes, each with its source, is in [`patch-1-0.md`](patch-1-0.md).
+**simulator (Craft of Exile 2), not measured in game** (what Craft of Exile
+2's simulator did when tried repeatedly). Since 2026-12-21, by the owner's
+rule, a simulator result counts as confirmed game behaviour: it wins over a
+community guide, and GGG's own text still wins over it. The label stays,
+because this project did not observe it in the game. An entry without such a
+tag was read before 1.0, and the 1.0 patch notes name no change to it. Since
+1.0 a new fact is taken only from GGG's own sites, poe2db and Craft of Exile
+2 (GGG's 1.0.1 notes in a copy, below). The full list of 1.0's changes, each
+with its source, is in [`patch-1-0.md`](patch-1-0.md).
 
 What the game's patch 1.0.1 (2026-12-23) changed was read on 2026-12-24 and
 is tagged with that date. GGG's own post did not load, so its notes were read

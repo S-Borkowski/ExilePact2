@@ -817,8 +817,10 @@ fn a_patched_pool_never_says_poe2db_has_no_weight() {
     }
 }
 
-/// poe2db first weighed the classes 1.0 added after it, so a chance on one
-/// does not call its weights pre-1.0; every other class's still are.
+/// poe2db had no weight for a class 1.0 added on 2026-12-17 and first weighed
+/// Daggers by 2026-12-24 (the other six still show only its placeholder), so
+/// a chance on one does not call its weights pre-1.0; every other class's
+/// still are.
 #[test]
 fn a_class_since_1_0_has_no_pre_1_0_weights() {
     for name in CLASSES_SINCE_1_0 {

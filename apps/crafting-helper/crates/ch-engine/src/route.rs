@@ -2055,4 +2055,35 @@ mod tests {
         // A lord's name inside another word is not that lord.
         assert_eq!(single_lord(["Ulamanic"]), None);
     }
+
+    /// The shipped data gives every desecrated modifier of a lord class one
+    /// lord, so none there loses its omen without a word. Sceptres have no
+    /// desecrated modifier in the data; the classes the game's patch 1.0.1
+    /// added to the list have each lord's. A Belt's modifier of two lords is
+    /// the control.
+    #[test]
+    fn every_desecrated_modifier_of_a_lord_class_names_one_lord() {
+        let lords = |class: &str| -> Vec<(String, Option<&'static str>)> {
+            let data = ch_data::class_data_by_name(class).unwrap_or_else(|| panic!("{class}"));
+            let mods = data.mods.iter().filter(|m| m.section == Section::Desecrated);
+            mods.flat_map(|m| {
+                m.tiers.values().map(|tiers| {
+                    let names = tiers.iter().map(|tier| tier.name.as_str());
+                    (m.id.clone(), single_lord(names))
+                })
+            })
+            .collect()
+        };
+        for class in LORD_CLASSES {
+            let none: Vec<_> = lords(class).into_iter().filter(|(_, l)| l.is_none()).collect();
+            assert!(none.is_empty(), "{class}: {none:?}");
+        }
+        for class in ["One Hand Swords", "Two Hand Swords", "Daggers", "Traps"] {
+            let found = lords(class);
+            for (lord, omen) in LORD_OMENS {
+                assert!(found.iter().any(|(_, l)| l == &Some(*omen)), "{class}: no {lord}");
+            }
+        }
+        assert!(lords("Belts").iter().any(|(_, l)| l.is_none()));
+    }
 }

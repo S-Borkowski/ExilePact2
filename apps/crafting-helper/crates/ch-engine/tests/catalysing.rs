@@ -4,9 +4,11 @@
 //! price between a route's plan with such slams and without.
 //!
 //! `the_favour_matches_the_simulators_counts` is the positive control: the
-//! simulator's own counts (`catalysing-favour`,
-//! docs/crafting-helper/crafting-helper-research.md) show the favour of
-//! five, and today's pool, whose weights moved since, is held to it. The
+//! engine's favour of five is held to what Craft of Exile 2's simulator
+//! counted (the spec's `catalysing-favour`), and
+//! `todays_life_chance_matches_the_simulators_counts` holds today's chances
+//! to its counts on the weights of 2026-12-24. A percentage computed from a
+//! site's weights is called computed, never counted. The
 //! baseline compares the shipped blueprints, the switch off, with copies
 //! without the new alternatives. The model's side of the rule is held to the
 //! engine in `tests/slots.rs`.
@@ -125,10 +127,11 @@ fn slam_only(side: bool) -> Engine {
 
 /// The chance, in percent, that one slam of `grade` on an empty ring of item
 /// level 82 lands a modifier with `tag`: the sum over its modifiers, each
-/// the only target, at any tier. `favoured` brings the tag's catalyst, the
+/// the only target, at any tier. With a `side`, its Exaltation omen is used
+/// and only that side's modifiers count. `favoured` brings the tag's catalyst, the
 /// only one not blocked; else the omen is blocked.
-fn chance_of_tag(tag: &str, grade: ExaltGrade, prefix_only: bool, favoured: bool) -> f64 {
-    let engine = slam_only(prefix_only);
+fn chance_of_tag(tag: &str, grade: ExaltGrade, side: Option<Kind>, favoured: bool) -> f64 {
+    let engine = slam_only(side.is_some());
     let ring = empty_ring(82);
     let (data, variant) = ch_data::variant_of(&ring).unwrap();
     let mut off: Vec<&str> = ExaltGrade::ALL
@@ -149,7 +152,7 @@ fn chance_of_tag(tag: &str, grade: ExaltGrade, prefix_only: bool, favoured: bool
         let Some(worst) = tiers.map(|t| t.tier).max() else {
             continue;
         };
-        if !m.tags.iter().any(|t| t == tag) || (prefix_only && m.kind != Kind::Prefix) {
+        if !m.tags.iter().any(|t| t == tag) || side.is_some_and(|s| s != m.kind) {
             continue;
         }
         let list = targets(&[(m.id.as_str(), Some(worst))]);
@@ -166,57 +169,119 @@ fn chance_of_tag(tag: &str, grade: ExaltGrade, prefix_only: bool, favoured: bool
     sum
 }
 
-/// A chance in percent once every modifier it counts weighs five times.
-fn five_fold(plain: f64) -> f64 {
-    let p = plain / 100.0;
-    500.0 * p / (1.0 + 4.0 * p)
+/// The odds of a chance in percent: hits to misses. With every modifier of a
+/// tag weighing n times as much, the odds of landing one rise n times,
+/// whatever the pool's weights are.
+fn odds_for(percent: f64) -> f64 {
+    percent / (100.0 - percent)
 }
 
-/// Positive control. Craft of Exile 2's counts on an empty ring of item level
-/// 82 (`catalysing-favour`), without and with the catalyst: every modifier of
-/// its tag weighs five times, with any orb grade and on one side too. The
-/// counts are of its 1.0.0.5.2 weights, which the game's patch 1.0.1 moved,
-/// so they are evidence for the favour and not for today's chance.
+/// How many times today's engine raises the odds of `tag` with its catalyst.
+fn favour(tag: &str, grade: ExaltGrade, side: Option<Kind>) -> f64 {
+    odds_for(chance_of_tag(tag, grade, side, true))
+        / odds_for(chance_of_tag(tag, grade, side, false))
+}
+
+/// Positive control. What Craft of Exile 2's simulator counted on an empty
+/// ring of item level 82 (`catalysing-favour`, tried 2026-12-23): the tag,
+/// the orb, the tries of each row, and the percent that landed the tag
+/// without and with 20% of its catalyst's quality. The tries were made on its
+/// 1.0.0.5.2 weights, which the game's patch 1.0.1 moved, so they are held to
+/// the favour, which no weight moves, and not to today's chances.
+const COUNTED: [(&str, ExaltGrade, f64, f64, f64); 4] = [
+    ("life", ExaltGrade::Plain, 1500.0, 12.8, 45.4),
+    ("mana", ExaltGrade::Plain, 1500.0, 17.1, 51.0),
+    ("life", ExaltGrade::Greater, 6000.0, 10.1, 35.5),
+    ("life", ExaltGrade::Perfect, 6000.0, 6.4, 25.8),
+];
+
 #[test]
 fn the_favour_matches_the_simulators_counts() {
-    use ExaltGrade::{Greater, Perfect, Plain};
-    for (tag, grade, prefix_only, plain, favoured) in [
-        ("life", Plain, false, 13.3, 43.4),
-        ("mana", Plain, false, 17.0, 50.6),
-        ("life", Greater, false, 9.5, 34.4),
-        ("life", Perfect, false, 6.9, 27.0),
-        ("life", Plain, true, 11.5, 39.4),
-    ] {
-        let case = format!("{tag}, {grade:?}, prefixes only {prefix_only}");
-        let worked = five_fold(plain);
+    // How far a counted favour is from `n`, in standard errors of the counts.
+    let off = |(_, _, tries, without, with): (&str, ExaltGrade, f64, f64, f64), n: f64| {
+        let inverse = |percent: f64| {
+            let hits = tries * percent / 100.0;
+            1.0 / hits + 1.0 / (tries - hits)
+        };
+        let error = (inverse(without) + inverse(with)).sqrt();
+        (odds_for(with) / odds_for(without) / n).ln().abs() / error
+    };
+    for row in COUNTED {
+        let (tag, grade, ..) = row;
+        let ours = favour(tag, grade, None);
         assert!(
-            (worked - favoured).abs() < 0.1,
-            "{case}: five times gives {worked:.2}%, the simulator counted {favoured}%"
+            off(row, ours) < 2.0,
+            "{tag}, {grade:?}: the engine's favour of {ours:.2} is {:.1} standard errors \
+             from the simulator's counts",
+            off(row, ours)
         );
-        // Today's pool, under the same favour.
-        let without = chance_of_tag(tag, grade, prefix_only, false);
-        let with = chance_of_tag(tag, grade, prefix_only, true);
-        assert!(with > without, "{case}");
+    }
+    // Negative control: the same counts rule out the whole numbers beside
+    // five, so they could have refused the engine's.
+    for n in [4.0, 6.0] {
+        assert!(COUNTED.iter().any(|row| off(*row, n) > 3.0), "{n}");
+    }
+}
+
+/// The favour is exactly five in today's pool, with any orb grade and on one
+/// side too.
+#[test]
+fn a_catalyst_makes_its_tag_weigh_five_times() {
+    use ExaltGrade::{Greater, Perfect, Plain};
+    for (tag, grade, side) in [
+        ("life", Plain, None),
+        ("mana", Plain, None),
+        ("life", Greater, None),
+        ("life", Perfect, None),
+        ("life", Plain, Some(Kind::Prefix)),
+        ("life", Plain, Some(Kind::Suffix)),
+    ] {
+        let ours = favour(tag, grade, side);
         assert!(
-            (with - five_fold(without)).abs() < 1e-6,
-            "{case}: {without:.3}% becomes {with:.3}%"
+            (ours - 5.0).abs() < 1e-6,
+            "{tag}, {grade:?}, {side:?}: {ours}"
         );
     }
 }
 
-/// Today's chances beside the simulator's own weights of 2026-12-24 (its
-/// 1.0.1.1 data): life on either side, and on the prefix side without and
-/// with the favour (`catalysing-with-side-omen`).
+/// Today's life chances beside those computed, not counted, from Craft of
+/// Exile 2's own weights of data 1.0.1.1, read 2026-12-24
+/// (`catalysing-with-side-omen`; the first, on either side, is in
+/// docs/crafting-helper/patch-1-0-1.md): our pool is the site's pool.
 #[test]
-fn todays_life_chance_is_the_simulators() {
-    for (prefix_only, favoured, simulator) in
-        [(false, false, 12.1), (true, false, 10.6), (true, true, 37.2)]
-    {
-        let ours = chance_of_tag("life", ExaltGrade::Plain, prefix_only, favoured);
+fn todays_life_chance_matches_the_sites_weights() {
+    for (side, favoured, computed) in [
+        (None, false, 12.1),
+        (Some(Kind::Prefix), false, 10.6),
+        (Some(Kind::Prefix), true, 37.2),
+        (Some(Kind::Suffix), false, 13.3),
+        (Some(Kind::Suffix), true, 43.5),
+    ] {
+        let ours = chance_of_tag("life", ExaltGrade::Plain, side, favoured);
         assert!(
-            (ours - simulator).abs() < 0.1,
-            "prefixes only {prefix_only}, favoured {favoured}: {ours:.2}%, \
-             the simulator says {simulator}%"
+            (ours - computed).abs() < 0.1,
+            "{side:?}, favoured {favoured}: {ours:.2}%, the site's weights give {computed}%"
+        );
+    }
+}
+
+/// Today's life chances beside what the simulator counted on 2026-12-24, on
+/// its 1.0.1.1 data (`catalysing-with-side-omen`): life modifiers of the
+/// tries, with Omen of Sinistral or Dextral Exaltation. The one row without
+/// Omen of Catalysing Exaltation is that try's control.
+#[test]
+fn todays_life_chance_matches_the_simulators_counts() {
+    for (side, favoured, hits, tries) in [
+        (Kind::Prefix, true, 1482.0, 4000.0),
+        (Kind::Suffix, true, 1763.0, 4000.0),
+        (Kind::Suffix, false, 129.0, 1000.0),
+    ] {
+        let ours = chance_of_tag("life", ExaltGrade::Plain, Some(side), favoured) / 100.0;
+        let error = (ours * (1.0 - ours) / tries).sqrt();
+        assert!(
+            (hits / tries - ours).abs() < 2.0 * error,
+            "{side:?}, favoured {favoured}: {:.2}%, the simulator counted {hits} of {tries}",
+            100.0 * ours
         );
     }
 }

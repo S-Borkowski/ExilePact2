@@ -178,10 +178,13 @@ impl ClassData {
 }
 
 /// Whether an item's line templates are the data's `lines`, in order. ASCII
-/// letter case is ignored: poe2db and the game do not always agree on it
-/// (`Cooldown uses`, `Cooldown Uses`), and no two modifiers of one side and
-/// section of a class differ by case alone. Every comparison of a pasted
-/// line with a data line goes through here.
+/// letter case is ignored: poe2db has spelled one trap line both ways
+/// (`Cooldown Uses`, then `Cooldown uses`), which the game writes is not
+/// established, and no two modifiers of one side and section of a class
+/// differ by case alone. The join, the Bloodforged lookup and the engine
+/// compare a pasted modifier's lines with the data's through here. The lines
+/// that change an affix limit are not data lines; `odds` matches their fixed
+/// wording exactly.
 pub fn same_lines<'a>(lines: &[String], templates: impl IntoIterator<Item = &'a String>) -> bool {
     let mut templates = templates.into_iter();
     lines.iter().all(|line| {

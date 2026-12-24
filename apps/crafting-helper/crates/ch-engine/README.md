@@ -1016,7 +1016,9 @@ takes the Sovereign in `weapons-physical-generic`'s preview
 (`a_bow_desecration_for_an_ulaman_target_takes_the_sovereign_omen`),
 and the whittle's waiting desecration lists which target would take which lord omen
 (`a_waiting_whittle_desecration_waits_for_its_lord_omen`); `route.rs`'s
-unit test reads a lord from tier names, two lords or none giving nothing.
+unit tests read a lord from tier names, two lords or none giving nothing, and
+hold every desecrated modifier the data has on a lord class to one lord
+(`every_desecrated_modifier_of_a_lord_class_names_one_lord`).
 `tests/seeds_codex.rs` (0.2.0) walks `jewellery-catalyst-exalt` through
 `jewellery_catalyst_exalt_hit_path`, `_miss_path` (a missed suffix
 annulled with Dextral Annulment, then the catalysts again) and
@@ -1027,10 +1029,15 @@ slam's numbers and the catalyst note where its catalyst is blocked
 (`a_catalysing_slam_counts_its_targets_catalyst`), and no note on a
 slam without Catalysing (`a_plain_slam_carries_no_catalyst_note_baseline`).
 `tests/catalysing.rs` (1.0.7) holds the rule on the general routes: the
-positive control holds Craft of Exile 2's own counts on an empty ring, of its
-weights before the game's patch 1.0.1, and today's pool to the favour of five
-(`the_favour_matches_the_simulators_counts`), today's chances are held to the
-simulator's of 2026-12-24 (`todays_life_chance_is_the_simulators`), the
+positive control holds the engine's favour to what Craft of Exile 2's
+simulator counted on an empty ring on 2026-12-23, counts that also rule out a
+favour of four or six (`the_favour_matches_the_simulators_counts`), and the
+favour is exactly five in today's pool
+(`a_catalyst_makes_its_tag_weigh_five_times`). Today's life chances are held to
+the simulator's counts of 2026-12-24, 4,000 tries a side
+(`todays_life_chance_matches_the_simulators_counts`), and to the chances
+computed from the site's weights of that day
+(`todays_life_chance_matches_the_sites_weights`). The
 baseline compares
 the shipped blueprints with copies without the three alternatives
 (`the_switch_off_plans_as_before_baseline`), and the rest cover the count by
@@ -1113,7 +1120,7 @@ owner's Talisman rolling its desecration last, each beside its baselines.
 `tests/limits_classes.rs` (1.0.2) covers the bone routes on One Hand
 Swords, Two Hand Swords, Daggers, Traps and Jewels over the constructed
 items in `tests/items/limits/` (its README lists them): a jawbone on a
-sword, a dagger's lord omen (since 1.0.7), the Cranium on a jewel, `fracture-first`
+sword, a dagger's, a sword's and a trap's lord omen (since 1.0.7), the Cranium on a jewel, `fracture-first`
 on a two hand sword and, with a plain Exalted Orb, on a jewel, the
 catalyst route on a jewel but not on a belt, and the route order (the
 essence swap first on the owner's Talisman, after the bone routes on a

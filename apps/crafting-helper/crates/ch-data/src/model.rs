@@ -12,9 +12,10 @@ use crate::overrides::OverrideSource;
 /// file turns it into no weight ([`Tier::weight`]), so nothing can count it.
 pub const PLACEHOLDER_WEIGHT: u32 = 1;
 
-/// The classes that came with 1.0. poe2db first weighed them after it, so
-/// what it shows for them is not from before 1.0, as it is everywhere else
-/// ([`Tier::since_1_0`]).
+/// The classes that came with 1.0. poe2db had no weight for any of them on
+/// 2026-12-17 and first weighed Daggers by 2026-12-24; the other six still
+/// show only its placeholder. So any weight it gives them is from after 1.0,
+/// not from before it as everywhere else ([`Tier::since_1_0`]).
 pub const CLASSES_SINCE_1_0: [&str; 7] = [
     "Tower Shields",
     "Crest Shields",

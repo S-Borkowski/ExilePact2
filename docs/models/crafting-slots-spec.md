@@ -19,27 +19,31 @@ model or the engine guesses it.
 
 ## Labels and sources
 
-Game: Path of Exile 2 1.0.0c (read 2026-12-17, up to 1.0.0c Hotfix 3; the
-Conquerors of Wraeclast league). Every fact below was read on public
-pages, each with its own date: GGG's patch notes, poe2db's item pages and
-community guides, most on 2026-10-29 and 2026-10-30 for game version 0.5.5
-(the Mobalytics guides as the owner copied them, maxroll's crafting guide
-as issue #35 reviewed it), and on 2026-12-17 what 1.0 changed. A row with no
-2026-12-17 source was read before 1.0, and the 1.0 notes name no change to
-it; that is "not mentioned", not a check of the game. Every change 1.0 made,
-with its source, is in
-[`patch-1-0.md`](../crafting-helper/patch-1-0.md). Nothing here comes from
-the game client, but for what two pastes of the owner's amulet and three of
-the owner's sword showed on 2026-12-22 (the measured row below). No page is
-copied; a row may quote short modifier lines of the game, with their source
-and date, as `bloodforged-vial-split` does.
+Game: Path of Exile 2 1.0.1 (read 2026-12-24; before it 1.0.0c, read
+2026-12-17 up to its Hotfix 3; the Conquerors of Wraeclast league). Every
+fact below was read on public pages, each with its own date: GGG's patch
+notes, poe2db's item pages and community guides, most on 2026-10-29 and
+2026-10-30 for game version 0.5.5 (the Mobalytics guides as the owner copied
+them, maxroll's crafting guide as issue #35 reviewed it), on 2026-12-17 what
+1.0 changed, and on 2026-12-24 what 1.0.1 changed. A row with no source of
+2026-12-17 or later was read before 1.0, and neither patch's notes name a
+change to it; that is "not mentioned", not a check of the game. Every change
+1.0 made, with its source, is in
+[`patch-1-0.md`](../crafting-helper/patch-1-0.md), and every change 1.0.1
+made in [`patch-1-0-1.md`](../crafting-helper/patch-1-0-1.md). Nothing here
+comes from the game client, but for what two pastes of the owner's amulet
+and three of the owner's sword showed on 2026-12-22 (the measured row
+below). No page is copied; a row may quote short modifier lines of the game,
+with their source and date, as `bloodforged-vial-split` does.
 
 Accepted sources for a new fact, since 2026-12-17 (the owner's rule): GGG's
 own sites (pathofexile2.com, pathofexile.com), poe2db, and Craft of Exile 2.
 GGG wins a disagreement; where poe2db and Craft of Exile 2 differ, both are
 recorded with the one used and why. No news site, wiki or community guide
 is a source for a new fact; a fact that rests only on one keeps its label
-until an accepted source or an in-game check confirms it.
+until an accepted source or an in-game check confirms it. GGG's 1.0.1 post
+did not load on 2026-12-24, so its notes are read in patchbot's copy,
+compared with two others, and count as GGG's notes.
 
 Since 2026-12-21 (the owner's rule), Craft of Exile 2 simulates the game's
 behaviour closely enough that what it does is taken as confirmed game
@@ -148,7 +152,7 @@ label to measured and names the session; it does not change the id.
 | `swap-removal-takes-mark` | not established | The removal a swap currency makes (a Perfect or corrupted essence, an alloy, a liquid emotion) may take a Forgemark or Bloodmark. It is counted, as an unrevealed modifier is: the mark is one of the modifiers the removal may take, each equally likely (`removal-equally-likely`). Since 2026-12-24 the simulator agrees for Essence of Hysteria and Swift Alloy on a ring: beside two ordinary modifiers and with no omen, Hysteria took a Forgemark in 60 and 72 of 200 tries and a Bloodmark in 56 of 200, and both took the mark 200 of 200 where a Crystallisation omen left them only that (`crystallisation-special-essences` has the controls; simulator (Craft of Exile 2), not measured in game). A Perfect essence and a liquid emotion were not tried. The label is still the one from before that try, as is the wording on the steps. | https://beta.craftofexile.com/?game=poe2, reviewed 2026-12-24 (its 1.0.1.1 data); https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-17 |
 | `whittling-beside-mark` | not established | Which modifier Omen of Whittling's Chaos Orb takes on an item that holds a Forgemark or Bloodmark. The omen takes the lowest-level modifier (`whittling-lowest`), and a mark's modifier level is not known, so a whittle is never certain beside one and the routes do not take it there. | https://poe2db.tw/us/Omen_of_Whittling, fetched 2026-10-29 |
 | `rare-jewel-two-two` | not established | A rare jewel holds at most two prefixes and two suffixes (the owner's default of 2026-10-29, which `ch-data`'s affix limits carry). poe2db's 1.0 keyword text gives three and three for a rare and names no exception. In-game check 7 settles it. | https://poe2db.tw/us/Keywords, fetched 2026-12-17 |
-| `jawbone-new-weapons` | documented | A Preserved, Ancient or Gnawed Jawbone desecrates One Hand Swords, Two Hand Swords, Daggers and Traps as it does the other weapon classes. poe2db's text says a jawbone desecrates a rare weapon or quiver and names no class. GGG's notes for the game's patch 1.0.1, read in a copy, say the three lord omens now work on swords, traps and daggers; those omens act only on a desecration, so these classes can be desecrated. Until that patch this was not established and the routes took it on the owner's decision of 2026-12-19; no desecration on these four classes has been seen in the game. | https://patchbot.io/games/path-of-exile-2/articles/2837-101-patch-notes (a copy of GGG's notes; GGG's own post did not load) and https://poe2db.tw/us/Stackable_Currency, fetched 2026-12-24 |
+| `jawbone-new-weapons` | documented | A Preserved, Ancient or Gnawed Jawbone desecrates One Hand Swords, Two Hand Swords, Daggers and Traps as it does the other weapon classes. poe2db's text says a jawbone desecrates a rare weapon or quiver and names no class; GGG's 1.0.0c notes count Traps as martial weapons. GGG's notes for the game's patch 1.0.1, read in a copy, say the three lord omens now work on swords, traps and daggers; by poe2db's text those omens act only on a desecration, so these classes can be desecrated. Until that patch this was not established and the routes took it on the owner's decision of 2026-12-19; no desecration on these four classes has been seen in the game. | https://patchbot.io/games/path-of-exile-2/articles/2837-101-patch-notes (a copy of GGG's notes; GGG's own post did not load), https://poe2db.tw/us/Stackable_Currency and https://poe2db.tw/us/Omen, fetched 2026-12-24; https://pathofexile2.com/community/post/12865, fetched 2026-12-17 |
 | `alchemy-two-two` | not established | An Orb of Alchemy on a normal item leaves two prefixes and two suffixes. The game picks the four modifiers by spawn weight, and no source states how they fall between the two sides; the routes take two a side. What an Orb of Alchemy keeps on a magic item is not stated either, so the routes do not use it there. The in-game check in `patch-1-0.md` § "Not established" settles the split. | https://poe2db.tw/us/Stackable_Currency, fetched 2026-10-28 |
 | `reveal-exclusive-row` | not established | While the item's class has an exclusive (desecrated-section) modifier on the revealed side at the item's level, at least one of the three offered options is such an exclusive modifier; sometimes two or three are (the wiki's observation; ExileDesk's count of 563 ring reveals found one in about 85%, two in about 14%, three in about 1%). | https://www.poe2wiki.net/wiki/Desecrated_modifier#Exclusive_desecrated_modifiers, reviewed 2026-10-31 (the owner's copy, issue #50); https://exiledesk.com/en/blog/desecration-weights/, fetched 2026-10-31 (the 563-ring count) |
 | `reveal-ordinary-exalt-weights` | not established | The offered options that are not exclusive are drawn the way an Exalted Orb draws, by spawn weight over the side's ordinary pool (the wiki's observation and a second tester's numbers in issue #50); whether the draws can repeat is not stated, and the estimate takes them as independent draws that leave exclusive modifiers out. | https://www.poe2wiki.net/wiki/Desecrated_modifier#Exclusive_desecrated_modifiers, reviewed 2026-10-31 (the owner's copy, issue #50); https://github.com/S-Borkowski/ExilePact2/issues/50, reviewed 2026-10-31 (the second tester's numbers) |
@@ -1898,12 +1902,13 @@ reroll counted. When an ordinary target counted at an Ancient bone's draw
 level, it names `ancient-bone-reveal-level` after
 `reveal-ordinary-exalt-weights`, and says which bone (its English name, for
 example `Ancient Collarbone`) and that the options are drawn at level 40 or
-above; with no ordinary target the level moved nothing, and the fact is
-not named. When an ordinary target counted, the basis also carries
-that Exalted Orb draw's own basis: its weight count and where the weights
-come from (poe2db's from before 1.0, or an override's source). With only an
-exclusive target it names no weights. The estimate as a whole is a formula,
-not one weighted draw, though it quotes that draw's count.
+above; with no ordinary target the level moved nothing, and the fact is not
+named. When an ordinary target counted, the basis also carries that Exalted
+Orb draw's own basis: its weight count and where the weights come from
+(poe2db's, from before 1.0 except on a class that came with 1.0, or an
+override's source). With only an exclusive target it names no weights. The
+estimate as a whole is a formula, not one weighted draw, though it quotes
+that draw's count.
 
 **Defaults** for what the sources leave open. Each is reversible, and each
 rests on the fact named:
@@ -2603,10 +2608,11 @@ unknown; estimate (a reveal, or a counted tier flagged `estimate`);
 simulator-sourced weights; poe2db's weights from before 1.0
 (`pre-1.0-weights`); poe2db's weights of a class that came with 1.0
 (`poe2db-weights`, added 2026-12-24: Tower Shields, Crest Shields, Targes,
-One and Two Hand Swords, Daggers and Traps, which poe2db first weighed after
-1.0, so they are not from before it). With none of these the route has no
-label. The engine takes a label from the data on each chance, never from
-basis text.
+One and Two Hand Swords, Daggers and Traps. poe2db had no weight for any of
+them on 2026-12-17 and first weighed Daggers by 2026-12-24; the other six
+still show only its placeholder, so any weight it gives one of the seven is
+from after 1.0). With none of these the route has no label. The engine takes
+a label from the data on each chance, never from basis text.
 
 **The recommendation** between the two routes of an unfractured start
 (§ "Chaos reroll") is the route with fewer expected currency uses per
