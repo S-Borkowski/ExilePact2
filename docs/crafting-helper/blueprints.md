@@ -260,10 +260,10 @@ blocked list in Settings stores the same ids.
   Vermilion, Auric and Eternal Gold, Raw Bloodstone, and the Bloodvials of
   Komaki, Eldra, Rithva and Sevira, and since 1.0.5 so may one of a
   `last-resort` step. On any other goal the check refuses
-  them. Sanguar Resin, Thread and Oil and Bloodstone of Sevira are refused
-  on every goal, each with its reason. No route uses the first three: what
+  them. Sanguar Resin, Thread and Oil are refused
+  on every goal, each with its reason. No route uses them: what
   one leaves is raised by one tier at the forge, but its text does not say
-  which modifier that is. What the last does is not established.
+  which modifier that is.
 
 An omen must modify the action's currency (Whittling goes with a Chaos Orb,
 not an Exalted Orb), and one action may not carry both a Sinistral and a
@@ -366,7 +366,7 @@ Eight placeholders stand for a choice the engine makes on the item:
 | `forge` | `currency` | State order only, on a `forge` step (since 1.0.4): the Forgemaster's Bench. It names no crafting item, so nothing blocks it and no cost is counted for it; whether the bench charges anything is not established. |
 | `side-omen` | `omens` | The Sinistral or Dextral omen of the action's currency for the bound target's side (or the step's `side`, or the side its side rule resolved): Sinistral for a prefix, Dextral for a suffix. Needs a `bind` or a `side`, and a currency that has side omens. On an Exalted Orb of any grade, a Sinistral or Dextral Exaltation omen (resolved here or written literally) is left out when the other side has no free slot, since 0.2.1 (§ "State-ordered blueprints", "No side Exaltation omen beside a full side"; `open-side-landing`). A listed step with `when = "bound"`, `bind = "last-remaining"` and no `side`, planned while several targets are missing, takes the side they all share; with targets on both sides its omen waits for the last target's side (the preview names both omens, and either one blocked passes the alternative over), and the guide names the one omen once a single target is left. |
 | `greater-omen` | `omens` | Omen of Greater Exaltation, on an Exalted Orb of any grade only, where the step's side (the item, with no side) has two free slots and the step can use two (an add: two missing targets it can place there; a fill: always), and the omen is not blocked; otherwise nothing, with no fallback line. It may sit beside `side-omen`, and is an error beside an explicit `omen-of-greater-exaltation`. Whether Greater with a side omen adds both to that side, and whether Greater needs two free slots, are not established (`greater-with-side-omen`, `greater-needs-two-free`). |
-| `lord-omen` | `omens` | Since 0.2.0 (issue #40): the lord omen of the desecration's bound target, on the `desecrate` placeholder only: Omen of the Sovereign for an Ulaman modifier, the Liege for Amanamu, the Blackblooded for Kurgal, where the target is a desecrated modifier every tier of which names that one lord (`Ulaman's`, `of Ulaman`), the class is a weapon (a jawbone class but Quivers), an Amulet or a Ring, and the omen is not blocked; otherwise nothing, with no fallback line (an ordinary target never takes one: the omen would rule it out of the offer). The instruction names it beside the Necromancy omen, both before the bone. It needs no `side-omen` beside it: the plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, and names the lord's omen alone. On a listed `last-remaining` desecration planned while several targets are missing, it waits for the last one with the side omen, and the preview names which target would take which lord omen. It is an error on any other currency and beside an explicit lord omen. That a lord omen and a Necromancy omen both apply, and which classes count, are not established (`lord-with-side-omen`, `lord-omen-classes`). |
+| `lord-omen` | `omens` | Since 0.2.0 (issue #40): the lord omen of the desecration's bound target, on the `desecrate` placeholder only: Omen of the Sovereign for an Ulaman modifier, the Liege for Amanamu, the Blackblooded for Kurgal, where the target is a desecrated modifier every tier of which names that one lord (`Ulaman's`, `of Ulaman`), the class is a weapon (a jawbone class but Quivers; since 1.0.7 One Hand Swords, Two Hand Swords, Daggers and Traps too), an Amulet or a Ring, and the omen is not blocked; otherwise nothing, with no fallback line (an ordinary target never takes one: the omen would rule it out of the offer). The instruction names it beside the Necromancy omen, both before the bone. It needs no `side-omen` beside it: the plain bone `rings-resist-whittle` and `essence-desecrate-double-slam` fall back to when the Necromancy omen is blocked carries `lord-omen` alone, and names the lord's omen alone. On a listed `last-remaining` desecration planned while several targets are missing, it waits for the last one with the side omen, and the preview names which target would take which lord omen. It is an error on any other currency and beside an explicit lord omen. That a lord omen and a Necromancy omen both apply, and which classes count, are not established (`lord-with-side-omen`, `lord-omen-classes`). |
 
 Blocking applies to what a placeholder resolves to: block
 `preserved-jawbone` and the next bones that fit are offered.
@@ -859,7 +859,7 @@ Since 0.1.4 it also refuses, each at the value at fault:
 Since 1.0 it also refuses, each with its reason:
 
 - a class the game no longer has (the old shield class), and a currency no
-  route may use: Sanguar Resin, Thread and Oil and Bloodstone of Sevira on
+  route may use: Sanguar Resin, Thread and Oil on
   any goal, and any other Forgemark or Bloodmark currency on a goal but
   `mark` (until 1.0.4, on that one too) and `last-resort` (since 1.0.5);
 - **permanent-crafted**: a crafted currency or a Fracturing Orb after a
@@ -931,22 +931,28 @@ Every outcome lists the targets gained, the targets lost, and the targets
 that came in below their floor.
 
 **Odds** are one step's rough chance, never a simulation: a known percent
-with its basis ("8000 of 69500 weight"), or `unknown` with the reason.
+with its basis ("9000 of 63700 weight"), or `unknown` with the reason.
 Unknown for every jewel (no spawn weights), for a desecration (it only
 adds an unrevealed modifier), and for a whittle when two modifiers tie for
 the lowest level. An essence, alloy or liquid's add is certain.
 
 **Where the weights come from** (since 1.0). poe2db still shows its numbers
 from before 1.0, so a basis that counts them says `pre-1.0 weights from
-poe2db` with the fetch date; whether they still hold is not established. A
+poe2db` with the fetch date; whether they still hold is not established. On a
+class 1.0 added it says `weights from poe2db` without the "pre-1.0"; Daggers
+are the only one poe2db weighs, since 2026-12-24. A
 new or moved modifier has only the site's placeholder 1 there, which is no
 weight. An add's chance divides by the whole pool, so one modifier without a
 weight leaves every chance in that pool unknown, and the reason names one.
-On the data of 2026-12-17 both sides are fully weighted on boots, helmets,
-bucklers and the body armours without energy shield; the prefixes alone also
+In poe2db's data of 2026-12-24 both sides are fully weighted on boots, helmets,
+bucklers, daggers and the body armours without energy shield; the prefixes alone also
 on rings, amulets, gloves, quivers, the other body armours but the
-three-stat one, and the martial weapons from before 1.0; the suffixes alone on belts, foci and
-sceptres. On the seven new classes nothing is. `hardest` counts an unknown
+three-stat one, and the martial weapons from before 1.0; the suffixes alone on belts and foci.
+On the other six new classes nothing is. Craft of Exile 2's weights fill every
+one of these gaps, row by row, and replace 41 of poe2db's on rings and amulets
+that the notes of the game's patch 1.0.1 show to be out of date (`weight-overrides.json`,
+[ADR 0002](../adr/0002-crafting-helper-weight-sources.md)), so today only a
+jewel's or a desecrated pool is without weights. `hardest` counts an unknown
 chance as the hardest and takes the first such target in the order given, so
 where the chances are unknown the order you list the targets in decides.
 
@@ -1104,11 +1110,11 @@ not: `boots-runic-ward` lost its Essence of Horror step (below) and
 from before 1.0" below counts them). The new weapon classes, `One Hand
 Swords`, `Two Hand Swords`, `Daggers` and `Traps`, were in no blueprint but
 the Chaos reroll's until 1.0.2: every blueprint for weapons desecrates, and
-which bones cover the new weapons is not established. Since 1.0.2 the six
-bone routes name them, and Jewels, on the owner's word that a jawbone
-desecrates them (`jawbone-new-weapons`, not established); the lord omens
-still leave them out (`lord-omen-classes`). No odds are known on them or on
-the three shield classes. `fracture-first`,
+which bones cover the new weapons was not established. Since 1.0.2 the six
+bone routes name them, and Jewels. That a jawbone desecrates them
+(`jawbone-new-weapons`) was the owner's word then and is documented since the
+game's patch 1.0.1, whose notes say that the lord omens work on them; the lord
+omens cover them since 1.0.7 (`lord-omen-classes`). `fracture-first`,
 `jewels-three-one-side` and `rings-flat-attack` were reworked and two
 blueprints retired (both below).
 
@@ -1179,12 +1185,11 @@ list). "The first four" are `close-a-side`,
 | `essence-takes-desecrated` | An essence swap's removal may take a revealed desecrated modifier on its side, as it may take an ordinary one (the owner's account of 2026-12-18, not established); the route chance follows both takes, while the preview shows one. | `fractured-essence-swap` |
 | `crystallisation-special-essences` | Omen of Sinistral or Dextral Crystallisation keeps the removal of Essence of Hysteria, Delirium, Horror, Insanity or the Breach on the omen's side, as it does for a Perfect essence: simulator (Craft of Exile 2), not measured in game (since 1.0.7). | `fractured-essence-swap` (its `essence-crystallised` step with Essence of Hysteria or Horror), `gloves-crit-melee` (its `hysteria` step); since 1.0.7 the first four, `weapons-physical-generic`, `body-armours-single-prefix`, `chaos-reroll` and `chaos-reroll-fracture-first` (their safe swap with an omen) |
 | `lord-with-side-omen` | A lord omen and a Necromancy omen on one desecration both apply: the modifier is that lord's, on that side. | every blueprint whose desecration carries `lord-omen`: the first four, `amulets-resist-spirit`, `caster-cast-speed`, `fracture-first`, `fractured-essence-swap`, `full-rare-desecration-rescue`, `rings-resist-whittle`, `weapons-physical-generic` |
-| `lord-omen-classes` | The lord omens work on the jawbone classes but Quivers, Amulets and Rings; Belts and Quivers take none. | the same eleven |
+| `lord-omen-classes` | The lord omens work on the jawbone classes but Quivers, Amulets and Rings; Belts and Quivers take none. For the swords, Daggers and Traps the notes of the game's patch 1.0.1 say so; open is whether a Belt or a Quiver takes one. | the same eleven |
 | `catalysing-with-side-omen` | Omen of Catalysing Exaltation and a side Exaltation omen on one exalt both apply: simulator (Craft of Exile 2), not measured in game (since 1.0.7). | `jewellery-catalyst-exalt`, and since 1.0.7 `chaos-reroll`, `chaos-reroll-fracture-first`, `close-a-side`, `essence-desecrate-double-slam`, `magic-augment-essence`, `rare-clean-then-slam` |
 | `fracture-equally-likely` | A Fracturing Orb picks each modifier it can fracture with equal chance: simulator (Craft of Exile 2), not measured in game. | `fracture-first` (since 1.0.2), `chaos-reroll-fracture-first` |
 | `fracture-any-class` | No class the helper covers is unfracturable: simulator (Craft of Exile 2), not measured in game. | `fracture-first` (since 1.0.2, when it names every class), `chaos-reroll-fracture-first` |
 | `rare-jewel-two-two` | A rare jewel holds at most two prefixes and two suffixes. | every route that names Jewels: the first four, `fracture-first`, `full-rare-desecration-rescue`, `jewellery-catalyst-exalt` (since 1.0.2), and the two chaos reroll blueprints |
-| `jawbone-new-weapons` | A jawbone desecrates One Hand Swords, Two Hand Swords, Daggers and Traps (the owner's decision of 2026-12-19; no desecration on them seen). | every route that desecrates on them: the first four, `fracture-first`, `full-rare-desecration-rescue` (since 1.0.2), `fractured-essence-swap` and the two chaos reroll blueprints |
 | `alchemy-two-two` | An Orb of Alchemy's four modifiers on a normal item are two prefixes and two suffixes; the game picks them by weight and the split is not stated. | `magic-augment-essence`, `weapons-physical-generic` and `body-armours-single-prefix` (their `alchemy` step, since 1.0.2) |
 | `chaos-only-fractured-adds` | On a rare whose only modifier is fractured, a Chaos Orb adds one modifier and removes none (simulator (Craft of Exile 2), not measured in game, 200 of 200 tries on boots; since 1.0.3). | `close-a-side`, `rare-clean-then-slam` (their plain Chaos Orb step) |
 | `void-flux-cold-tiers` | A Void Flux makes of a cold resistance the chaos tier the simulator gave: cold T8 becomes chaos T6, T7 T5, T6 T4, T5 and T4 T3, T3 and T2 T2, T1 T1 (simulator (Craft of Exile 2), not measured in game, 20 tries per tier; since 1.0.3). | the eight blueprints with a flux step: the first four, `body-armours-single-prefix`, `chaos-reroll`, `chaos-reroll-fracture-first` and `amulets-resist-spirit` |

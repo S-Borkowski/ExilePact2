@@ -36,9 +36,11 @@ start from a bought base.
   ([`design/review-overlay.md`](design/review-overlay.md))
 - What each crafting item does to an item's modifiers:
   [`crafting-mechanics.md`](crafting-mechanics.md)
-- What Path of Exile 2 1.0 changed for crafting, each change with its source
-  and date, and what is still open: [`patch-1-0.md`](patch-1-0.md); the
-  same for the modifier data, tier by tier:
+- What the game's patch 1.0.1 changed for crafting, each change with its
+  source and date, and what is still open:
+  [`patch-1-0-1.md`](patch-1-0-1.md); the same for the modifier data, tier by
+  tier: [`patch-1-0-1-data-diff.md`](patch-1-0-1-data-diff.md)
+- The same for Path of Exile 2 1.0: [`patch-1-0.md`](patch-1-0.md) and
   [`patch-1-0-data-diff.md`](patch-1-0-data-diff.md)
 - Research note (poe2db's modifier pages, the data extractor, the data
   files, the trade site's stat ids, the item tooltip on screen):
@@ -69,8 +71,12 @@ start from a bought base.
   Closing the window quits the app. Only one copy runs; starting a second
   brings the first to the front.
 - **The game version and the item classes it knows.** The rules and the
-  modifier data are Path of Exile 2 1.0.0c's, read on 2026-12-17
-  ([`patch-1-0.md`](patch-1-0.md)). It knows 28 classes: Gloves, Boots,
+  modifier data are Path of Exile 2 1.0.1's, read on 2026-12-24
+  ([`patch-1-0-1.md`](patch-1-0-1.md), and [`patch-1-0.md`](patch-1-0.md) for
+  1.0). In this guide "since 1.0.1" and the like name the helper's own
+  versions; the game's patch of the same number is written "the game's patch
+  1.0.1", and the helper follows it since its version 1.0.7. It knows 28
+  classes: Gloves, Boots,
   Helmets, Body Armours, Tower Shields, Crest Shields, Targes, Bucklers,
   Foci, Quivers, Wands, Staves, Sceptres, One Hand Maces, Two Hand Maces,
   One Hand Swords, Two Hand Swords, Daggers, Spears, Quarterstaves, Bows,
@@ -357,22 +363,33 @@ start from a bought base.
       the Time-Lost jewel with a larger radius.
 
     **What the odds are based on** (since 1.0.1). A known chance is worked
-    from spawn weights, and it says which it counted. poe2db's show the
-    numbers they showed before 1.0, so a chance that counts them says so,
-    with the day the page was read (`~9.9% (2000 of 20150 weight, pre-1.0
-    weights from poe2db fetched 2026-12-17)`); whether they still hold in
-    1.0 is not established. For nearly every modifier that is new or moved
-    in 1.0, and for every modifier of the seven new classes and the body
-    armours of all three attributes, poe2db shows a placeholder 1 instead
-    of a weight. For those 1,485 tiers, every one outside the jewels, the
-    app counts the weight Craft of Exile 2's data gives, row by row
-    (`data/weight-overrides.json`, which keeps poe2db's 1 beside it), and
-    the chance names that source and its date too (`5 of 178 tier weights
-    from Craft of Exile 2 read 2026-12-17`), or says that poe2db has no
-    weight for the pool when every weight it counted is Craft of Exile 2's.
-    Those values are the site's, which credits community-gathered data for
-    them, not weights measured in the game. 98 of them, a flat 500 on every
-    tier of a modifier that may be the site's default rather than a
+    from spawn weights, and it says which it counted. There are three cases:
+    - **poe2db's weights from before 1.0**, on every class but the seven 1.0
+      added. poe2db still shows the numbers it showed before 1.0, so a chance
+      that counts them says so, with the day the page was read (`~9.9% (2000
+      of 20150 weight, pre-1.0 weights from poe2db fetched 2026-12-24)`).
+      Whether they still hold is not established.
+    - **poe2db's weights for Daggers** (since 1.0.7). The class came with 1.0
+      and poe2db had no weight for it until its pages of 2026-12-24, so
+      nothing there is from before 1.0, and the chance says `weights from
+      poe2db fetched 2026-12-24` without the "pre-1.0". On 33 of the 157
+      tiers Craft of Exile 2 gives another number (Known limitations).
+    - **Craft of Exile 2's weights**, row by row, from
+      `data/weight-overrides.json`, which keeps poe2db's number beside each.
+      They count in two places. The first is where poe2db has none and shows
+      a placeholder 1: 1,330 tiers, which are nearly every modifier that is
+      new or moved in 1.0 and every ordinary modifier of the other six new
+      classes and of the body armours of all three attributes. The second,
+      since 1.0.7, is where the patch notes show that poe2db is out of date:
+      41 tiers on Rings and Amulets that the game's patch 1.0.1 made roll more
+      or less often, by exactly the share the notes give. The chance names the
+      source and its date (`36 of 178 tier weights from Craft of Exile 2 read
+      2026-12-24`), or says that poe2db has no weight for the pool when every
+      weight it counted stands in for a placeholder.
+
+    Craft of Exile 2's values are the site's, which credits community-gathered
+    data for them, not weights measured in the game. 85 of them, a flat 500 on
+    every tier of a modifier that may be the site's default rather than a
     gathered value, are flagged, and a chance that counts one says
     `estimate`. A pool that still holds a placeholder leaves every chance
     on that side unknown, and the step says how many there are and names
@@ -392,7 +409,7 @@ start from a bought base.
       fractured one as staying (a Chaos Orb or an annulment never takes a
       fractured modifier, documented since 1.0), then a Chaos Orb, best
       grade first, rerolls that one modifier until it is a target at its
-      floor, with its average tries (`On average 23 tries.`). That the new
+      floor, with its average tries (`On average 24 tries.`). That the new
       modifier may be of the removed one's family and never of a family
       still on the item is the simulator's reading
       (`chaos-replacement-family`); that it lands on either side with a free
@@ -510,11 +527,11 @@ start from a bought base.
     fracture a modifier that leaves a target no room, shows its percent,
     never `always finishes`, and `over 99%` rather than `~100%`), and the weakest
     source it counted (`~34% that the craft finishes, misses and loops
-    counted (pre-1.0 weights from poe2db fetched 2026-12-17)`), or
+    counted (pre-1.0 weights from poe2db fetched 2026-12-24)`), or
     `unknown:` with the step that makes it so, its
     reason, and the average uses up to that step. Under it, the average
     currency and omen uses of one attempt (`On average per attempt: 2 Orb
-    of Annulment, 23 Perfect Chaos Orb.`). Each option of the route select
+    of Annulment, 24 Perfect Chaos Orb.`). Each option of the route select
     carries its route's short chance (`Route 2 · ~34%`, `Route 3 · chance
     unknown`). A listed route's chance is unknown: it follows its
     blueprint's fixed transitions, not the item. A step that rests on a
@@ -608,7 +625,7 @@ start from a bought base.
     show it), under its odds: `Blocker: If +#% to Cold Resistance is not offered,
     take +# to Strength and Dexterity or +# to Strength and Intelligence
     (keeps out +# to Strength): the suffix exalt's chance of a target goes
-    from ~17% to ~20% (pre-1.0 weights from poe2db fetched 2026-12-17)`.
+    from ~17% to ~20% (pre-1.0 weights from poe2db fetched 2026-12-24)`.
     The brackets mean that both chances are worked from weights that date
     from before 1.0 (What the odds are based on, above). It names at most
     three desecrated modifiers, best first, those of equal chance together,
@@ -743,7 +760,7 @@ start from a bought base.
     says which in words (*More likely*, *Cheaper* or *More likely and
     cheaper*). The block **A better route** then sits above the Current
     step and opens by naming the best alternative (`Best: Another route
-    from this item, 3 Chaos, 1 Exalted against 2 Divine, 2 Chaos, 6 Exalted
+    from this item, 3 Chaos, 1 Exalted against 1 Divine, 7 Chaos, 1 Exalted
     per finished item.`), its routes in columns side by side: the current
     route first,
     then the best alternative, tagged *Cheapest* (or *Cheapest, less
@@ -811,8 +828,10 @@ start from a bought base.
       and on every class. Where every Forgemark that fits is blocked, a
       Bloodvial is named: on a suffix only, from item level 65, one per
       item, Komaki's on Bows, Crossbows, Daggers, One and Two Hand Maces and
-      Swords, Quarterstaves, Spears, Staves, Talismans, Traps and Wands;
-      Eldra's on Body Armours, Boots, Gloves and Helmets; Rithva's on
+      Swords, Quarterstaves, Spears, Staves, Talismans, Traps, Wands and,
+      since 1.0.7, Sceptres; Eldra's on Body Armours, Boots, Gloves, Helmets
+      and, since 1.0.7, Tower Shields, Crest Shields, Targes, Bucklers and
+      Foci, which the game's patch 1.0.1 added; Rithva's on
       Amulets and Rings; Sevira's on Amulets and Belts. Otherwise the route
       goes on as before, with Omen of Light or an annulment.
     - **It can be lost before the bench.** An Orb of Annulment, a Chaos Orb
@@ -855,7 +874,7 @@ start from a bought base.
       the modifier it would remove and the currency, the highest grade that
       fits and can become the target (`Eternal Gold turns +90(80-107) to
       Evasion Rating into a Perfect Forgemark.`). **Chance** is the forge's
-      chance of the target (`~7.4% that the forge turns it into +# to
+      chance of the target (`~6.6% that the forge turns it into +# to
       Accuracy Rating at tier 3 or better.`); **Miss**, in the warning
       colour, that any other result is fractured, holds the slot for good
       and ends the craft; **Final**, as above. With *Show average cost* on
@@ -872,7 +891,8 @@ start from a bought base.
 
     **A Bloodforged modifier as a target** (since 1.0.5). The target list's
     last group, *Bloodforged*, holds the modifiers a forged Bloodmark can
-    become on this class (20 classes have some). Choose one, on an item of
+    become on this class (every class but Jewels and Quivers has some since
+    1.0.7: 111 modifiers over 26 classes). Choose one, on an item of
     item level 65 or above: the route puts every other target in place
     first, then a Bloodvial marks one suffix (it adds any suffix first when
     the item has none to give and a slot is free), and the bench turns it
@@ -884,7 +904,12 @@ start from a bought base.
     is greyed out with the reason. On an amulet the Bloodvial follows from
     the target: two of the nine come from Rithva's alone, two from Sevira's
     alone, five from either (`bloodforged-vial-split`, simulator (Craft of
-    Exile 2), not measured in game).
+    Exile 2), not measured in game). Since the game's patch 1.0.1 a few share
+    their line with another suffix: the maximum Block chance on shields and
+    bucklers with a desecrated one, and the reduced Critical Damage Bonus on
+    Targes with an ordinary one. The helper takes a fractured one for the
+    Bloodforged modifier when the copy names it "of Blood", and otherwise
+    tells the two apart by their values.
 
     **A Forgemark on an item you grab** (since 1.0.5). The item panel names
     it by its grade (`Forgemark`, `Greater Forgemark`, `Perfect Forgemark`,
@@ -944,10 +969,12 @@ start from a bought base.
   that modifier at its floor; the search itself uses its one base type's own
   weights or, for any base type, the lowest among the kinds that can roll
   every pick. The weights come from the spawn weights the odds use (What the
-  odds are based on, above): poe2db's, from before 1.0, and Craft of Exile
-  2's where poe2db has none, a picked modifier's line naming which with its date
-  (`weight: pre-1.0, poe2db fetched 2026-12-17`, `weight: Craft of Exile 2
-  read 2026-12-17, poe2db shows only its placeholder`, since 1.0.1). Where
+  odds are based on, above): poe2db's, from before 1.0 but on Daggers, and
+  Craft of Exile 2's where poe2db has none or shows one the game's patch 1.0.1
+  changed, a picked modifier's line naming which with its date (`weight:
+  pre-1.0, poe2db fetched 2026-12-24`, `weight: poe2db fetched 2026-12-24` on
+  Daggers, `weight: Craft of Exile 2 read 2026-12-24, poe2db shows only its
+  placeholder`, since 1.0.1). Where
   any modifier of that side has no real weight (since 1.0.1 every jewel),
   every weight on the side is a stated default of 1.0, tagged "default"
   with its reason (since 1.0.1; before, only that modifier's was).
@@ -1569,12 +1596,13 @@ the research note:
 
 The weight import (since 1.0.1), developer-only and offline, writes and
 checks `apps/crafting-helper/data/weight-overrides.json`, the weights from
-another source for tiers poe2db shows only its placeholder for:
+another source for tiers poe2db shows only its placeholder for, and since
+1.0.7 for tiers whose weight a game patch changed and poe2db did not:
 
 | Command | What it does |
 |---|---|
-| `py -3 -m tools.crafting_helper.weight_overrides import <research file>... [--data DIR]` | Writes the file from research files (Craft of Exile 2's weights, read by hand into JSON kept outside the checkout) and the shipped class data, sorted, the same bytes on a second run. A row enters only where the class file's ordinary pool holds that tier at poe2db's placeholder 1; a row with no usable value is left out and counted; a row that does not fit the data stops the import, every misfit printed and nothing written. Never copies a modifier's text. |
-| `py -3 -m tools.crafting_helper.weight_overrides check [--data DIR]` | Reads only the shipped file and class data, holds every row to the import's rules (the `estimate` flag worked out again) and the file to the bytes `import` writes; prints each problem and exits 1 on any. |
+| `py -3 -m tools.crafting_helper.weight_overrides import <research file>... [--data DIR]` | Writes the file from research files (Craft of Exile 2's weights, read by hand into JSON kept outside the checkout) and the shipped class data, sorted, the same bytes on a second run. A row enters only where the class file's ordinary pool holds that tier at poe2db's placeholder 1, or, since 1.0.7, with a `patch` that the reviewed table `PATCHES` in the tool backs: the table's percentage of poe2db's real weight must be exactly the row's weight; a row with no usable value is left out and counted; a row that does not fit the data stops the import, every misfit printed and nothing written. Never copies a modifier's text. |
+| `py -3 -m tools.crafting_helper.weight_overrides check [--data DIR]` | Reads only the shipped file and class data, holds every row to the import's rules (the `estimate` flag worked out again), `patches` to the reviewed table, and the file to the bytes `import` writes; prints each problem and exits 1 on any. |
 
 The rules, the rows' keys and what backs the values: the research note's
 [Data files](crafting-helper-research.md#data-files) and
@@ -1588,8 +1616,8 @@ shipped weights to it:
 
 | Command | What it does |
 |---|---|
-| `py -3 -m tools.crafting_helper.coe2_weights compare [--cache DIR] [--data DIR] [--report FILE] [--research-out FILE]` | Matches every ordinary tier of every pool of the data folder, jewels included, to the site's (class, side, affix name, required level; the value ranges decide between several) and sorts it: `equal`, `differ` (both real and different: a discrepancy, poe2db's weight stays), `poe2db-only`, `coe2-only` (poe2db shows its placeholder: the site's weight is taken), `neither`, `unmatched` or `ambiguous`. Desecrated tiers are counted, not compared. Writes the report (ids, class names and numbers only, never a modifier's text) and, outside the checkout, a research file in `weight_overrides import`'s format holding the `coe2-only` rows; writes neither the data folder nor `weight-overrides.json`, but its `pending` flags say whether either should change. |
-| `py -3 -m tools.crafting_helper.coe2_weights check [--data DIR] [--report FILE]` | Recomputes from the shipped data and `weight-overrides.json` the report's two digests and the counts they rest on, holds both `pending` flags to false, and exits 1 naming each difference: "the shipped weights came from the report" as a command. |
+| `py -3 -m tools.crafting_helper.coe2_weights compare [--cache DIR] [--data DIR] [--report FILE] [--research-out FILE]` | Matches every ordinary tier of every pool of the data folder, jewels included, to the site's (class, side, affix name, required level; the value ranges decide between several) and sorts it: `equal`, `differ` (both real and different: a discrepancy, poe2db's weight stays), `patched` (since 1.0.7: both real and different, and a reviewed patch note backs the site's number exactly, which is then taken), `poe2db-only`, `coe2-only` (poe2db shows its placeholder: the site's weight is taken), `neither`, `unmatched` or `ambiguous`. Desecrated tiers are counted, not compared. Writes the report (ids, class names and numbers only, never a modifier's text) and, outside the checkout, a research file in `weight_overrides import`'s format holding the `coe2-only` and `patched` rows; writes neither the data folder nor `weight-overrides.json`, but its `pending` flags say whether either should change. |
+| `py -3 -m tools.crafting_helper.coe2_weights check [--data DIR] [--report FILE]` | Recomputes from the shipped data and `weight-overrides.json` the report's three digests and the counts they rest on, holds both `pending` flags to false, and exits 1 naming each difference: "the shipped weights came from the report" as a command. |
 
 **The one-time snapshot of Craft of Exile 2** is taken by hand, never by a
 tool or the app: four `curl` requests, at least 3 seconds apart, HTTP 200
@@ -1600,9 +1628,11 @@ into the snapshot folder `%LOCALAPPDATA%\ExilePact2\crafting-helper\coe2-cache\`
 (the `coe2-cache` folder, refused inside a git checkout) with a
 hand-written `index.json` (`patch`, and per request its `name`, `url`,
 `fetched` and `status`). The exact lines are the report's
-§ "How to rerun". The 2026-12-18 snapshot is data patch 1.0.0.5.2: 5,734
-tiers agree, none differ, and the 1,485 tiers only Craft of Exile 2 weighs
-are exactly the shipped `weight-overrides.json` rows.
+§ "How to rerun". The 2026-12-24 snapshot is data patch 1.0.1.1, in a folder
+of its own, `coe2-cache-1.0.1.1`, so its commands take `--cache`: 5,817 tiers
+agree, 33 differ (all on Daggers), 41 are backed by a patch note, and those 41
+with the 1,330 tiers only Craft of Exile 2 weighs are exactly the shipped
+`weight-overrides.json` rows.
 
 The price tools (since 1.0.1), developer-only; the app uses none of them at
 run time:
@@ -1610,7 +1640,7 @@ run time:
 | Command | What it does |
 |---|---|
 | `py -3 -m tools.crafting_helper.price_ids fetch [--cache DIR] [--lists-cache DIR] [--delay S]` | Asks poe2db.tw for the item page of every catalogue item its cache lacks (robots.txt first, one request at a time, at least 3 seconds apart, poe2db's User-Agent), into its own cache, `%LOCALAPPDATA%\ExilePact2\crafting-helper\price-ids-cache\` by default, refused inside a git checkout. It reads poe2db's five list pages from `poe2db.py`'s page cache and never writes there. A second run asks only for what is missing. |
-| `py -3 -m tools.crafting_helper.price_ids extract [--market FILE] [--out FILE]` | Offline: writes `apps/crafting-helper/data/price-ids.json`, one row per catalogue item with the base item id the exchange data names it by (the page's own `Type` row), the page's URL and the day it was read, or no id and the reason. Two items with one id stop it with nothing written. `--market` takes a local copy of one hour's answer, kept outside the checkout, and marks each id as seen trading in that hour or not. |
+| `py -3 -m tools.crafting_helper.price_ids extract [--market FILE] [--out FILE]` | Offline: writes `apps/crafting-helper/data/price-ids.json`, one row per catalogue item with the base item id the exchange data names it by (the page's own `Type` row), the page's URL and the day it was read, or no id and the reason. Two items with one id stop it with nothing written. `--market` takes a local copy of one hour's answer, kept outside the checkout, and marks each id as seen trading in that hour or not; without it (since 1.0.7) a row whose id did not change keeps what the replaced file says, and a new row says nothing. |
 | `py -3 -m tools.crafting_helper.price_ids check [--data FILE]` | Holds the shipped file to its rules and to the catalogue (the same ids in the same order, an id for each of the Exalted, Chaos and Divine Orb); prints each problem and exits 1 on any. |
 | `py -3 -m tools.crafting_helper.price_feed probe <id> [--save DIR]` | One GET for one hour of the exchange data, `<id>` the unix time the hour starts at, refused unsent for an hour that has not been over for an hour (`SETTLE_SECONDS`, the same margin as the app's). Prints the status, the caching headers, the size and one word, `replaced`, `sticky` or `not-established`. It exists for the measurement in [`price-feed-research.md`](price-feed-research.md); an answer is kept only with `--save`, outside every checkout. |
 | `py -3 -m tools.crafting_helper.cost_model check` / `show` | The cost model, stdlib only and built from [`docs/models/crafting-cost-spec.md`](../models/crafting-cost-spec.md) alone: `check` prices and costs every case of `ch-engine`'s `tests/items/cost/price-cases.json` and `cost-cases.json`, carries every case of `carry-cases.json` beside them (since 1.0.5), and names each difference (`ch-engine`'s `tests/cost.rs` and `ch-app`'s `tests/prices.rs` hold the app to the same files); `show` prints what it computes, for writing a new case. `--price`, `--cost`, `--carry` and `--chance` name another file for each. It sends nothing. |
@@ -1843,7 +1873,7 @@ write a row by hand.
 | `apps/crafting-helper/scripts/` | `scroll-height.mjs` (no view scrolls past its content), `radio-focus.mjs` (under Exile, keyboard focus on a Match radio keeps its selection visible), since 1.0.2 `cost-line.mjs` (every cost total on one line of its own inside its pane; § "Command reference") and the corner-safety runner (`corner-safety.mjs`, with its pure checks in `corner-safety-core.mjs`; § "npm scripts"). |
 | `apps/crafting-helper/data/` | The modifier data the extractor writes ([research note](crafting-helper-research.md#data-files)), embedded by `ch-data` when the app is built. Since 1.0.7 every ordinary modifier of Amulets, Rings and Jewels carries `tags`, which of the thirteen kinds a catalyst favours poe2db gives it. |
 | `apps/crafting-helper/data/catalogue-seen.json` | The item names poe2db's currency, omen, catalyst, essence and liquid emotion lists showed on the fetch day, with each list's URL and date; written by `poe2db.py extract`. A test holds the catalogue to it, so no route can name an item poe2db no longer lists. |
-| `apps/crafting-helper/data/weight-overrides.json` | Spawn weights from a source other than poe2db, one row per tier with the source, its URL, the date read, poe2db's placeholder beside the value used and, where flagged, `estimate`; written by `weight_overrides.py import` from research files, never by hand, checked by its `check`, embedded by `ch-data` ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md), "Overrides"). Since 1.0.1 it holds 1,485 rows from Craft of Exile 2 ([research note](crafting-helper-research.md#data-files)). |
+| `apps/crafting-helper/data/weight-overrides.json` | Spawn weights from a source other than poe2db, one row per tier with the source, its URL, the date read, poe2db's number beside the value used and, where flagged, `estimate`, or since 1.0.7 the `patch` that backs replacing a real weight; written by `weight_overrides.py import` from research files, never by hand, checked by its `check`, embedded by `ch-data` ([`crates/ch-data/README.md`](../../apps/crafting-helper/crates/ch-data/README.md), "Overrides"). It holds 1,371 rows from Craft of Exile 2, 41 of them backed by the game's patch 1.0.1 ([research note](crafting-helper-research.md#data-files)). |
 | `apps/crafting-helper/data/trade-stats.json` | The trade site's stat ids for every class's ordinary-pool modifiers, or why one is not searchable (`hybrid`, `no trade stat`), and since 1.0.1 each mapped one's fractured stat ids where the site lists them, with the source URL and fetch date; written by `trade_stats.py map`, embedded by `ch-data` ([research note](crafting-helper-research.md#trade-stat-ids)). |
 | `apps/crafting-helper/data/price-ids.json` | Since 1.0.1: the base item id GGG's exchange data names each catalogue item by, one row per catalogue id, with the poe2db page it was read from and the date, whether it was seen trading in one recorded hour, and, for a row with no id, the reason; written by `price_ids.py extract`, checked by its `check`, embedded by `ch-app`'s `prices.rs` (Command reference). |
 | `apps/crafting-helper/fixtures/` | `views/`, one main window view per state (the craft window's included, [`views/README.md`](../../apps/crafting-helper/fixtures/views/README.md)), `app-settings/`, one Settings window view per update, install and settings state, and `catalogue.json`, the `get_catalogue` answer, shared by the page's tests and `ch-app`'s. |
@@ -2341,7 +2371,11 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   sources, says `estimate` for a flagged row and that poe2db has no weight
   when every counted weight is an override, and a pool with a placeholder
   left stays unknown; `tests.test_crafting_helper_weight_overrides` runs the
-  import and its check on small made-up research files. `ch-engine`'s
+  import and its check on small made-up research files. Since 1.0.7 a row the
+  game's patch backs may replace a real weight
+  (`a_patch_row_replaces_a_stale_real_weight`), and one that does not prove
+  its change is refused
+  (`a_patch_row_that_does_not_prove_its_change_is_refused`). `ch-engine`'s
   `tests/conflicts.rs` (items in `tests/items/conflicts/`): a swap on its
   own family refused with its label, the same swap certain under a
   `forced` value only the test hands the engine, a fractured conflict never
@@ -2694,14 +2728,16 @@ release already exists, only its assets are replaced.
 
 ## Known limitations
 
-- **Nothing of 1.0 was tried in the game.** The 1.0 rules come from GGG's
-  patch notes, poe2db and, where the text says so, Craft of Exile 2's
+- **Nothing of 1.0 or of the game's patch 1.0.1 was tried in the game.** The
+  rules come from GGG's
+  patch notes (1.0.1's as copied by another site, since GGG's own post did
+  not load), poe2db and, where the text says so, Craft of Exile 2's
   simulator; none was measured in game, but for what the owner's amulet
   showed of one Bloodmark and the owner's sword of two Forgemarks (below),
   and the screen reader has not been run on a screenshot of a 1.0 tooltip (its real-shot set is from
   2026-10-29). What no source answers, what the app does meanwhile and the
-  cheapest check for each are in [`patch-1-0.md`](patch-1-0.md)
-  § "Not established".
+  cheapest check for each are in [`patch-1-0.md`](patch-1-0.md) and
+  [`patch-1-0-1.md`](patch-1-0-1.md), both § "Not established".
 - **The names of the seven new classes are poe2db's.** The text the game
   prints after `Item Class:` for Tower Shields, Crest Shields, Targes, One
   Hand Swords, Daggers and Traps, and the word its tooltip shows for any of
@@ -2711,15 +2747,14 @@ release already exists, only its assets are replaced.
   another name, a grab of that class is refused as unknown until one string
   in `ch-item` is changed.
 - **A jawbone on One Hand Swords, Two Hand Swords, Daggers and Traps is
-  not established** (`jawbone-new-weapons`). Since 1.0.2 the six bone
+  documented, not seen** (`jawbone-new-weapons`). Since 1.0.2 the six bone
   routes cover these four classes and Jewels, as the Chaos reroll routes
   have since 1.0.1; before, they left them out. Every desecration there
-  resolves to a jawbone, on the owner's word of 2026-12-19: poe2db's text
-  says only that a jawbone desecrates a rare weapon or quiver, and no
-  desecration on these classes has been seen. Each route that desecrates
-  on them names the fact, and `patch-1-0.md` § "Not established" says how
-  to settle it. Their desecrations name no lord omen, since the lord omens
-  stay on the classes poe2db names (`lord-omen-classes`). That a grab of
+  resolves to a jawbone. Until 1.0.7 that rested on the owner's word; now it
+  rests on the notes of the game's patch 1.0.1, which say that the three lord
+  omens work on swords, traps and daggers. Those omens act only on a
+  desecration, and poe2db's text gives a jawbone for any rare weapon. No
+  desecration on these classes has been seen in the game. That a grab of
   these classes is read at all rests on the class names above, which no
   copy from the game has confirmed; the tests build their items from
   poe2db's names. The three shield classes are in every route the old
@@ -2946,25 +2981,40 @@ release already exists, only its assets are replaced.
     a weight cannot roll (one of their family is on the item), and still
     certain when only the target can. A step's odds are one try's rough
     chance; the route's chance (above) chains them, never a simulation.
-  - **Known odds use weights from before 1.0 and from Craft of Exile 2,
-    neither measured in the game.** Of the 5,947 equipment tiers that kept
-    their text, name and level, 5,943 show on poe2db the number they had on
-    2026-10-28: that fits poe2db not having refreshed them, and it fits
-    weights the game did not change, and which it is is not established.
-    The 1,485 tiers poe2db shows only its placeholder for take Craft of
+  - **Known odds use poe2db's weights and Craft of Exile 2's, neither
+    measured in the game.** Of the 5,947 equipment tiers that kept
+    their text, name and level in 1.0, 5,943 showed on poe2db on 2026-12-17
+    the number they had on 2026-10-28, and on 2026-12-24 none of those numbers
+    had moved: that fits poe2db not having refreshed them, and it fits
+    weights the game did not change. For the rings' and amulets' modifiers of
+    the game's patch 1.0.1 it is the first, since its notes say they changed;
+    for the rest which it is is not established.
+    The 1,330 tiers poe2db shows only its placeholder for take Craft of
     Exile 2's weight, which that site credits to community-gathered data.
-    Where poe2db weighs the same tiers the site agrees with it (342 of 342
-    in the 24 pools with gaps), and on the three shield classes 375 of 389
+    Where both sites weigh a tier they agree on 5,817 of 5,891; 41 of the
+    other 74 are the ones the patch notes explain, and the last 33 are on
+    Daggers (next). On the three shield classes 375 of 389
     rows equal the old Shields weights; on the body armours of all three
-    attributes, Daggers, both Swords and Traps nothing checks them. 98
+    attributes, both Swords and Traps nothing checks them. 85
     rows, a flat 500 on every tier of a modifier, may be the site's default
     and are flagged, and a chance that counts one says `estimate`.
-    Daggers' critical hit chance reads 250, 500, 500 on its three best
-    tiers where One Hand Swords' reads 125, 250, 500, possibly a slip on
-    the site; it is used as given. An add's odds, a reveal's estimate with
+    An add's odds, a reveal's estimate with
     an ordinary target, the route's chance, the Blocker line and the trade
     panel's weights all name the weights they count
     ([ADR 0002](../adr/0002-crafting-helper-weight-sources.md)).
+  - **On Daggers the two sites disagree on 33 of 157 tiers** (since 1.0.7).
+    The helper counts poe2db's number, by its rule that a real poe2db weight
+    stays unless patch notes back another; which is right is not established.
+    Against Craft of Exile 2, poe2db gives added cold damage 0.8 times the
+    weight (10 tiers), added fire damage 1.125 times (9), added lightning
+    damage 1.1 times (10) and the level of all Melee Skills half (4).
+    [`weight-comparison.md`](weight-comparison.md) lists them.
+  - **How often Cast Speed rolls on rings is not established** (since 1.0.7).
+    The notes of the game's patch 1.0.1 say 25% more often on rings and
+    amulets. Craft of Exile 2 moved the amulets (800 to 1000) and left the
+    rings at 1000, and poe2db has no weight for either. The helper keeps 1000,
+    the only number a source gives. At 1250, our own sum, an empty rare ring's
+    chance of a life modifier would be 12.00% instead of 12.09%.
   - **A flux's chance leaves out the tier, but for a Void Flux on a cold
     resistance.** It is the chance that the flux converts a resistance you
     can spare. Since 1.0.3 a Void Flux whose spare resistances are all
@@ -3023,7 +3073,7 @@ release already exists, only its assets are replaced.
     implicit that says so: Dusk Ring and Dusk Amulet one more prefix and
     one fewer suffix, Gloam Ring and Gloam Amulet the reverse, Distorted
     Amulet one fewer suffix, Twisted Amulet one fewer prefix (poe2db's base
-    rows in the shipped data, fetched 2026-12-17;
+    rows in the shipped data, fetched 2026-12-24;
     [`crafting-mechanics.md`](crafting-mechanics.md) § "Item basics"). The
     Magic and Rare limits are documented (poe2db's item text, the spec's
     `magic-slots` and `rare-slots`), the jewel and Contempt ones are the
@@ -3100,7 +3150,9 @@ release already exists, only its assets are replaced.
     (`crystallisation-special-essences`).
   - **A target only an essence or an alloy adds** (since 1.0.2; an alloy's
     since 1.0.7). The modifiers a Perfect or special essence adds that no
-    class pool holds (80 over 20 classes, six on Talismans), and the alloys'
+    class pool holds (93 over 20 classes since 1.0.7, seven on Talismans;
+    the 13 new ones are Bloodbound Essence's and Essence of the Sanguar's,
+    from the game's patch 1.0.1), and the alloys'
     own (122 over the 27 classes other than Jewels), can be chosen, one per
     craft of either kind, under *Added only by an essence or alloy*. Only a
     swap of that essence or alloy places one: the `swap` step of the eight
@@ -3163,8 +3215,11 @@ release already exists, only its assets are replaced.
       trade panel's *base to finish the craft for* is worked out without
       them: it asks only whether a route exists, which they do not change.
   - **Lord omens are for weapons, rings and amulets only** (since 0.2.0).
+    Since 1.0.7 One Hand Swords, Two Hand Swords, Daggers and Traps are among
+    the weapons, because the notes of the game's patch 1.0.1 name them.
     A desecration on any other class, belts and quivers included, names
-    no lord omen (`lord-omen-classes`), and that a lord's omen and a
+    no lord omen; that belts and quivers take none is our reading, not
+    established (`lord-omen-classes`). That a lord's omen and a
     Necromancy omen both apply to one desecration is a community guide's
     statement, not measured (`lord-with-side-omen`).
   - **A Crystallisation omen is used only where it makes a swap certain.**
@@ -3177,10 +3232,13 @@ release already exists, only its assets are replaced.
     lowest loss. That the omens act on Essence of Hysteria and the other
     special essences as they do on a Perfect essence is simulator (Craft of
     Exile 2), not measured in game (`crystallisation-special-essences`,
-    reviewed 2026-12-23), and the step's odds say so; a liquid emotion takes
-    no omen there, by the site's own list. A swap whose omen leaves it only
-    a Forgemark or Bloodmark to take rests on `swap-removal-takes-mark`. The
-    simulator took the mark in every such try with Essence of Hysteria and
+    reviewed 2026-12-23), and the step's odds say so. The tries used the older
+    essences: that Bloodbound Essence and Essence of the Sanguar behave the
+    same, with an omen and beside a modifier of their family, is our reading
+    of poe2db's text, which describes them in the same words. A liquid
+    emotion takes no omen there, by the site's own list. A swap whose omen
+    leaves it only a Forgemark or Bloodmark to take rests on
+    `swap-removal-takes-mark`. The simulator took the mark in every such try with Essence of Hysteria and
     Swift Alloy (2026-12-24); a Perfect essence was not tried, and the step
     still says not established.
   - **One crafted modifier per item is checked on the blueprints, not
@@ -3264,8 +3322,9 @@ release already exists, only its assets are replaced.
   - **What an Upgrading Forgemark becomes is not shown.** Its text does not
     say which modifier it stands for, so on an item you grab its outcome is
     `odds unknown`, and it is never counted as a target. Sanguar Resin,
-    Thread and Oil, which leave one, and Bloodstone of Sevira, whose effect
-    no source gives, are in no route. They can be blocked by name.
+    Thread and Oil, which leave one, are in no route. They can be blocked by
+    name. The notes of the game's patch 1.0.1 say that Forgemaster Challenge
+    items change with them; what that means for a route is not established.
   - **An item with a Forgemark or Bloodmark cannot be read by hovering**,
     nor can the result of a mark or forge step: grab the item. Once forged,
     it holds a fractured modifier, which a hover does not read either.
@@ -3594,6 +3653,13 @@ release already exists, only its assets are replaced.
   would not fit in a link. A result can carry junk you have to remove, or a
   low tier of one of your targets, which blocks that target and still adds a
   little to the sum. Read the base's modifiers before you buy.
+- **An item rolled before the game's patch 1.0.1 may read as another tier**
+  (since 1.0.7). The patch raised some values on rings and amulets,
+  and an item dropped before it keeps its own. A copy with the affix names
+  (`Ctrl+Alt+C`) still gives the right tier. Without them only the value is
+  left: 8 to 11% increased Fire Damage on a ring fits no tier any more, and
+  16% increased Spell Damage on an amulet, once tier 5, reads as tier 6
+  (`a_ring_rolled_before_1_0_1_keeps_its_named_tier`).
 - **Some base names are not on the trade site's list** (since 1.0.6). 32 of
   our base types, counted once per class, are not in the site's item list of
   2026-12-17 (`Golden Hoop` and `Dark Staff`, for example), so a search by
@@ -3765,8 +3831,8 @@ release already exists, only its assets are replaced.
   own copy).
 - **A game patch** that adds, removes or rewords modifiers or crafting
   items: list what it changed first, one row each with its source and date,
-  and what no source answers, as [`patch-1-0.md`](patch-1-0.md) does for
-  1.0, and check that poe2db's pages already show the patch. Then refresh
+  and what no source answers, as [`patch-1-0-1.md`](patch-1-0-1.md) does for
+  1.0.1, and check that poe2db's pages already show the patch. Then refresh
   the data with the extractor, read its `diff`, and update the spec and
   [`crafting-mechanics.md`](crafting-mechanics.md) before the engine and
   the blueprints. A patch that changes modifiers also means reading Craft
@@ -3797,10 +3863,32 @@ release already exists, only its assets are replaced.
   and run `weight_overrides import` (Command reference); never edit the
   file by hand or drop a row to make it load. When poe2db refreshes its
   weights for 1.0, the words `pre-1.0 weights` in `ch-data`'s `odds.rs` and
-  this guide's text about them go too. A catalogue
+  this guide's text about them go too; a class that came with 1.0 is in
+  `ch-data`'s `CLASSES_SINCE_1_0` and never says them. `extract` stops on a
+  modifier row without text. The one exception (since 1.0.7) is a Time-Lost
+  Emerald row that poe2db shows blank, whose text comes from the same row on
+  another jewel page (`BLANK_ROWS` in `poe2db.py`); the command prints that it
+  borrowed it, and says when poe2db shows the text again, which is when the
+  entry goes. A catalogue
   id that goes away is also dropped from saved blocked lists at the next
   start, and `fixtures/catalogue.json` and the craft window's fixtures
   change with it (`CH_FIXTURES=1`, Working on the app).
+- **A patch that says how much more or less often a modifier rolls** (since
+  1.0.7): poe2db may go on showing the old weight. When Craft of Exile 2 shows
+  the new one, add the patch and its percentages, with the source, to
+  `PATCHES` in `weight_overrides.py` after a review, and run `coe2_weights
+  compare` and `weight_overrides import`. A row is taken only when the
+  percentage of poe2db's weight is exactly Craft of Exile 2's; anything else
+  stays a disagreement and poe2db's number counts
+  ([ADR 0002](../adr/0002-crafting-helper-weight-sources.md)). **When poe2db
+  catches up, those rows fail on purpose**, in `import`, in both `check`
+  commands and when the app loads the data: take the change out of `PATCHES`,
+  run `compare` and `import` again, and the rows are gone.
+- **A new Bloodforged modifier may share its line with an ordinary or
+  desecrated suffix** (since 1.0.7). The game's patch 1.0.1 brought the first
+  such pairs, on shields and bucklers, and until then the reading of an item
+  took a line for proof of the kind. After a refresh that adds Bloodforged
+  rows, run `ch-data`'s `bloodforged` tests and read which lines are shared.
 - **A data refresh or a new weight import, and Craft of Exile 2's data
   moving** (since 1.0.2): rerun `coe2_weights compare` after either, and
   `coe2_weights check` before a release; `check` fails when the shipped
@@ -3949,9 +4037,46 @@ release already exists, only its assets are replaced.
 
 ### 1.0.7
 
-When an essence or an alloy would remove one of your modifiers to make room,
-the helper now looks for an omen that sends the removal to the other side.
+The helper now knows the game's patch 1.0.1. And when an essence or an alloy
+would remove one of your modifiers to make room, it looks for an omen that
+sends the removal to the other side.
 
+- **The modifiers, values and chances are the game's 1.0.1**, read on
+  2026-12-24.
+  - On rings, increased Fire, Cold, Lightning and Chaos Damage now roll half
+    as often again, and Life Regeneration a fifth less often. Because there is
+    more to roll, other ring modifiers are a little rarer: a life modifier on
+    a rare ring with no modifiers at item level 82 is about 12.1% instead of
+    13.3%.
+  - On amulets, Life Regeneration rolls a fifth less often, and Cast Speed a
+    quarter more often.
+  - The new values are in too: more increased damage on the lower tiers on
+    rings, and more Spell Damage on amulets. An older item keeps its old
+    values. Copy it from the game as always and the helper still finds its
+    tier.
+- **Daggers have poe2db's own weights**, where the helper used Craft of
+  Exile 2's until now, so chances on daggers can differ from before.
+- **Two new essences.** Bloodbound Essence adds a chance to inflict Corrupted
+  Blood on Critical Hit to most weapons, and Essence of the Sanguar gives
+  spells a similar effect on staves and wands. You can choose either modifier
+  as a target, in the group *Added only by an essence or alloy*. Their price
+  shows once they have traded in the hour the helper reads.
+- **Bloodvials on more items.** Bloodvial of Eldra now works on shields,
+  bucklers and foci too, and Bloodvial of Komaki on sceptres. The Bloodforged
+  modifiers they can become there are in the list.
+- **Lord omens on swords, daggers and traps.** When you desecrate for a
+  lord's modifier there, the step now names Omen of the Sovereign, the Liege
+  or the Blackblooded. The plan no longer warns that a jawbone may not work
+  on these weapons.
+- **A plan may desecrate the other side now.** *Essence, desecrate the
+  hardest, then side slams* uses its bone on the target that is hardest to
+  roll. With the new chances that can be another one: on a ring wanting both
+  Chaos Damage and Life Regeneration it is now the regeneration, a suffix.
+- **Not certain.** The patch notes were read from a site that copies them. They
+  also say Cast Speed is more common on rings, but no source shows a new
+  weight, so the helper keeps the old one. On daggers, poe2db and Craft of
+  Exile 2 disagree about added elemental damage and melee skill levels; the
+  helper uses poe2db's. None of this was tried in the game.
 - **Safer swaps with the Crystallisation omens.** A Perfect or corrupted
   essence, or an alloy, removes one modifier when it adds its own. Until now
   the helper used one only when everything it could remove was unwanted, or,

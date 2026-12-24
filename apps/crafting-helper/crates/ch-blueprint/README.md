@@ -168,9 +168,10 @@ change.
   blueprint names it: a reveal's estimate does.
 - **Readings, not measurements**: which group Sceptres, Foci and Bucklers
   belong to for the bones and the Refined catalysts' spelling are this
-  crate's readings. The new weapon classes of 1.0 are left out of
-  `LORD_CLASSES`: whether a lord omen works on them is not established. Shards are left out:
-  they are not used on an item.
+  crate's readings. The new weapon classes of 1.0 are in `LORD_CLASSES`
+  since 1.0.7: the notes of the game's patch 1.0.1 say that the lord omens
+  work on swords, traps and daggers. That Belts and Quivers take none stays
+  this crate's reading. Shards are left out: they are not used on an item.
 
 ## The error format
 

@@ -1113,7 +1113,7 @@ owner's Talisman rolling its desecration last, each beside its baselines.
 `tests/limits_classes.rs` (1.0.2) covers the bone routes on One Hand
 Swords, Two Hand Swords, Daggers, Traps and Jewels over the constructed
 items in `tests/items/limits/` (its README lists them): a jawbone on a
-sword, no lord omen on a dagger, the Cranium on a jewel, `fracture-first`
+sword, a dagger's lord omen (since 1.0.7), the Cranium on a jewel, `fracture-first`
 on a two hand sword and, with a plain Exalted Orb, on a jewel, the
 catalyst route on a jewel but not on a belt, and the route order (the
 essence swap first on the owner's Talisman, after the bone routes on a

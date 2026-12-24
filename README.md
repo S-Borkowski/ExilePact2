@@ -126,7 +126,7 @@ missed modifier into a Forgemark or a Bloodmark, so the step can be tried
 again, and when no safe way is left it can offer a Forgemark as a last
 resort, with the chance that the forge gives the missing target. A
 Bloodforged modifier can be a target too, its odds unknown. Its
-modifier data and crafting rules are Path of Exile 2 1.0's. While a
+modifier data and crafting rules are Path of Exile 2 1.0.1's. While a
 craft is guided and the game is in front, a
 click-through overlay over the game shows the current step, where a hit
 and a miss go, the last outcome and what the screen watch is doing, at the
@@ -188,7 +188,7 @@ npm --prefix apps/crafting-helper run release
 | `.github/workflows/` | The three release builds (the quest tracker's, the waystone roller's and the crafting helper's), and the opt-in AI review. |
 | `docs/quest-tracker/` | The quest tracker's guide, research note and design. |
 | `docs/waystone-roller/` | The waystone roller's guide, research note and UI design. |
-| `docs/crafting-helper/` | The crafting helper's guide, UI design, research note and crafting mechanics, and what Path of Exile 2 1.0 changed for crafting ([`patch-1-0.md`](docs/crafting-helper/patch-1-0.md)). |
+| `docs/crafting-helper/` | The crafting helper's guide, UI design, research note and crafting mechanics, and what Path of Exile 2 1.0 ([`patch-1-0.md`](docs/crafting-helper/patch-1-0.md)) and 1.0.1 ([`patch-1-0-1.md`](docs/crafting-helper/patch-1-0-1.md)) changed for crafting. |
 | `docs/RUNTIME_DATA_MODELS.md` | Facts about the game that every mod can use, each labelled measured or read. |
 | `tools/`, `tests/` | The tests for all of the above, and the agent tooling's own tools. |
 | `AGENTS.md`, `.claude/`, `.codex/`, `docs/agents/`, `docs/tools/` | The rules and tooling for coding agents. |

@@ -25,8 +25,8 @@ the targets and the whittling route chosen:
 - `craft-planning`: planning, the route previewed: the orbs' odds and the
   reveal's estimate known, each naming poe2db's pre-1.0 weights and Craft
   of Exile 2's for the five ring suffix tiers poe2db shows only its
-  placeholder for (`5 of 178 tier weights from Craft of Exile 2 read
-  2026-12-17`), and the desecration's `odds unknown: …`, pointing at the
+  placeholder for and the 31 ring tiers the game's patch 1.0.1 changed (`36
+  of 178 tier weights from Craft of Exile 2 read 2026-12-24`), and the desecration's `odds unknown: …`, pointing at the
   reveal. This is the view the pages' tests read `odds unknown` from:
   since the looked-up weights, no other route step of these views is
   unknown but a desecration's. Each step line
@@ -183,7 +183,7 @@ constructed items (`crates/ch-engine/tests/items/slots/` and
   maximum Mana target) with maximum Mana T4 and Fire Resistance T4 on the
   Chaos reroll (`chaos-reroll`): two annulments, each naming the fractured
   Mana as staying, then the Perfect Chaos Orb with its average tries
-  (`On average 23 tries.`); the route's chance (`certain that the craft
+  (`On average 24 tries.`); the route's chance (`certain that the craft
   finishes, misses and loops counted (weights from Craft of Exile 2 read
   …; pre-1.0 weights from poe2db fetched …)`) and its average uses. The
   four fluxes are blocked for this craft, so the route is the Chaos Orb
@@ -379,7 +379,8 @@ as the page sends it (the whole selection), with the default league
   Life` (prefix) and `+#% to Fire Resistance` (suffix) picked at Any tier,
   Both slots: every row with its weight from the spawn weights (poe2db's,
   and Craft of Exile 2's for the ring suffix tiers poe2db shows only its
-  placeholder for), the hybrid
+  placeholder for and the ring tiers the game's patch 1.0.1 changed), the
+  hybrid
   in the not-searchable list, the count line asking for two, the link built
   and the search enabled.
 - `trade-one-side`: the same base with two suffixes picked (fire and cold
@@ -404,8 +405,8 @@ as the page sends it (the whole selection), with the default league
   Mana on Kill`) carries `fractured_reason`, `no fractured stat for this
   modifier on the trade site`, for the page to disable; every other row's is
   `null`. Each real weight's row in the other trade views carries
-  `weight_from` (`weight: pre-1.0, poe2db fetched 2026-12-17`, with `; Craft
-  of Exile 2 read 2026-12-17` for a pool holding its weights); a default's
+  `weight_from` (`weight: pre-1.0, poe2db fetched 2026-12-24`, with `; Craft
+  of Exile 2 read 2026-12-24` for a pool holding its weights); a default's
   is `null`.
 - `trade-from-craft` (since 1.0.2): the panel opened over the planning
   ring craft, filled from it: class Rings, base Amethyst Ring, the three
@@ -472,7 +473,7 @@ the planning view `base_price`; every other view lacks the fields
 the orbs (`1 Divine, 5 Chaos, 4 Exalted`), its `amounts` the parts shown.
 
 - `cost-priced`: the ring with a fractured target on the Chaos reroll
-  route, which always finishes: `9 Chaos, 2 Exalted per attempt`
+  route, which always finishes: `9 Chaos, 5 Exalted per attempt`
   with the chance's label, each step's (`3 Exalted on average`), and the Perfect Chaos Orb (4 traded) marked thinly traded.
   The four fluxes are blocked for this craft, so the route is the Chaos
   Orb loop (since 1.0.2 a flux would turn the Cold Resistance into the
@@ -526,10 +527,9 @@ the orbs (`1 Divine, 5 Chaos, 4 Exalted`), its `amounts` the parts shown.
   Both alternatives are `Cheaper` and ranked by cost, the cheapest
   first: another route (`3 Chaos, 1 Exalted` to finish), marked
   `Cheapest` and named by the lead line `Best: Another route from this
-  item, 3 Chaos, 1 Exalted against 2 Divine, 2 Chaos, 6 Exalted per
+  item, 3 Chaos, 1 Exalted against 1 Divine, 7 Chaos, 1 Exalted per
   finished item.`, then
-  `"kind": "fracture"` (fracture Fire Resistance, `1 Divine, 5 Chaos, 4
-  Exalted`, with the
+  `"kind": "fracture"` (fracture Fire Resistance, `9 Chaos`, with the
   gamble's `odds`, `text` and `detail`): three columns, every one always
   finishing (`chance` `certain`, `chance_words` `always finishes (misses
   are retried)`; the Fracturing Orb cannot miss here, every modifier it
@@ -549,9 +549,9 @@ the orbs (`1 Divine, 5 Chaos, 4 Exalted`), its `amounts` the parts shown.
   `chance` and `chance_words` are both `~78%`, never `always finishes`, its
   `average_uses` count the Fracturing Orb 1.3 times to finish, and its
   `least` (`4 Chaos`) is below its `to_finish`
-  (`1 Divine, 12 Chaos, 2 Exalted`). The one alternative, another route
+  (`1 Divine, 8 Chaos, 4 Exalted`). The one alternative, another route
   from the item (`always finishes (misses are retried)`, at least
-  `3 Chaos, 2 Exalted` and on average `1 Divine, 10 Chaos, 6 Exalted` to
+  `3 Chaos, 2 Exalted` and on average `1 Divine, 7 Chaos, 7 Exalted` to
   finish), is `More likely and
   cheaper`, marked `Cheapest` (the
   boots of `tests/better_route.rs`

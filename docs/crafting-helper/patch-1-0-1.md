@@ -13,7 +13,9 @@ What each item does now is in [`crafting-mechanics.md`](crafting-mechanics.md);
 the rules the routes follow are in
 [`crafting-slots-spec.md`](../models/crafting-slots-spec.md); why one site's
 weight is used over another's is in
-[ADR 0002](../adr/0002-crafting-helper-weight-sources.md).
+[ADR 0002](../adr/0002-crafting-helper-weight-sources.md). The difference
+between the helper's old and new data, tier by tier, is in
+[`patch-1-0-1-data-diff.md`](patch-1-0-1-data-diff.md).
 
 ## Sources and versions
 
@@ -108,6 +110,30 @@ Both are suffixes of modifier level 63.
 | New Runemastered body armours | Not in the notes. Ascetic Garb, Chieftain Cuirass, Gladiator Armour, Lamellar Mail, Maji Platemail, Reckoner Jacket. | poe2db only. | Has them as bases. | [poe2db Body Armours (strength)](https://poe2db.tw/us/Body_Armours_str), 2026-12-24; [poe2db Body Armours (strength and dexterity)](https://poe2db.tw/us/Body_Armours_str_dex), 2026-12-24; [poe2db Body Armours (dexterity and intelligence)](https://poe2db.tw/us/Body_Armours_dex_int), 2026-12-24 | reading (poe2db) |
 | Other new Runemastered armour | Not in the notes. Boots: Bold Sabatons, Frayed Shoes, Monument Greaves, Reefsteel Greaves. Gloves: Destroyer Mitts, and a second entry for Spiral Wraps, at level 48 beside the one at 55. Helmets: Closed Helm, Goliath Greathelm, Lavish Crown, Shaded Mask. Shields: Deified Crest Shield, Laminate Buckler. | poe2db only. | Has them as bases. | [poe2db Boots](https://poe2db.tw/us/Boots_str), 2026-12-24; [poe2db Gloves](https://poe2db.tw/us/Gloves_str), 2026-12-24; [poe2db Helmets](https://poe2db.tw/us/Helmets_str), 2026-12-24; [poe2db Crest Shields](https://poe2db.tw/us/Crest_Shields), 2026-12-24; [poe2db Bucklers](https://poe2db.tw/us/Bucklers), 2026-12-24 | reading (poe2db) |
 | Runemastered Torment Jacket | Not in the notes. Gone from poe2db. Its implicit and level are those of the new Runemastered Reckoner Jacket; whether it was renamed is not stated. | poe2db only. | Leaves it out. | [poe2db Body Armours (dexterity and intelligence)](https://poe2db.tw/us/Body_Armours_dex_int), 2026-12-24 | reading (poe2db) |
+
+## In the helper's data
+
+Counted in the files the helper ships since 1.0.7, against those of
+2026-12-17:
+
+- **Weights from Craft of Exile 2**: 1,371 tiers, 1,485 before. 1,330 stand in
+  for poe2db's placeholder, and 41 replace a real poe2db weight on the word of
+  the patch notes: the first two rows of "How often modifiers roll". 157 rows
+  went, all on daggers, which poe2db weighs now. 85 tiers are marked as an
+  estimate, 98 before.
+- **The two sites against each other**
+  ([`weight-comparison.md`](weight-comparison.md)): of the 5,891 tiers both
+  weigh, 5,817 agree, 41 are the ones the notes back, and 33, all on daggers,
+  differ.
+- **Modifiers**: one more in the ordinary pools (the sceptres' Puppet Master
+  suffix, two tiers); 111 Bloodforged modifiers on 26 classes, 90 on 20
+  before; 93 modifiers that only an essence adds, 80 before.
+- **Bases**: 1,800 entries, counted once per attribute page, 1,775 before.
+- **The trade search**: 924 of the 1,057 ordinary modifiers can be searched.
+  The one more is the sceptres' suffix. The trade site's stat list used for
+  this is still that of 2026-12-17.
+- **Prices**: both new essences have the id the exchange prices need, so a
+  price shows once they trade in the hour the helper reads.
 
 ## What did not change
 

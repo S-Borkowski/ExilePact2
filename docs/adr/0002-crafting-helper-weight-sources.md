@@ -3,7 +3,8 @@
 ## Status
 
 Accepted, 2026-12-17. Ships with the Crafting Helper release after 1.0.0
-(the `crafting-helper-1-0` feature).
+(the `crafting-helper-1-0` feature). Amended 2026-12-24: a patch note may
+back replacing a real poe2db weight (the last section).
 
 ## Context
 
@@ -148,6 +149,78 @@ folder inside a git checkout, as poe2db's cache is refused.
 - **An unchanged set keeps the shipped file.** The override file is
   re-imported only when the site-only set (key and weight) differs from its
   rows, so a re-read that changes no value does not move their read date.
+
+## 2026-12-24: a patch note may back a row over a real weight, for 1.0.7
+
+The notes of the game's patch 1.0.1 (read as copied by patchbot; GGG's own
+post did not load) say how much more or less often some ring and amulet
+modifiers roll. poe2db took over the patch's new values and went on showing
+the old weights, while Craft of Exile 2's data patch 1.0.1.1 shows weights
+that moved by exactly the announced share. The rule above, "never over a real
+poe2db weight", would have kept 41 numbers that the notes say are out of
+date.
+
+**Decision.** A row may replace a real poe2db weight when a patch note backs
+it, and only then. The row names the patch in a `patch` field, and it is
+accepted only when all of this holds:
+
+- the patch is in the reviewed table (`PATCHES` in
+  `tools/crafting_helper/weight_overrides.py`: patch, source, URL, read date,
+  and per change the class, the modifiers and the percent of the old weight);
+- exactly one change of that patch lists the row's class and modifier;
+- the class file still holds a real weight for the tier, the one the row
+  gives as `poe2db`;
+- `weight` is exactly that `percent` of it (`weight * 100 == poe2db *
+  percent`), and the percent is not 100;
+- the row is not an `estimate`.
+
+`weight-overrides.json` carries the table as `patches`, so the app checks the
+same proof when it loads the data, without a list of its own.
+`weight_overrides import` and `check`, `poe2db check` and
+`ClassData::apply_overrides` all refuse a row that fails it. Every other rule
+of this record stands: a row without a `patch` over a real weight is refused
+as before.
+
+**What it covers.** 41 tiers: increased Fire, Cold, Lightning and Chaos Damage
+on rings (24, 150 percent, 500 to 750) and Life Regeneration on rings (7) and
+amulets (10), 80 percent, 1000 to 800. The notes also raise Cast Speed on
+rings and amulets by 25%. The amulets' is an ordinary row, since poe2db has
+only its placeholder there (800 to 1000). The rings' is not taken: Craft of
+Exile 2 shows 1000 before and after the patch, and 1250 would be our own sum,
+which no source gives. It stays 1000, and the guide says that the sources
+disagree.
+
+**The comparison has a category for it.** `coe2_weights compare` counts such
+a tier as `patched`, apart from `differ`, with a digest of its own. A tier
+that differs without a note's backing is still a discrepancy, and poe2db's
+weight still stays: on 2026-12-24 that is 33 dagger tiers, whose class
+poe2db began to weigh that day. Which number is right there is not
+established.
+
+**The rows end by themselves.** When poe2db takes over the new weight, the
+`poe2db` value of the row no longer fits and every check fails
+(`a_patch_row_misfits_once_poe2db_moves`). The change is then taken out of the
+table and `compare` and `import` run again.
+
+**The words follow the source.** A chance that counts poe2db's weights says
+`pre-1.0 weights` only for a class older than 1.0. For the seven classes 1.0
+added (`CLASSES_SINCE_1_0` in `ch-data`) it says `weights from poe2db fetched
+<date>`; today that is Daggers alone, the only one of them poe2db weighs. "Its
+placeholder" is said only of a row that replaces one.
+
+**A doubt this settled.** The "possible slip" in Daggers' critical hit chance
+(250, 500, 500 on the three best tiers) is not one: poe2db's own dagger
+weights, new on 2026-12-24, read the same.
+
+**Rejected:**
+
+- *Keep poe2db's number and say it is out of date.* The helper would show
+  chances the notes contradict.
+- *A flag on the row that forces it in*, or *a list of allowed tiers*. Either
+  lets a wrong number through as easily as a right one; the percent is
+  something a check can work out again.
+- *Edit the class files.* They are poe2db's page as fetched, `check` holds
+  them to that, and the next refresh would undo the edit without a word.
 - **`check`** recomputes, from the shipped data alone, a digest of the
   override rows and one of poe2db's real weights, holds them and the counts
   under them to the report's block, and holds both `pending` flags false:
