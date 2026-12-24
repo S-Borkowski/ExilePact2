@@ -3948,11 +3948,13 @@ the helper now looks for an omen that sends the removal to the other side.
   (Swift Alloy's Attack Speed on a ring, say) are in the list of targets, in
   the group *Added only by an essence or alloy*. You can choose one of that
   group per craft, because an item holds one crafted modifier.
-- **More routes for those targets.** A modifier only an essence or an alloy
-  adds used to need the fractured essence swap. Now the general routes place
-  it too, where the removal cannot take a modifier you want, and they keep the
-  item's crafted place free for it. The trade panel still cannot search for
-  one, and says which of the two adds it.
+- **More routes for those targets.** A modifier only an essence adds used to
+  need the fractured essence swap. Now the general routes place it, and an
+  alloy's too, where the removal cannot take a modifier you want. The Chaos
+  reroll routes may also use a swap that risks one, at the lowest risk, and
+  show that risk. While the target is missing, the routes keep the item's
+  crafted place free for it. The trade panel still cannot search for one, and
+  says which of the two adds it.
 - **Safer clean-ups with the Erasure omens.** When the lowest-level modifier
   of the side you want to clear is one you do not want, but the other side
   has a lower one, the helper now names a Chaos Orb with Omen of Whittling
