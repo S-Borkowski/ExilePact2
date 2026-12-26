@@ -11,12 +11,14 @@ app behavior and export contracts remain authoritative.
 
 `Quest Tracker.exe` (`quest-tracker.exe` as a release download) is a small
 always-on-top overlay that lists the Path of
-Exile 2 campaign quests (Acts 1 to 6, 96 bundled quests). It says which ones
+Exile 2 campaign quests (Acts 1 to 6, 101 bundled quests). It says which ones
 are worth doing and why, and keeps each character's progress. It learns that
 progress from the game's `Client.txt` log. Choose English (default) or
 Русский in either Settings window. The tracker recognizes English and
 Russian log events with either choice. One setting is opt-in: *Read the
-screen* also reads three regions of the game's window with Windows' own OCR.
+screen* uses Windows OCR for boss and dialogue cues. In Russian it also
+recognizes visible objectives, supply counts and completed entries in
+the current act's map journal. See [Russian client](docs/quest-tracker/README.md#russian-client).
 Hiding under game panels is always on: in play mode the overlay hides while a
 game panel such as the inventory is open under it, told from the colour of a
 few small patches of the game's window. In edit mode the window resizes by its
