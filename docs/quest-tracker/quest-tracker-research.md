@@ -21,6 +21,26 @@ A negative is written as "not observed", never as "does not happen": every
 count below comes from one player's log, and a line the client writes only in
 a situation this player never reached would be missing from it too.
 
+## Russian client log
+
+**Measured on 2026-12-26.** A read-only replay of a Russian client 1.0.1
+log showed that the internal area codes still appear in the English
+`Generating level` record. Level-up and death notices were in Russian.
+Passive point notices put the count after the skill name for ordinary
+points and before it for weapon-set points. Some NPC lines carried
+`<<set:…>>` gender tags. The replay recognized the current act and an
+in-progress campaign quest using the original English quest IDs.
+The integration test in `crates/qt-app/tests/shell.rs` uses invented
+records and a temporary store.
+
+**Static reading.** Russian names and dialogue cues were cross-checked
+against [PoE2DB in Russian](https://poe2db.tw/ru/). A matching phrase on a
+page does not prove the game writes it to the log.
+
+**Not established.** This sample did not establish the Russian stat
+gain/loss templates, every party notice or live OCR coverage. The original
+English measurements below remain specific to the sessions described.
+
 ## Sources and method
 
 - **The log** (measured 2026-10-24). The owner's `Client.txt`, under
