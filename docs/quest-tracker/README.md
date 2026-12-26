@@ -2003,6 +2003,21 @@ contains interface strings, with English fallback for unknown text. Russian
 game terminology and cues were checked against the [Russian PoE2DB pages](https://poe2db.tw/ru/).
 The translation is AI-assisted. Corrections from players are welcome.
 
+Each entry in `quests.json` carries the Russian `source_url` and UTC
+`fetched` date. An `english_match` identifies the page used to align rows by
+their English text. When a dedicated Russian page was unavailable, the link
+opens the campaign index. `translated_name` and `translated_steps` identify
+labels or instructions adapted from the bundled English catalogue.
+
+[`locales/ru/sources.json`](../../apps/quest-tracker/locales/ru/sources.json)
+records the remaining sources and dates. Look up `voice.json` by class,
+`log.json` by canonical speaker (including the English page for paired
+lines), and areas or rewards by the English key. The `classes` entry covers
+both directions of the class lookup. The editorial groups and entries marked
+`kind: translation` use AI-assisted translations of the pinned English
+catalogue. Refresh these records with the locale. The coverage tests check
+the keys, URLs and dates.
+
 `apps/quest-tracker/data/quests.json` is compiled into both executables
 (`--data` overrides it). This version: schema 1, checked against client
 `1.0.0`, poe2db fetched 2026-12-11, 96 campaign quests over Acts 1 to 6, 102
