@@ -168,13 +168,13 @@
                    only a fine line between its own quests (owner, Live 3). -->
               <section class="worth-group" data-worth={group.worth} aria-labelledby="{uid}-group-{i}">
                 {#if i > 0}<div class="section-break" aria-hidden="true"></div>{/if}
-                <p class="group-label" id="{uid}-group-{i}"><Icon id={WORTH_ICON[group.worth]} size="16px" /><span>{WORTH_LABEL[group.worth]}</span></p>
+                <p class="group-label" id="{uid}-group-{i}"><Icon id={WORTH_ICON[group.worth]} size="16px" /><span>{t(WORTH_LABEL[group.worth])}</span></p>
                 {#each group.rows as row, j (row.id)}
                   <QuestRow {row} {edit} {send} exile divider={j < group.rows.length - 1} />
                 {/each}
               </section>
             {:else}
-              <p class="group-label">{WORTH_LABEL[group.worth]}</p>
+              <p class="group-label">{t(WORTH_LABEL[group.worth])}</p>
               {#each group.rows as row (row.id)}
                 <QuestRow {row} {edit} {send} exile={journal} />
               {/each}
