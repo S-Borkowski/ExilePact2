@@ -760,7 +760,7 @@ fn detail(data: &QuestData, quest: &Quest, state: &QuestState, lang: Language) -
                 }
             })
             .collect(),
-        source_url: lang.source_url(&quest.source_url),
+        source_url: lang.source_url(quest),
         fetched: quest.fetched.clone(),
     }
 }

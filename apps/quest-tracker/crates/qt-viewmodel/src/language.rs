@@ -37,13 +37,17 @@ impl Language {
         }
     }
 
-    pub fn source_url(self, url: &str) -> String {
-        if self == Self::Russian {
-            if let Some(page) = url.strip_prefix("https://poe2db.tw/us/") {
-                return format!("https://poe2db.tw/ru/{page}");
-            }
+    /// Link to the page actually checked for this quest. Several English
+    /// slugs have no Russian page and use the Russian campaign index.
+    pub fn source_url(self, quest: &Quest) -> String {
+        if self.is_english() || !quest.source_url.starts_with("https://poe2db.tw/us/") {
+            return quest.source_url.clone();
         }
-        url.to_owned()
+        self.quest(quest)["source_url"]
+            .as_str()
+            .filter(|url| url.starts_with("https://poe2db.tw/ru/"))
+            .unwrap_or(&quest.source_url)
+            .to_owned()
     }
 
     fn catalog(self) -> &'static Value {
@@ -156,6 +160,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn index_only_quest_uses_the_checked_russian_page() {
+        let data: qt_engine::QuestData =
+            serde_json::from_str(include_str!("../../../data/quests.json")).unwrap();
+        let quest = data.quest("the-forgotten-prisoner").unwrap();
+        assert_eq!(Language::English.source_url(quest), quest.source_url);
+        assert_eq!(
+            Language::Russian.source_url(quest),
+            "https://poe2db.tw/ru/Quest"
+        );
+    }
+
+    #[test]
     fn new_or_reused_ids_keep_the_new_source() {
         let data: qt_engine::QuestData =
             serde_json::from_str(include_str!("../../../data/quests.json")).unwrap();
@@ -181,6 +197,7 @@ mod tests {
         assert_eq!(lang.name(&quest), quest.name);
         assert_eq!(lang.label("areas", "A new area"), "A new area");
         let other = "https://example.org/us/test";
-        assert_eq!(lang.source_url(other), other);
+        quest.source_url = other.into();
+        assert_eq!(lang.source_url(&quest), other);
     }
 }
