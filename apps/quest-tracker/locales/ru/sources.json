@@ -1,0 +1,1164 @@
+{
+  "schema": 1,
+  "catalogue": {
+    "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+    "fetched": "2026-12-26"
+  },
+  "quest_index": {
+    "source_url": "https://poe2db.tw/ru/Quest",
+    "fetched": "2026-12-26"
+  },
+  "classes": {
+    "source_url": "https://poe2db.tw/ru/Ascendancy_class",
+    "fetched": "2026-12-26"
+  },
+  "voice": {
+    "Druid": {
+      "source_url": "https://poe2db.tw/ru/Druid",
+      "fetched": "2026-12-26"
+    },
+    "Duelist": {
+      "source_url": "https://poe2db.tw/ru/Duelist",
+      "fetched": "2026-12-26"
+    },
+    "Huntress": {
+      "source_url": "https://poe2db.tw/ru/Huntress",
+      "fetched": "2026-12-26"
+    },
+    "Mercenary": {
+      "source_url": "https://poe2db.tw/ru/Mercenary",
+      "fetched": "2026-12-26"
+    },
+    "Monk": {
+      "source_url": "https://poe2db.tw/ru/Monk",
+      "fetched": "2026-12-26"
+    },
+    "Ranger": {
+      "source_url": "https://poe2db.tw/ru/Ranger",
+      "fetched": "2026-12-26"
+    },
+    "Shadow": {
+      "source_url": "https://poe2db.tw/ru/Shadow",
+      "fetched": "2026-12-26"
+    },
+    "Sorceress": {
+      "source_url": "https://poe2db.tw/ru/Sorceress",
+      "fetched": "2026-12-26"
+    },
+    "Warrior": {
+      "source_url": "https://poe2db.tw/ru/Warrior",
+      "fetched": "2026-12-26"
+    },
+    "Witch": {
+      "source_url": "https://poe2db.tw/ru/Witch",
+      "fetched": "2026-12-26"
+    }
+  },
+  "speakers": {
+    "The Bloated Miller": {
+      "source_url": "https://poe2db.tw/ru/The_Bloated_Miller",
+      "fetched": "2026-12-26"
+    },
+    "The Rust King": {
+      "source_url": "https://poe2db.tw/ru/The_Rust_King",
+      "fetched": "2026-12-26"
+    },
+    "Asinia, the Praetor's Consort": {
+      "source_url": "https://poe2db.tw/ru/Asinia%2C_the_Praetors_Consort",
+      "fetched": "2026-12-26"
+    },
+    "Draven, the Eternal Praetor": {
+      "source_url": "https://poe2db.tw/ru/Draven%2C_the_Eternal_Praetor",
+      "fetched": "2026-12-26"
+    },
+    "The King in the Mists": {
+      "source_url": "https://poe2db.tw/ru/The_King_in_the_Mists",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_King_in_the_Mists",
+        "fetched": "2026-12-26"
+      }
+    },
+    "The Executioner": {
+      "source_url": "https://poe2db.tw/ru/The_Executioner",
+      "fetched": "2026-12-26"
+    },
+    "Geonor, the Putrid Wolf": {
+      "source_url": "https://poe2db.tw/ru/Geonor%2C_the_Putrid_Wolf",
+      "fetched": "2026-12-26"
+    },
+    "Delwyn": {
+      "source_url": "https://poe2db.tw/ru/Delwyn",
+      "fetched": "2026-12-26"
+    },
+    "Beira of the Rotten Pack": {
+      "source_url": "https://poe2db.tw/ru/Beira_of_the_Rotten_Pack",
+      "fetched": "2026-12-26"
+    },
+    "Azarian, the Forsaken Son": {
+      "source_url": "https://poe2db.tw/ru/Azarian%2C_the_Forsaken_Son",
+      "fetched": "2026-12-26"
+    },
+    "Iktab, the Deathlord": {
+      "source_url": "https://poe2db.tw/ru/Iktab%2C_the_Deathlord",
+      "fetched": "2026-12-26"
+    },
+    "Kabala, Constrictor Queen": {
+      "source_url": "https://poe2db.tw/ru/Kabala%2C_Constrictor_Queen",
+      "fetched": "2026-12-26"
+    },
+    "Queen of Filth": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Ketzuli, High Priest of the Sun": {
+      "source_url": "https://poe2db.tw/ru/Ketzuli%2C_High_Priest_of_the_Sun",
+      "fetched": "2026-12-26"
+    },
+    "Viper Napuatzi": {
+      "source_url": "https://poe2db.tw/ru/Viper_Napuatzi",
+      "fetched": "2026-12-26"
+    },
+    "Mektul, the Forgemaster": {
+      "source_url": "https://poe2db.tw/ru/Mektul%2C_the_Forgemaster",
+      "fetched": "2026-12-26"
+    },
+    "Ignagduk, the Bog Witch": {
+      "source_url": "https://poe2db.tw/ru/Ignagduk%2C_the_Bog_Witch",
+      "fetched": "2026-12-26"
+    },
+    "BlackJaw": {
+      "source_url": "https://poe2db.tw/ru/Blackjaw%2C_the_Remnant",
+      "fetched": "2026-12-26"
+    },
+    "Benedictus, First Herald of Utopia": {
+      "source_url": "https://poe2db.tw/ru/Benedictus%2C_First_Herald_of_Utopia",
+      "fetched": "2026-12-26"
+    },
+    "Tavakai": {
+      "source_url": "https://poe2db.tw/ru/Tavakai",
+      "fetched": "2026-12-26"
+    },
+    "Krutog, Lord of Kin": {
+      "source_url": "https://poe2db.tw/ru/Krutog%2C_Lord_of_Kin",
+      "fetched": "2026-12-26"
+    },
+    "Diamora, the Song of Death": {
+      "source_url": "https://poe2db.tw/ru/Diamora%2C_the_Song_of_Death",
+      "fetched": "2026-12-26"
+    },
+    "The Prisoner": {
+      "source_url": "https://poe2db.tw/ru/The_Prisoner",
+      "fetched": "2026-12-26"
+    },
+    "Captain Hartlin": {
+      "source_url": "https://poe2db.tw/ru/Captain_Hartlin",
+      "fetched": "2026-12-26"
+    },
+    "Freya Hartlin": {
+      "source_url": "https://poe2db.tw/ru/Freya_Hartlin",
+      "fetched": "2026-12-26"
+    },
+    "Yama The White": {
+      "source_url": "https://poe2db.tw/ru/Yama_The_White",
+      "fetched": "2026-12-26"
+    },
+    "Una": {
+      "source_url": "https://poe2db.tw/ru/Una",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Una",
+        "fetched": "2026-12-26"
+      }
+    },
+    "Mortimer": {
+      "source_url": "https://poe2db.tw/ru/Mortimer",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Mortimer",
+        "fetched": "2026-12-26"
+      }
+    },
+    "The Countess": {
+      "source_url": "https://poe2db.tw/ru/The_Countess",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Countess",
+        "fetched": "2026-12-26"
+      }
+    },
+    "Jamanra, the Risen King": {
+      "source_url": "https://poe2db.tw/ru/Jamanra%2C_the_Risen_King",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Jamanra%2C_the_Risen_King",
+        "fetched": "2026-12-26"
+      }
+    },
+    "Hinekora": {
+      "source_url": "https://poe2db.tw/ru/Hinekora",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Hinekora",
+        "fetched": "2026-12-26"
+      }
+    },
+    "Voice of the Emperor": {
+      "source_url": "https://poe2db.tw/ru/Voice_of_the_Emperor",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Voice_of_the_Emperor",
+        "fetched": "2026-12-26"
+      }
+    },
+    "Odyg, the Watch Sergeant": {
+      "source_url": "https://poe2db.tw/ru/Odyg%2C_the_Watch_Sergeant",
+      "fetched": "2026-12-26"
+    },
+    "Thrax, Cyclops of Trarthus": {
+      "source_url": "https://poe2db.tw/ru/Thrax%2C_Cyclops_of_Trarthus",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Thrax%2C_Cyclops_of_Trarthus",
+        "fetched": "2026-12-26"
+      }
+    },
+    "Elwynian": {
+      "source_url": "https://poe2db.tw/ru/Elwynian",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Elwynian",
+        "fetched": "2026-12-26"
+      }
+    },
+    "Sanguar Acolyte": {
+      "source_url": "https://poe2db.tw/ru/Sanguar_Acolyte",
+      "fetched": "2026-12-26"
+    },
+    "Armando, the Showman": {
+      "source_url": "https://poe2db.tw/ru/Armando%2C_the_Showman",
+      "fetched": "2026-12-26"
+    },
+    "Deranged Man": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Rafe, the Pleasant": {
+      "source_url": "https://poe2db.tw/ru/Rafe%2C_the_Pleasant",
+      "fetched": "2026-12-26"
+    },
+    "Magnus, Gavel of the Saviour": {
+      "source_url": "https://poe2db.tw/ru/Magnus%2C_Gavel_of_the_Saviour",
+      "fetched": "2026-12-26"
+    },
+    "Lumerius, the Saviour": {
+      "source_url": "https://poe2db.tw/ru/Lumerius%2C_the_Saviour",
+      "fetched": "2026-12-26"
+    },
+    "The Hooded One": {
+      "source_url": "https://poe2db.tw/ru/The_Hooded_One",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Hooded_One",
+        "fetched": "2026-12-26"
+      }
+    },
+    "Asala, the Divine Sekhema": {
+      "source_url": "https://poe2db.tw/ru/Asala%2C_the_Divine_Sekhema",
+      "fetched": "2026-12-26"
+    },
+    "Tavakai, The Ngakuramakoi": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Oriana, the Fractured": {
+      "source_url": "https://poe2db.tw/ru/Oriana%2C_the_Fractured",
+      "fetched": "2026-12-26"
+    },
+    "Doryani": {
+      "source_url": "https://poe2db.tw/ru/Doryani",
+      "fetched": "2026-12-26"
+    }
+  },
+  "areas": {
+    "The Riverbank": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Hunting Grounds": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Freythorn": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Ogham Farmlands": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Ogham Village": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Manor Ramparts": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Ogham Manor": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Clearfell": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Mud Burrow": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Grelwood": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Red Vale": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Grim Tangle": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Cemetery of the Eternals": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Mausoleum of the Praetor": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Tomb of the Consort": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Clearfell Encampment": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Vastiri Outskirts": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Mawdun Quarry": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Mawdun Mine": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Dreadnought": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Dreadnought": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Dreadnought Vanguard": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Trial of the Sekhemas": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Traitor's Passage": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Halani Gates": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Keth": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Lost City": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Buried Shrines": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Mastodon Badlands": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Bone Pits": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Valley of the Titans": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Titan Grotto": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Deshar": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Path of Mourning": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Spires of Deshar": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Ardura Caravan": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Sandswept Marsh": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Trial of Chaos": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Temple of Chaos": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Apex of Filth": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Temple of Kopec": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Utzaal": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Aggorat": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Black Chambers": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Infested Barrens": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Matlan Waterways": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Jungle Ruins": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Venom Crypts": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Chimeral Wetlands": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Jiquani's Machinarium": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Jiquani's Sanctum": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Azak Bog": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Drowned City": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Molten Vault": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Ziggurat Encampment": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Excavation": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Ngakanu": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Heart of the Tribe": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Plunder's Point": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Isle of Kin": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Volcanic Warrens": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Kedge Bay": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Journey's End": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Whakapanu Island": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Singing Caverns": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Eye of Hinekora": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Halls of the Dead": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Trial of the Ancestors": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Abandoned Prison": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Solitary Confinement": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Shrike Island": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Arastas": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Kingsmarch": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Oriath Harbour": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Slums of Theopolis": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Cisterns": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Den of Pleasure": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Plaza of Patrons": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Grand Arena": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Eternal Pantheon": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Hallowed Tombs": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Blighted Crypt": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Gardens of Cecilia": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Fallen Estates": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Estate of the High Templar": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Undercroft": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Cradle of the Nine": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Procession Hall": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Noble Terraces": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Square of the Saviour": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Hideaway": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Corrupted Expanse": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Asala's Dream": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Doryani's Dream": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Tavakai's Dream": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Oriana's Dream": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Domain of the Beast": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Nexus of Nightmare": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "All That Remains": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "G1_16": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "G1_17": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "G1_18": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "G1_19": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "G1_20": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Lightless Passage": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "The Well of Souls": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "G2_14": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "G3_18": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "G3_19": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "G4_14": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "G4_15": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "G4_16": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    }
+  },
+  "rewards": {
+    "Uncut Skill Gem (Level 1)": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Story progress": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Uncut Support Gem": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "100 Gold": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Runed Spikes": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Salvaging Bench": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Book of Specialisation": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "2 Passive Skill Points": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "2 Passive Respec Points": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Ruby Charm": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Sapphire Charm": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Topaz Charm": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "+30 to Spirit": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Uncut Skill Gem": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "No reward listed": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Lesser Desert Rune": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Lesser Glacial Rune": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Lesser Storm Rune": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Lesser Iron Rune": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Crimson Copper": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Bone Wand": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Prospero's Coin": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "+10% to Cold Resistance": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "+20 to maximum Life": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "200 Gold": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "400 Gold": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "+1 Charm Slot": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "30% increased Charm Effect Duration": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Urn Relic": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Balbala's Barya": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Ascendancy class and its first Ascendancy Passive Skill Points": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "+10% to Lightning Resistance": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Waystone (Tier 1)": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Venom Draught of Stone": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Venom Draught of the Veil": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Venom Draught of Clarity": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Artificer's Orb": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "25% increased Stun Threshold": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "25% increased Mana Regeneration Rate": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "1000 Gold": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Reforging Bench": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Thawing Charm": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Staunching Charm": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Antidote Charm": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Dousing Charm": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Grounding Charm": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Chimeral Inscribed Ultimatum": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Ascendancy Passive Skill Points": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "+10% to Fire Resistance": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Verisium": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Boat Charter": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Sulphite Potion": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Ruby Ring": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Sapphire Ring": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Topaz Ring": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Amethyst Ring": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Amber Amulet": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Jade Amulet": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Lapis Amulet": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "30% increased Life Recovery from Flasks": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "30% increased Mana Recovery from Flasks": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Kaom's Lesson": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Rakiata's Lesson": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "30% increased Global Armour, Evasion and Energy Shield": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Verisium Spikes": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Tattoo of Hinekora": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Greater Desert Rune": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Greater Glacial Rune": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Greater Storm Rune": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Greater Iron Rune": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Greater Body Rune": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Greater Mind Rune": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Dexterity Tattoo of Tawhoa": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Lightning Tattoo of Tawhoa": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Intelligence Tattoo of Tasalio": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Cold Tattoo of Tasalio": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Strength Tattoo of Ngamahu": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Fire Tattoo of Ngamahu": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Pearlescent Amulet": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Hideout": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "5% increased maximum Mana": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Mysterious Vial": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Reefsteel Greaves": {
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
+    },
+    "Rogue's Marker x5": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Uncut Skill Gem (Level 14)": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Blighted Core Bomb": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Scroll of Wisdom": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Detailed Mitts": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Fine Bracers": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Pauascale Gloves": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Plate Gauntlets": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Kalguuran Cuffs": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    },
+    "Buckled Wraps": {
+      "source_url": "https://github.com/S-Borkowski/ExilePact2/blob/4b288edff92b11f6c2934fe3356b05451aca98a3/apps/quest-tracker/data/quests.json",
+      "fetched": "2026-12-26",
+      "kind": "translation"
+    }
+  },
+  "editorial_groups": [
+    "givers",
+    "why",
+    "hints"
+  ]
+}

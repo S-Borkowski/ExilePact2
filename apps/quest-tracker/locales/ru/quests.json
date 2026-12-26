@@ -29,7 +29,13 @@
           "text": "Ренли предложил вам награду за убийство Раздувшегося мельника. Заберите её."
         }
       },
-      "source": "Reaching Clearfell"
+      "source": "Reaching Clearfell",
+      "source_url": "https://poe2db.tw/ru/Reaching_Clearfell",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Reaching_Clearfell",
+        "fetched": "2026-12-26"
+      }
     },
     "treacherous-ground": {
       "name": "Опасное место",
@@ -60,7 +66,13 @@
           "text": "Вы убили Пожирателя. Поговорите с Ренли в Клирфелле по поводу награды."
         }
       },
-      "source": "Treacherous Ground"
+      "source": "Treacherous Ground",
+      "source_url": "https://poe2db.tw/ru/Treacherous_Ground",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Treacherous_Ground",
+        "fetched": "2026-12-26"
+      }
     },
     "secrets-in-the-dark": {
       "name": "Тайны в темноте",
@@ -161,7 +173,16 @@
           "text": "Вы освободили тёмную сущность по имений Скрытный от Дерева Душ. Вернитесь в Лагерь Клирфелл и поговорите с Уной."
         }
       },
-      "source": "Secrets in the Dark"
+      "source": "Secrets in the Dark",
+      "source_url": "https://poe2db.tw/ru/Secrets_in_the_Dark",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-22"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Secrets_in_the_Dark",
+        "fetched": "2026-12-26"
+      }
     },
     "the-mysterious-shade": {
       "name": "Загадочная тень",
@@ -217,7 +238,13 @@
           "text": "Вы отдали кольцо графа Лакланна Уне и она оживляет Скрытного. Присутствуйте при этом."
         }
       },
-      "source": "The Mysterious Shade"
+      "source": "The Mysterious Shade",
+      "source_url": "https://poe2db.tw/ru/The_Mysterious_Shade",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Mysterious_Shade",
+        "fetched": "2026-12-26"
+      }
     },
     "finding-the-forge": {
       "name": "Поиск кузницы",
@@ -243,7 +270,13 @@
           "text": "Верните инструменты Ренли."
         }
       },
-      "source": "Finding the Forge"
+      "source": "Finding the Forge",
+      "source_url": "https://poe2db.tw/ru/Finding_the_Forge",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Finding_the_Forge",
+        "fetched": "2026-12-26"
+      }
     },
     "the-lost-lute": {
       "name": "Потерянная лютня",
@@ -279,7 +312,13 @@
           "text": "Вы вернули Уне её лютню и она выдала вам награду."
         }
       },
-      "source": "The Lost Lute"
+      "source": "The Lost Lute",
+      "source_url": "https://poe2db.tw/ru/The_Lost_Lute",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Lost_Lute",
+        "fetched": "2026-12-26"
+      }
     },
     "sorrow-among-stones": {
       "name": "Печаль среди могил",
@@ -400,7 +439,13 @@
           "text": "Вы воссоединили Лакланна с его семьёй... но ничего хорошего не вышло. Подарите ему заслуженный покой."
         }
       },
-      "source": "Sorrow Among Stones"
+      "source": "Sorrow Among Stones",
+      "source_url": "https://poe2db.tw/ru/Sorrow_Among_Stones",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Sorrow_Among_Stones",
+        "fetched": "2026-12-26"
+      }
     },
     "ominous-altars": {
       "name": "Зловещие алтари",
@@ -426,7 +471,13 @@
           "text": "Вы победили Хозяина в Туманах и очистили ритуальные алтари в Фрейторне. Поговорите с Финном о награде."
         }
       },
-      "source": "Ominous Altars"
+      "source": "Ominous Altars",
+      "source_url": "https://poe2db.tw/ru/Ominous_Altars",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Ominous_Altars",
+        "fetched": "2026-12-26"
+      }
     },
     "the-trail-of-corruption": {
       "name": "След Порчи",
@@ -472,7 +523,13 @@
           "text": "Вы освободили Лейтис и она вернулась в Клирфелл. Вернитесь в Клирфелл и поговорите с ней."
         }
       },
-      "source": "The Trail of Corruption"
+      "source": "The Trail of Corruption",
+      "source_url": "https://poe2db.tw/ru/The_Trail_of_Corruption",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Trail_of_Corruption",
+        "fetched": "2026-12-26"
+      }
     },
     "the-mad-wolf-of-ogham": {
       "name": "Безумный волк Огама",
@@ -513,7 +570,13 @@
           "text": "Поговорите со Скрытным, чтобы отправиться на Окраины Вастири в погоне за Орианой и Зверем."
         }
       },
-      "source": "The Mad Wolf of Ogham"
+      "source": "The Mad Wolf of Ogham",
+      "source_url": "https://poe2db.tw/ru/The_Mad_Wolf_of_Ogham",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Mad_Wolf_of_Ogham",
+        "fetched": "2026-12-26"
+      }
     },
     "the-hunt-begins": {
       "name": "Начало охоты",
@@ -539,17 +602,27 @@
           "text": "Поговорите с Делвином, охотником азмири, в Охотничьих угодьях."
         }
       },
-      "source": "The Hunt Begins"
+      "source": "The Hunt Begins",
+      "source_url": "https://poe2db.tw/ru/The_Hunt_Begins",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Hunt_Begins",
+        "fetched": "2026-12-26"
+      }
     },
     "blank-runes": {
       "name": "Пустые руны",
       "steps": {},
-      "source": "Blank Runes"
+      "source": "Blank Runes",
+      "source_url": "https://poe2db.tw/ru/Blank_Runes",
+      "fetched": "2026-12-26"
     },
     "cracks-in-the-earth": {
       "name": "Трещины в земле",
       "steps": {},
-      "source": "Cracks in the Earth"
+      "source": "Cracks in the Earth",
+      "source_url": "https://poe2db.tw/ru/Cracks_in_the_Earth",
+      "fetched": "2026-12-26"
     },
     "ancient-beacons": {
       "name": "Древние маячки",
@@ -615,7 +688,13 @@
           "text": "Разместите комнаты с помощью храмового пульта, чтобы собрать Храм."
         }
       },
-      "source": "Ancient Beacons"
+      "source": "Ancient Beacons",
+      "source_url": "https://poe2db.tw/ru/Ancient_Beacons",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Ancient_Beacons",
+        "fetched": "2026-12-26"
+      }
     },
     "grim-portents": {
       "name": "Мрачные предвестия",
@@ -631,7 +710,16 @@
           "text": ""
         }
       },
-      "source": "Grim Portents"
+      "source": "Grim Portents",
+      "source_url": "https://poe2db.tw/ru/Grim_Portents",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-1"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Grim_Portents",
+        "fetched": "2026-12-26"
+      }
     },
     "grave-tidings": {
       "name": "Могильные вести",
@@ -647,7 +735,16 @@
           "text": ""
         }
       },
-      "source": "Grave Tidings"
+      "source": "Grave Tidings",
+      "source_url": "https://poe2db.tw/ru/Grave_Tidings",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-1"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Grave_Tidings",
+        "fetched": "2026-12-26"
+      }
     },
     "a-call-to-arms": {
       "name": "Призыв к оружию",
@@ -893,7 +990,13 @@
           "text": "Разграбьте сокровищницу."
         }
       },
-      "source": "A Call to Arms"
+      "source": "A Call to Arms",
+      "source_url": "https://poe2db.tw/ru/A_Call_to_Arms",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/A_Call_to_Arms",
+        "fetched": "2026-12-26"
+      }
     },
     "the-restless-dead": {
       "name": "Беспокойные мертвецы",
@@ -944,7 +1047,13 @@
           "text": "Разграбьте сокровищницу."
         }
       },
-      "source": "The Restless Dead"
+      "source": "The Restless Dead",
+      "source_url": "https://poe2db.tw/ru/The_Restless_Dead",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Restless_Dead",
+        "fetched": "2026-12-26"
+      }
     },
     "forged-in-blood": {
       "name": "Ковка на крови",
@@ -1030,12 +1139,20 @@
           "text": "Задание выполнено - Вы вернули молоток для перековки и воспользовались верстаком Варрика для перековки."
         }
       },
-      "source": "Forged in Blood"
+      "source": "Forged in Blood",
+      "source_url": "https://poe2db.tw/ru/Forged_in_Blood",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Forged_in_Blood",
+        "fetched": "2026-12-26"
+      }
     },
     "prosperos-offer": {
       "name": "Предложение Просперо",
       "steps": {},
-      "source": "Prospero's Offer"
+      "source": "Prospero's Offer",
+      "source_url": "https://poe2db.tw/ru/Prosperos_Offer",
+      "fetched": "2026-12-26"
     },
     "beira-of-the-rotten-pack": {
       "name": "Бейра из Гнилой стаи",
@@ -1061,7 +1178,16 @@
           "text": "Подберите и используйте предмет, оставшийся после гибели Бейры. Только тогда вы получите бонус к сопротивлению холоду."
         }
       },
-      "source": "Beira of the Rotten Pack"
+      "source": "Beira of the Rotten Pack",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "enter",
+        "find",
+        "fight",
+        "use"
+      ]
     },
     "the-crowbell": {
       "name": "Колокольщик",
@@ -1077,7 +1203,14 @@
           "text": ""
         }
       },
-      "source": "The Crowbell"
+      "source": "The Crowbell",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "enter",
+        "find"
+      ]
     },
     "candlemass": {
       "name": "Сретение, оживший ритуал",
@@ -1088,7 +1221,13 @@
           "text": ""
         }
       },
-      "source": "Candlemass, the Living Rite"
+      "source": "Candlemass, the Living Rite",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "enter"
+      ]
     },
     "earning-passage": {
       "name": "Плата за проезд",
@@ -1124,7 +1263,13 @@
           "text": "Вы спасли караван Ардура и заслужили право проезда на нём. Взойдите на караван."
         }
       },
-      "source": "Earning Passage"
+      "source": "Earning Passage",
+      "source_url": "https://poe2db.tw/ru/Earning_Passage",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Earning_Passage",
+        "fetched": "2026-12-26"
+      }
     },
     "the-city-of-seven-waters": {
       "name": "Город Семи вод",
@@ -1185,7 +1330,13 @@
           "text": "Зарка предложила вам награду за возвращение сущности воды."
         }
       },
-      "source": "The City of Seven Waters"
+      "source": "The City of Seven Waters",
+      "source_url": "https://poe2db.tw/ru/The_City_of_Seven_Waters",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_City_of_Seven_Waters",
+        "fetched": "2026-12-26"
+      }
     },
     "a-theft-of-ivory": {
       "name": "Кража слоновой кости",
@@ -1226,7 +1377,13 @@
           "text": "Зарка предлагает вам награду за возвращение бивней мастодонта. Заберите её."
         }
       },
-      "source": "A Theft of Ivory"
+      "source": "A Theft of Ivory",
+      "source_url": "https://poe2db.tw/ru/A_Theft_of_Ivory",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/A_Theft_of_Ivory",
+        "fetched": "2026-12-26"
+      }
     },
     "a-crown-of-stone": {
       "name": "Каменная жемчужина",
@@ -1277,17 +1434,27 @@
           "text": "Зарка предложила вам награду за победу над Залмаратом, Колоссом. Заберите её."
         }
       },
-      "source": "A Crown of Stone"
+      "source": "A Crown of Stone",
+      "source_url": "https://poe2db.tw/ru/A_Crown_of_Stone",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/A_Crown_of_Stone",
+        "fetched": "2026-12-26"
+      }
     },
     "the-forgotten-prisoner": {
       "name": "Забытая узница",
       "steps": {},
-      "source": "The Forgotten Prisoner"
+      "source": "The Forgotten Prisoner",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
     },
     "back-in-the-bottle": {
       "name": "Обратно в бутылку",
       "steps": {},
-      "source": "Back in the Bottle"
+      "source": "Back in the Bottle",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
     },
     "traditions-toll": {
       "name": "Дань традиции",
@@ -1328,7 +1495,13 @@
           "text": "Вы вернули прощальное письмо Шамбрин и она дала вам Книгу специализации."
         }
       },
-      "source": "Tradition's Toll"
+      "source": "Tradition's Toll",
+      "source_url": "https://poe2db.tw/ru/Traditions_Toll",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Traditions_Toll",
+        "fetched": "2026-12-26"
+      }
     },
     "ancient-vows": {
       "name": "Старинные обеты",
@@ -1374,7 +1547,13 @@
           "text": "Вставьте реликвию клана Солнца."
         }
       },
-      "source": "Ancient Vows"
+      "source": "Ancient Vows",
+      "source_url": "https://poe2db.tw/ru/Ancient_Vows",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Ancient_Vows",
+        "fetched": "2026-12-26"
+      }
     },
     "ascent-to-power": {
       "name": "Восхождение к власти",
@@ -1445,7 +1624,13 @@
           "text": "Используйте Алтарь Восхождения, чтобы получить очки Восхождения."
         }
       },
-      "source": "Ascent to Power"
+      "source": "Ascent to Power",
+      "source_url": "https://poe2db.tw/ru/Ascent_to_Power",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Ascent_to_Power",
+        "fetched": "2026-12-26"
+      }
     },
     "the-trial-of-time": {
       "name": "Испытание Времени",
@@ -1461,7 +1646,13 @@
           "text": "Заберите Пески Времени."
         }
       },
-      "source": "The Trial of Time"
+      "source": "The Trial of Time",
+      "source_url": "https://poe2db.tw/ru/The_Trial_of_Time",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Trial_of_Time",
+        "fetched": "2026-12-26"
+      }
     },
     "the-well-of-souls": {
       "name": "Колодец душ",
@@ -1492,7 +1683,13 @@
           "text": "Используйте Колодец душ."
         }
       },
-      "source": "The Well of Souls"
+      "source": "The Well of Souls",
+      "source_url": "https://poe2db.tw/ru/The_Well_of_Souls",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Well_of_Souls",
+        "fetched": "2026-12-26"
+      }
     },
     "desert-omens": {
       "name": "Пустынные знамения",
@@ -1508,7 +1705,16 @@
           "text": ""
         }
       },
-      "source": "Desert Omens"
+      "source": "Desert Omens",
+      "source_url": "https://poe2db.tw/ru/Desert_Omens",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-1"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Desert_Omens",
+        "fetched": "2026-12-26"
+      }
     },
     "ash-and-bone": {
       "name": "Пепел и кость",
@@ -1524,7 +1730,16 @@
           "text": ""
         }
       },
-      "source": "Ash and Bone"
+      "source": "Ash and Bone",
+      "source_url": "https://poe2db.tw/ru/Ash_and_Bone",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-1"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Ash_and_Bone",
+        "fetched": "2026-12-26"
+      }
     },
     "taming-the-serpents": {
       "name": "Укрощение змей",
@@ -1585,7 +1800,13 @@
           "text": "Разграбьте сокровищницу."
         }
       },
-      "source": "Taming the Serpents"
+      "source": "Taming the Serpents",
+      "source_url": "https://poe2db.tw/ru/Taming_the_Serpents",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Taming_the_Serpents",
+        "fetched": "2026-12-26"
+      }
     },
     "what-lies-sealed": {
       "name": "То, что запечатано",
@@ -1621,7 +1842,13 @@
           "text": "Задание выполнено - Вы победили Сангурского служителя."
         }
       },
-      "source": "What Lies Sealed"
+      "source": "What Lies Sealed",
+      "source_url": "https://poe2db.tw/ru/What_Lies_Sealed",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/What_Lies_Sealed",
+        "fetched": "2026-12-26"
+      }
     },
     "kabala-constrictor-queen": {
       "name": "Царица угнетателей Кабала",
@@ -1637,7 +1864,14 @@
           "text": ""
         }
       },
-      "source": "Kabala, Constrictor Queen"
+      "source": "Kabala, Constrictor Queen",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "enter",
+        "fight"
+      ]
     },
     "sisters-of-garukhan": {
       "name": "Святилище сестёр Гарухан",
@@ -1648,7 +1882,13 @@
           "text": ""
         }
       },
-      "source": "Sisters of Garukhan Shrine"
+      "source": "Sisters of Garukhan Shrine",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "enter"
+      ]
     },
     "legacy-of-the-vaal": {
       "name": "Наследие ваал",
@@ -1944,7 +2184,13 @@
           "text": "Вы захватили ведущего эксперта ваал в вопросах Зверя и доставили его в настоящее, чтобы он вам помог. Поговорите с Альвой, чтобы отправиться с ней и Дориани в Кингсмарш."
         }
       },
-      "source": "Legacy of the Vaal"
+      "source": "Legacy of the Vaal",
+      "source_url": "https://poe2db.tw/ru/Legacy_of_the_Vaal",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Legacy_of_the_Vaal",
+        "fetched": "2026-12-26"
+      }
     },
     "the-slithering-dead": {
       "name": "Ползучие мертвецы",
@@ -1985,7 +2231,13 @@
           "text": "Употребите вытяжку из яда, которую Серви изготовила для вас."
         }
       },
-      "source": "The Slithering Dead"
+      "source": "The Slithering Dead",
+      "source_url": "https://poe2db.tw/ru/The_Slithering_Dead",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Slithering_Dead",
+        "fetched": "2026-12-26"
+      }
     },
     "treasures-of-utzaal": {
       "name": "Сокровища Утцааля",
@@ -2036,7 +2288,13 @@
           "text": "Молот Камасы может представлять интерес для Освальда. Отнесите его ему в Лагерь на зиккурате."
         }
       },
-      "source": "Treasures of Utzaal"
+      "source": "Treasures of Utzaal",
+      "source_url": "https://poe2db.tw/ru/Treasures_of_Utzaal",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Treasures_of_Utzaal",
+        "fetched": "2026-12-26"
+      }
     },
     "tribal-vengeance": {
       "name": "Возмездие племени",
@@ -2072,7 +2330,13 @@
           "text": "Заберите награду у Серви."
         }
       },
-      "source": "Tribal Vengeance"
+      "source": "Tribal Vengeance",
+      "source_url": "https://poe2db.tw/ru/Tribal_Vengeance",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Tribal_Vengeance",
+        "fetched": "2026-12-26"
+      }
     },
     "the-trials-of-chaos": {
       "name": "Испытания Хаоса",
@@ -2103,7 +2367,13 @@
           "text": "Войдите в Испытание Хаоса и выполните испытания Мастера испытаний."
         }
       },
-      "source": "The Trials of Chaos"
+      "source": "The Trials of Chaos",
+      "source_url": "https://poe2db.tw/ru/The_Trials_of_Chaos",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Trials_of_Chaos",
+        "fetched": "2026-12-26"
+      }
     },
     "savage-wilds": {
       "name": "Земли дикарей",
@@ -2119,7 +2389,16 @@
           "text": ""
         }
       },
-      "source": "Savage Wilds"
+      "source": "Savage Wilds",
+      "source_url": "https://poe2db.tw/ru/Savage_Wilds",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-1"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Savage_Wilds",
+        "fetched": "2026-12-26"
+      }
     },
     "blood-offerings": {
       "name": "Кровавые подношения",
@@ -2135,7 +2414,16 @@
           "text": ""
         }
       },
-      "source": "Blood Offerings"
+      "source": "Blood Offerings",
+      "source_url": "https://poe2db.tw/ru/Blood_Offerings",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-1"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Blood_Offerings",
+        "fetched": "2026-12-26"
+      }
     },
     "leading-the-lost": {
       "name": "Ведение заблудших",
@@ -2246,7 +2534,13 @@
           "text": "Разграбьте сокровищницу."
         }
       },
-      "source": "Leading the Lost"
+      "source": "Leading the Lost",
+      "source_url": "https://poe2db.tw/ru/Leading_the_Lost",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Leading_the_Lost",
+        "fetched": "2026-12-26"
+      }
     },
     "blood-among-the-filth": {
       "name": "Кровь в грязи",
@@ -2282,7 +2576,13 @@
           "text": "Задание выполнено - Вы победили Сангурского служителя."
         }
       },
-      "source": "Blood Among the Filth"
+      "source": "Blood Among the Filth",
+      "source_url": "https://poe2db.tw/ru/Blood_Among_the_Filth",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Blood_Among_the_Filth",
+        "fetched": "2026-12-26"
+      }
     },
     "mighty-silverfist": {
       "name": "Могучий Седой кулак",
@@ -2293,7 +2593,13 @@
           "text": ""
         }
       },
-      "source": "Mighty Silverfist"
+      "source": "Mighty Silverfist",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "enter"
+      ]
     },
     "blackjaw-the-remnant": {
       "name": "Чёрнозев, реликт",
@@ -2319,7 +2625,16 @@
           "text": "Бонус к сопротивлению огню может появиться с задержкой. Если вы его не получили, осмотрите место гибели Чёрнозева и используйте оставшийся предмет, если он есть."
         }
       },
-      "source": "Blackjaw, the Remnant"
+      "source": "Blackjaw, the Remnant",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "enter",
+        "find",
+        "fight",
+        "use"
+      ]
     },
     "sacrificial-heart": {
       "name": "Жертвенное сердце",
@@ -2330,7 +2645,13 @@
           "text": ""
         }
       },
-      "source": "Sacrificial Heart"
+      "source": "Sacrificial Heart",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "enter"
+      ]
     },
     "the-runeseeker": {
       "name": "Искатель рун",
@@ -2481,7 +2802,13 @@
           "text": "Поговорите с Фарроу."
         }
       },
-      "source": "The Runeseeker"
+      "source": "The Runeseeker",
+      "source_url": "https://poe2db.tw/ru/The_Runeseeker",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Runeseeker",
+        "fetched": "2026-12-26"
+      }
     },
     "the-search": {
       "name": "Поиски",
@@ -2762,12 +3089,23 @@
           "text": "Поговорите со Скрытным."
         }
       },
-      "source": "The Search"
+      "source": "The Search",
+      "source_url": "https://poe2db.tw/ru/The_Search",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-54"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Search",
+        "fetched": "2026-12-26"
+      }
     },
     "the-blind-beast": {
       "name": "Слепой зверь",
       "steps": {},
-      "source": "The Blind Beast"
+      "source": "The Blind Beast",
+      "source_url": "https://poe2db.tw/ru/The_Blind_Beast",
+      "fetched": "2026-12-26"
     },
     "shrike-island": {
       "name": "Остров сорокопутов",
@@ -2783,7 +3121,13 @@
           "text": "Вы нашли Бич небес. Убейте его."
         }
       },
-      "source": "Shrike Island"
+      "source": "Shrike Island",
+      "source_url": "https://poe2db.tw/ru/Shrike_Island",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Shrike_Island",
+        "fetched": "2026-12-26"
+      }
     },
     "land-of-the-kin": {
       "name": "Земли Рода",
@@ -2809,7 +3153,13 @@
           "text": "Убейте Крутога, тирана Рода."
         }
       },
-      "source": "Land of the Kin"
+      "source": "Land of the Kin",
+      "source_url": "https://poe2db.tw/ru/Land_of_the_Kin",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Land_of_the_Kin",
+        "fetched": "2026-12-26"
+      }
     },
     "utopia": {
       "name": "Утопия",
@@ -2825,7 +3175,13 @@
           "text": "Обследуйте Арастас."
         }
       },
-      "source": "Utopia"
+      "source": "Utopia",
+      "source_url": "https://poe2db.tw/ru/Utopia",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Utopia",
+        "fetched": "2026-12-26"
+      }
     },
     "whakapanu-island": {
       "name": "Остров Вакапану",
@@ -2851,7 +3207,13 @@
           "text": "Вы нашли сирену в Поющих пещерах! Убейте её немедленно."
         }
       },
-      "source": "Whakapanu Island"
+      "source": "Whakapanu Island",
+      "source_url": "https://poe2db.tw/ru/Whakapanu_Island",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Whakapanu_Island",
+        "fetched": "2026-12-26"
+      }
     },
     "abandoned-prison": {
       "name": "Заброшенная тюрьма",
@@ -2882,7 +3244,13 @@
           "text": "Узник содержался здесь веками. Убейте его... если сможете."
         }
       },
-      "source": "Abandoned Prison"
+      "source": "Abandoned Prison",
+      "source_url": "https://poe2db.tw/ru/Abandoned_Prison",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Abandoned_Prison",
+        "fetched": "2026-12-26"
+      }
     },
     "the-prisoner": {
       "name": "Узник",
@@ -2893,7 +3261,13 @@
           "text": "Используйте баллисту."
         }
       },
-      "source": "The Prisoner"
+      "source": "The Prisoner",
+      "source_url": "https://poe2db.tw/ru/The_Prisoner",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Prisoner",
+        "fetched": "2026-12-26"
+      }
     },
     "tribal-medicine": {
       "name": "Племенное лекарство",
@@ -2969,7 +3343,13 @@
           "text": "Используйте Урок Каома, чтобы получить его благословение."
         }
       },
-      "source": "Tribal Medicine"
+      "source": "Tribal Medicine",
+      "source_url": "https://poe2db.tw/ru/Tribal_Medicine",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Tribal_Medicine",
+        "fetched": "2026-12-26"
+      }
     },
     "dark-mists": {
       "name": "Тёмные туманы",
@@ -3065,7 +3445,13 @@
           "text": "Используйте Окутанный туманом том."
         }
       },
-      "source": "Dark Mists"
+      "source": "Dark Mists",
+      "source_url": "https://poe2db.tw/ru/Dark_Mists",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Dark_Mists",
+        "fetched": "2026-12-26"
+      }
     },
     "trial-of-the-ancestors": {
       "name": "Испытание предков",
@@ -3161,12 +3547,23 @@
           "text": "Вы освободили Матики и выполнили Испытание предков. Навали наградила вас татуировкой Хинекоры. Используйте её."
         }
       },
-      "source": "Trial of the Ancestors"
+      "source": "Trial of the Ancestors",
+      "source_url": "https://poe2db.tw/ru/Trial_of_the_Ancestors",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-1"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Trial_of_the_Ancestors",
+        "fetched": "2026-12-26"
+      }
     },
     "greater-blank-runes": {
       "name": "Большие пустые руны",
       "steps": {},
-      "source": "Greater Blank Runes"
+      "source": "Greater Blank Runes",
+      "source_url": "https://poe2db.tw/ru/Greater_Blank_Runes",
+      "fetched": "2026-12-26"
     },
     "tawhoas-test": {
       "name": "Испытание Тахоа",
@@ -3207,7 +3604,13 @@
           "text": "Используйте татуировку Тахоа."
         }
       },
-      "source": "Tawhoa's Test"
+      "source": "Tawhoa's Test",
+      "source_url": "https://poe2db.tw/ru/Tawhoas_Test",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Tawhoas_Test",
+        "fetched": "2026-12-26"
+      }
     },
     "tasalios-test": {
       "name": "Испытание Тасалио",
@@ -3248,7 +3651,13 @@
           "text": "Используйте татуировку Тасалио."
         }
       },
-      "source": "Tasalio's Test"
+      "source": "Tasalio's Test",
+      "source_url": "https://poe2db.tw/ru/Tasalios_Test",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Tasalios_Test",
+        "fetched": "2026-12-26"
+      }
     },
     "ngamahus-test": {
       "name": "Испытание Нгамаху",
@@ -3289,12 +3698,20 @@
           "text": "Используйте татуировку Нгамаху."
         }
       },
-      "source": "Ngamahu's Test"
+      "source": "Ngamahu's Test",
+      "source_url": "https://poe2db.tw/ru/Ngamahus_Test",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Ngamahus_Test",
+        "fetched": "2026-12-26"
+      }
     },
     "siren-pearl": {
       "name": "Жемчужина сирены",
       "steps": {},
-      "source": "Siren Pearl"
+      "source": "Siren Pearl",
+      "source_url": "https://poe2db.tw/ru/Siren_Pearl",
+      "fetched": "2026-12-26"
     },
     "hostile-takeover": {
       "name": "Враждебный захват",
@@ -3340,7 +3757,13 @@
           "text": "Поговорите с Анге в вашем убежище."
         }
       },
-      "source": "Hostile Takeover"
+      "source": "Hostile Takeover",
+      "source_url": "https://poe2db.tw/ru/Hostile_Takeover",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Hostile_Takeover",
+        "fetched": "2026-12-26"
+      }
     },
     "follow-tavakai": {
       "name": "Вслед за Тавакаи",
@@ -3351,7 +3774,13 @@
           "text": "Преследуйте Тавакаи."
         }
       },
-      "source": "Follow Tavakai"
+      "source": "Follow Tavakai",
+      "source_url": "https://poe2db.tw/ru/Follow_Tavakai",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Follow_Tavakai",
+        "fetched": "2026-12-26"
+      }
     },
     "fate-of-the-vaal": {
       "name": "Судьба ваал",
@@ -3452,7 +3881,13 @@
           "text": "Вернитесь в сокровищницу Атзири и откройте её."
         }
       },
-      "source": "Fate of the Vaal"
+      "source": "Fate of the Vaal",
+      "source_url": "https://poe2db.tw/ru/Fate_of_the_Vaal",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Fate_of_the_Vaal",
+        "fetched": "2026-12-26"
+      }
     },
     "blood-in-the-water": {
       "name": "Кровь на воде",
@@ -3468,7 +3903,16 @@
           "text": ""
         }
       },
-      "source": "Blood in the Water"
+      "source": "Blood in the Water",
+      "source_url": "https://poe2db.tw/ru/Blood_in_the_Water",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-1"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Blood_in_the_Water",
+        "fetched": "2026-12-26"
+      }
     },
     "tidal-omens": {
       "name": "Морские знамения",
@@ -3484,7 +3928,16 @@
           "text": ""
         }
       },
-      "source": "Tidal Omens"
+      "source": "Tidal Omens",
+      "source_url": "https://poe2db.tw/ru/Tidal_Omens",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-1"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Tidal_Omens",
+        "fetched": "2026-12-26"
+      }
     },
     "march-of-the-kinfolk": {
       "name": "Марш родичей",
@@ -3545,7 +3998,13 @@
           "text": "Разграбьте сокровищницу."
         }
       },
-      "source": "March of the Kinfolk"
+      "source": "March of the Kinfolk",
+      "source_url": "https://poe2db.tw/ru/March_of_the_Kinfolk",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/March_of_the_Kinfolk",
+        "fetched": "2026-12-26"
+      }
     },
     "the-way-of-war": {
       "name": "Путь войны",
@@ -3641,7 +4100,13 @@
           "text": "Разграбьте сокровищницу."
         }
       },
-      "source": "The Way of War"
+      "source": "The Way of War",
+      "source_url": "https://poe2db.tw/ru/The_Way_of_War",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Way_of_War",
+        "fetched": "2026-12-26"
+      }
     },
     "blood-behind-bars": {
       "name": "Кровь за решёткой",
@@ -3677,7 +4142,13 @@
           "text": "Задание выполнено - Вы победили Сангурского служителя."
         }
       },
-      "source": "Blood Behind Bars"
+      "source": "Blood Behind Bars",
+      "source_url": "https://poe2db.tw/ru/Blood_Behind_Bars",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Blood_Behind_Bars",
+        "fetched": "2026-12-26"
+      }
     },
     "siege-of-oriath": {
       "name": "Осада Ориата — отправление",
@@ -3703,7 +4174,16 @@
           "text": "Поговорите со Скрытным в Кингсмарше, чтобы отправиться в Ориат."
         }
       },
-      "source": "Siege of Oriath"
+      "source": "Siege of Oriath",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "step-1",
+        "step-2",
+        "step-3",
+        "step-4"
+      ]
     },
     "navalis-rest": {
       "name": "Покой Навали",
@@ -3714,7 +4194,13 @@
           "text": ""
         }
       },
-      "source": "Navali's Rest"
+      "source": "Navali's Rest",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "enter"
+      ]
     },
     "the-siege-of-oriath": {
       "name": "Осада Ориата",
@@ -4090,12 +4576,20 @@
           "text": "Задание выполнено - Вы победили Люмерия, но Зверь ещё остаётся."
         }
       },
-      "source": "The Siege of Oriath"
+      "source": "The Siege of Oriath",
+      "source_url": "https://poe2db.tw/ru/The_Siege_of_Oriath",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Siege_of_Oriath",
+        "fetched": "2026-12-26"
+      }
     },
     "infiltrating-oriath": {
       "name": "Проникновение в Ориат",
       "steps": {},
-      "source": "Infiltrating Oriath"
+      "source": "Infiltrating Oriath",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26"
     },
     "restoring-the-supply": {
       "name": "Возобновление снабжения",
@@ -4161,7 +4655,13 @@
           "text": "Задание выполнено - Вы перезапустили водяное колесо и получили у Эльвиниен награду за вашу помощь."
         }
       },
-      "source": "Restoring the Supply"
+      "source": "Restoring the Supply",
+      "source_url": "https://poe2db.tw/ru/Restoring_the_Supply",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Restoring_the_Supply",
+        "fetched": "2026-12-26"
+      }
     },
     "dear-veronica": {
       "name": "Дорогая Вероника",
@@ -4232,12 +4732,20 @@
           "text": "Задание выполнено - Вы победили Тракса, Циклопа Тератны и получили награду за возвращение Вероники."
         }
       },
-      "source": "Dear Veronica"
+      "source": "Dear Veronica",
+      "source_url": "https://poe2db.tw/ru/Dear_Veronica",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Dear_Veronica",
+        "fetched": "2026-12-26"
+      }
     },
     "pinned-down": {
       "name": "Прижатые",
       "steps": {},
-      "source": "Pinned Down"
+      "source": "Pinned Down",
+      "source_url": "https://poe2db.tw/ru/Pinned_Down",
+      "fetched": "2026-12-26"
     },
     "pleasure-and-pain": {
       "name": "Удовольствие и боль",
@@ -4288,7 +4796,13 @@
           "text": "Задание выполнено - Вы победили Армандо, хозяина балагана и очистили Притон удовольствий."
         }
       },
-      "source": "Pleasure and Pain"
+      "source": "Pleasure and Pain",
+      "source_url": "https://poe2db.tw/ru/Pleasure_and_Pain",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Pleasure_and_Pain",
+        "fetched": "2026-12-26"
+      }
     },
     "the-blighted": {
       "name": "Заражённые",
@@ -4369,7 +4883,13 @@
           "text": "Задание выполнено - Вы победили Сердце Скверны и поглотили Череп с кристальной коркой."
         }
       },
-      "source": "The Blighted"
+      "source": "The Blighted",
+      "source_url": "https://poe2db.tw/ru/The_Blighted",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Blighted",
+        "fetched": "2026-12-26"
+      }
     },
     "eternal-servants": {
       "name": "Вечные слуги",
@@ -4480,7 +5000,20 @@
           "text": "Разграбьте сокровищницу."
         }
       },
-      "source": "Eternal Servants"
+      "source": "Eternal Servants",
+      "source_url": "https://poe2db.tw/ru/Eternal_Servants",
+      "fetched": "2026-12-26",
+      "translated_steps": [
+        "step-13",
+        "step-17",
+        "step-18",
+        "step-19",
+        "step-20"
+      ],
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Eternal_Servants",
+        "fetched": "2026-12-26"
+      }
     },
     "blood-beneath-the-tombs": {
       "name": "Кровь у могил",
@@ -4516,7 +5049,13 @@
           "text": "Задание выполнено - Вы победили Сангурского служителя."
         }
       },
-      "source": "Blood Beneath the Tombs"
+      "source": "Blood Beneath the Tombs",
+      "source_url": "https://poe2db.tw/ru/Blood_Beneath_the_Tombs",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Blood_Beneath_the_Tombs",
+        "fetched": "2026-12-26"
+      }
     },
     "the-rat-eater": {
       "name": "Крысоед",
@@ -4607,12 +5146,21 @@
           "text": "Задание выполнено - Вы проверили все места, о которых рассказал вам Рэйф."
         }
       },
-      "source": "The Rat Eater"
+      "source": "The Rat Eater",
+      "source_url": "https://poe2db.tw/ru/The_Rat_Eater",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Rat_Eater",
+        "fetched": "2026-12-26"
+      }
     },
     "no-rest-for-the-blighted": {
       "name": "Заражённым нет покоя",
       "steps": {},
-      "source": "No Rest for the Blighted"
+      "source": "No Rest for the Blighted",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true
     },
     "plumbing-the-depths": {
       "name": "В глубине водохранилищ",
@@ -4653,7 +5201,19 @@
           "text": "Вы запустили водяное колесо и получили награду от Эльвиниен."
         }
       },
-      "source": "Plumbing the Depths"
+      "source": "Plumbing the Depths",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "step-1",
+        "step-2",
+        "step-3",
+        "step-4",
+        "step-5",
+        "step-6",
+        "step-7"
+      ]
     },
     "trarthan-gladiator": {
       "name": "Гладиатор из Тератны",
@@ -4699,7 +5259,20 @@
           "text": "Вы победили одноглазого гладиатора. Седрус наградил вас за помощь."
         }
       },
-      "source": "Trarthan Gladiator"
+      "source": "Trarthan Gladiator",
+      "source_url": "https://poe2db.tw/ru/Quest",
+      "fetched": "2026-12-26",
+      "translated_name": true,
+      "translated_steps": [
+        "step-1",
+        "step-2",
+        "step-3",
+        "step-4",
+        "step-5",
+        "step-6",
+        "step-7",
+        "step-8"
+      ]
     },
     "saving-the-sekhema": {
       "name": "Спасение Сехемы",
@@ -4750,7 +5323,13 @@
           "text": "Задание выполнено - Вы разбили контроль Зверя над разумом Асалы и спасли её, не причинив вреда."
         }
       },
-      "source": "Saving the Sekhema"
+      "source": "Saving the Sekhema",
+      "source_url": "https://poe2db.tw/ru/Saving_the_Sekhema",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Saving_the_Sekhema",
+        "fetched": "2026-12-26"
+      }
     },
     "saving-the-thaumaturge": {
       "name": "Спасение волшебника",
@@ -4801,7 +5380,13 @@
           "text": "Задание выполнено - Вы разбили контроль Зверя над разумом Дориани и спасли его, не причинив вреда."
         }
       },
-      "source": "Saving the Thaumaturge"
+      "source": "Saving the Thaumaturge",
+      "source_url": "https://poe2db.tw/ru/Saving_the_Thaumaturge",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Saving_the_Thaumaturge",
+        "fetched": "2026-12-26"
+      }
     },
     "saving-the-chieftain": {
       "name": "Спасение вождя",
@@ -4852,7 +5437,13 @@
           "text": "Задание выполнено - Вы разбили контроль Зверя над разумом Тавакаи и спасли его, не причинив вреда."
         }
       },
-      "source": "Saving the Chieftain"
+      "source": "Saving the Chieftain",
+      "source_url": "https://poe2db.tw/ru/Saving_the_Chieftain",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/Saving_the_Chieftain",
+        "fetched": "2026-12-26"
+      }
     },
     "the-edge-of-oblivion": {
       "name": "Граница забвения",
@@ -5008,7 +5599,13 @@
           "text": "Задание выполнено - Вы убили Зверя. Скрытный вернулся к Семени Зверя и уничтожил его, но ценой своей жизни. Рэкласт теперь навсегда свободен от Зверя."
         }
       },
-      "source": "The Edge of Oblivion"
+      "source": "The Edge of Oblivion",
+      "source_url": "https://poe2db.tw/ru/The_Edge_of_Oblivion",
+      "fetched": "2026-12-26",
+      "english_match": {
+        "source_url": "https://poe2db.tw/us/The_Edge_of_Oblivion",
+        "fetched": "2026-12-26"
+      }
     }
   },
   "rewards": {
