@@ -966,6 +966,11 @@ to the left if it overlaps the list. Two matching reads normally show the
 current objectives under *Цели из игры* in a few seconds. Click a quest in
 edit mode to see its steps. The current instruction is still to do.
 
+Several stages can share an instruction. For example, *Победите Яманру*
+appears three times in Act II's *След Порчи*. The overlay shows the shared
+title and waits for separate evidence before advancing the step or marking
+the quest complete.
+
 For a completion check, open the map with **U**, select the character's
 current act and expand **Задания**. Pause for about three seconds per
 page as you scroll. A dim title with the completion message confirms a
