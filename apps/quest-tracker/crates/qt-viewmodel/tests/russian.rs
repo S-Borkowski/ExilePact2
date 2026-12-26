@@ -73,3 +73,76 @@ fn russian_catalogue_covers_the_shipped_data() {
         }
     }
 }
+
+#[test]
+fn bundled_russian_text_has_dated_sources() {
+    let pack: Value =
+        serde_json::from_str(include_str!("../../../locales/ru/quests.json")).unwrap();
+    let sources: Value =
+        serde_json::from_str(include_str!("../../../locales/ru/sources.json")).unwrap();
+    let voice: Value =
+        serde_json::from_str(include_str!("../../../locales/ru/voice.json")).unwrap();
+    let log: Value = serde_json::from_str(include_str!("../../../locales/ru/log.json")).unwrap();
+    let check = |entry: &Value, prefix: &str| {
+        let url = entry["source_url"].as_str().expect("missing source URL");
+        let date = entry["fetched"].as_str().expect("missing fetch date");
+        assert!(url.starts_with(prefix) && url.len() > prefix.len(), "{url}");
+        assert_eq!(date.len(), 10, "{url}");
+        assert!(
+            date.bytes().enumerate().all(|(i, c)| match i {
+                4 | 7 => c == b'-',
+                _ => c.is_ascii_digit(),
+            }),
+            "{url}: {date}"
+        );
+    };
+    let ru = "https://poe2db.tw/ru/";
+    let en = "https://poe2db.tw/us/";
+    let pinned = "https://github.com/S-Borkowski/ExilePact2/blob/";
+    check(&sources["catalogue"], pinned);
+    check(&sources["quest_index"], ru);
+    check(&sources["classes"], ru);
+    for entry in pack["quests"].as_object().unwrap().values() {
+        check(entry, ru);
+        if let Some(pair) = entry.get("english_match") {
+            check(pair, en);
+        }
+        if let Some(steps) = entry.get("translated_steps") {
+            for step in steps.as_array().unwrap() {
+                assert!(entry["steps"].get(step.as_str().unwrap()).is_some());
+            }
+        }
+    }
+    for class in voice.as_object().unwrap().keys() {
+        check(&sources["voice"][class], ru);
+    }
+    for speaker in log["speakers"].as_object().unwrap().values() {
+        let name = speaker.as_str().unwrap();
+        let entry = &sources["speakers"][name];
+        check(
+            entry,
+            if entry["kind"] == "translation" {
+                pinned
+            } else {
+                ru
+            },
+        );
+    }
+    for name in log["lines"].as_object().unwrap().keys() {
+        check(&sources["speakers"][name], ru);
+        check(&sources["speakers"][name]["english_match"], en);
+    }
+    for group in ["areas", "rewards"] {
+        for k in pack[group].as_object().unwrap().keys() {
+            let entry = &sources[group][k];
+            check(
+                entry,
+                if entry["kind"] == "translation" {
+                    pinned
+                } else {
+                    ru
+                },
+            );
+        }
+    }
+}
