@@ -37,8 +37,26 @@ records and a temporary store.
 against [PoE2DB in Russian](https://poe2db.tw/ru/). A matching phrase on a
 page does not prove the game writes it to the log.
 
+**Act 2 objective list, 2026-12-26.** In a Russian 1.0.1 session the
+reader had reached the end of the log, but its previous suggestions
+still included quests explicitly marked complete in the game. The right-hand HUD and expanded map at 2560×1440
+showed the same three active titles. The two supply quests had different
+destinations and separate counters on the HUD but the same short objective
+on the map. The map showed eight dim, explicitly completed rows across
+several scroll positions. No character needed to travel for this check.
+A simulated area entry, not a live trip, tested advancing to Deshar.
+The log also identified `Abyss_Intro` and `Abyss_Hub` for the two areas
+in The Well of Souls.
+
+**Shared source pages.** [The Trail of Corruption](https://poe2db.tw/us/The_Trail_of_Corruption)
+and [A Call to Arms](https://poe2db.tw/us/A_Call_to_Arms) each contain more
+than one quest table. On 2026-12-26 the paired English and Russian pages
+had two and five tables respectively. Keep the original Act 1 IDs and use
+act-specific IDs for the other tables. The journal matches a quest within
+its act and uses the full HUD destination to disambiguate repeated steps.
+
 **Not established.** This sample did not establish the Russian stat
-gain/loss templates, every party notice or live OCR coverage. The original
+gain/loss templates, every party notice or OCR coverage outside this sample. The original
 English measurements below remain specific to the sessions described.
 
 ## Sources and method

@@ -6,7 +6,7 @@ A small always-on-top overlay for Path of Exile 2 that lists the campaign
 quests, says which ones are worth doing and why, and keeps each character's
 progress. It learns that progress from the game's `Client.txt` log and from
 nothing else, unless you turn on the opt-in *Read the screen* setting, which
-also lets it read three regions of the game's window with Windows' own OCR
+also reads selected parts of the game's window with Windows OCR
 ("How detection works" › "Reading the screen"). In play mode over the game
 it also copies small patches of the game's window, to hide the overlay
 while a game panel is open under it, and reads no text ("How detection
@@ -60,7 +60,7 @@ What it is:
   without taking focus. From the game's start until a character is in an
   area it stays hidden, so it does not cover the login and
   character-select screens. In edit mode it is always shown.
-- **A campaign quest list** (Acts 1 to 6 as poe2db numbers them, 96 quests in
+- **A campaign quest list** (Acts 1 to 6 as poe2db numbers them, 101 quests in
   this version): each quest's status (locked, available, in progress, done,
   skipped, unknown), whether it is worth doing (`yes` for permanent stats such
   as passive points, spirit and resistances, `optional` for unlocks, gems and
@@ -139,8 +139,9 @@ What it is:
   moments tick 20 steps (first seeing the Tree of Souls ends "Search the
   Grelwood", for one), for each class poe2db gives a remark; and the
   QUEST COMPLETE banner in Renly's window ticks "Take Renly's
-  reward". Nothing read is stored, logged or shown ("How detection works",
-  "Privacy").
+  reward". With Russian selected, the reader also checks the right-hand
+  objective list, even between encounters. See [Russian client](#russian-client)
+  for controls and [Privacy](#privacy) for the saved progress fields.
 - **Hide under game panels, always on.** The overlay hides itself in play
   mode while one of seven game panels is open
   under its window (the inventory, the passive tree, the shop on M, the
@@ -422,10 +423,8 @@ Settings (edit mode, the settings frame) and their defaults:
   skipped. Neither changes an act's counts.
 - **Log path** (unset: discovery) and **hotkey** `Ctrl+Alt+Q` (the
   global-shortcut plugin's accelerator syntax).
-- **Read the screen** (off), the toggle under *Only worth-it quests*, with
-  the helper text "Reads the game's window for boss bars and quest
-  dialogue. Saves nothing it reads." With it on, the overlay reads parts
-  of the game's window for the quest steps the screen can finish ("How
+- **Read the screen** (off) is under *Only worth-it quests*. In Russian,
+  it also checks the current objectives and map journal ("How
   detection works" › "Reading the screen"). `settings.json` stores it as
   `"screen_reading"`. Turning it on starts the screen reader at once, and
   turning it off stops it (`screen: off` in the diagnostic log); an
@@ -960,13 +959,26 @@ newly available quests and the next step. **Все** lists the current act.
 Use edit mode to tick steps the tracker cannot see. A language switch
 keeps character records, manual ticks and the current log position.
 
-*Читать экран* is optional. It uses the selected language, so match it to
-the game if you use OCR. Switching languages restarts an enabled reader
-only. The Russian cues have synthetic coverage. Live Russian screen
-geometry and every voice line still need player verification. Some rewards
-(in particular stat gains and losses) lack confirmed Russian log patterns.
-A translated description alone never advances a quest. New quests and
-changed triggers in future game patches need a data update.
+**Matching the Russian game.** Select *Русский* and enable *Читать экран*
+with the Windows Russian OCR pack installed. Keep the game in front at
+16:9 and leave its objective list visible on the right. Move the overlay
+to the left if it overlaps the list. Two matching reads normally show the
+current objectives under *Цели из игры* in a few seconds. Click a quest in
+edit mode to see its steps. The current instruction is still to do.
+
+For a completion check, open the map with **U**, select the character's
+current act and expand **Задания**. Pause for about three seconds per
+page as you scroll. A dim title with the completion message confirms a
+finished quest. The overlay may hide under the map. Close the map to see
+the usual view again. The HUD gives more detail than the map for supply
+quests, including separate destinations and counts. Reaching a supply
+target does not finish the quest.
+
+The reader matches known catalogue entries. It cannot infer a completion
+from an absent row. Unreadable text, a different UI layout or unlisted
+content can require a manual check. Switching languages restarts only an
+enabled reader. Some rewards, including stat gains and losses, still lack
+confirmed Russian log patterns.
 
 The tracker follows `Client.txt` the way `tail -f` would, but without holding
 it open: every 250 ms it checks the file's size and a fingerprint of its
@@ -1411,7 +1423,8 @@ a live line or its window in front has confirmed it. The demand is empty
 while the area is unknown, while a Riverbank relog window is open, or with
 no character. The reader takes the newest demand at each tick without
 waiting for it, and copies nothing while the game's pid is unconfirmed,
-the game's window is missing or minimized, the demand is empty, or the
+the game's window is missing or minimized, neither the ordinary demand
+nor the Russian objective reader needs a region, or the
 game's window is not in front; it then looks again at most every 100 ms.
 Its line names the first of these that held, in that order: `screen: idle
 (pid unconfirmed)`, `(no game window)`, `(minimized)`, `(no demand)` or
@@ -1419,7 +1432,17 @@ Its line names the first of these that held, in that order: `screen: idle
 window is the largest visible top-level window of that pid, and its
 client area is read in physical pixels.
 
-**The three regions,** as fractions of the game's client area (left to
+**Russian objectives.** With screen reading enabled and Russian selected,
+an owned character in a known act can also request the right-hand band.
+The reader checks it at most once per 1.15 seconds. The map can be read
+while the overlay is hidden. Losing foreground or covering the list
+interrupts confirmation. A shorter HUD list needs three matching reads.
+Twelve empty HUD samples retire the selection without awarding progress.
+An area entry invalidates pending reads even when the area code repeats.
+The selection follows the current zone once new objectives are visible.
+Manual steps, skips and explicit completion settings still take precedence.
+
+**The three boss and dialogue regions,** as fractions of the game's client area (left to
 right, top to bottom), each read only while a demanded signal needs it:
 
 | Region | Where | Read | For |
@@ -1839,18 +1862,13 @@ What is read:
   folders' paths are taken from the list (they appear in the diagnostic
   log as discovery's candidates). Nothing else of the game's or Steam's is
   opened.
-- With *Read the screen* on, and only then: up to three regions of the
-  game's window, copied from the screen as a screenshot would copy them
-  (the boss bar's band, the lower-left list of voiced lines and the
-  dialogue window, "How detection works" › "Reading the screen"). They are
-  copied only while the game's window is in front and a quest step the
-  screen can finish is open in the current area, and read by Windows' own
-  OCR on this machine. The copies and the text read from them stay in the
-  reader's memory for at most a few seconds. Nothing read is written to a
-  file or the diagnostic log, shown in the UI, or put in an error: what
-  leaves the reader is the kind of event, a boss or NPC name from the quest
-  data, times, counts and region names. With the setting off, nothing is
-  copied.
+- With *Read the screen* on, Windows OCR runs locally while the game
+  is in front. The tracker checks the boss bar, voiced lines and dialogue
+  window when a relevant quest step is open. In Russian it also samples
+  the right-hand objective band, including the expanded map journal.
+  Pixels and raw OCR strings stay in memory. The panel uses catalogue text
+  and validated counters. Journal diagnostics contain the source type and
+  aggregate counts. Turning the option off stops the OCR reader.
 - Whenever the overlay is in play mode over the game (hiding under game
   panels is always on since 0.1.1, with no setting): small patches of the
   game's window (16 px squares at 2560 wide, at most 34 per read),
@@ -1897,7 +1915,10 @@ What is stored, and where:
   the replay CLI's output or the UI.
 - A step the screen ticked is stored as any fired signal is, by its signal
   id (`step/<step id>/<i>`) in the character's evidence; no frame and no
-  OCR text is ever stored.
+  OCR text is ever stored. The optional per-character `journal` field
+  contains an act and area code, catalogue IDs for active objectives,
+  matched steps and completed quests, a supply flag and numeric counters.
+  A fresh match is required to prioritise a saved list after restart.
 
 Network:
 
@@ -2008,6 +2029,9 @@ Each entry in `quests.json` carries the Russian `source_url` and UTC
 their English text. When a dedicated Russian page was unavailable, the link
 opens the campaign index. `translated_name` and `translated_steps` identify
 labels or instructions adapted from the bundled English catalogue.
+An `act_table` identifies later numbered tables on the two pages that
+share a name across multiple acts. Keep their quest IDs separate, even
+where step numbers and short descriptions repeat.
 
 [`locales/ru/sources.json`](../../apps/quest-tracker/locales/ru/sources.json)
 records the remaining sources and dates. Look up `voice.json` by class,
@@ -2019,9 +2043,10 @@ catalogue. Refresh these records with the locale. The coverage tests check
 the keys, URLs and dates.
 
 `apps/quest-tracker/data/quests.json` is compiled into both executables
-(`--data` overrides it). This version: schema 1, checked against client
-`1.0.0`, poe2db fetched 2026-12-11, 96 campaign quests over Acts 1 to 6, 102
-areas (all measured, Acts 5 and 6 on client 1.0.0, 2026-12-13), 46
+(`--data` overrides it). Schema 1 includes 101 campaign quests and 1,021
+steps over Acts 1 to 6. The 1.0.0 catalogue was supplemented on 2026-12-26
+with five act-specific tables and the two Abyss area codes observed on
+1.0.1. The file now contains 104 measured areas, 46
 allowlisted speakers and ten classes. The validator in `qt-engine` fails, naming
 the quest and field, on a duplicate id, a value outside an enum, a bad URL
 or date, an unknown signal kind or field, or a signal naming a quest,
@@ -2867,8 +2892,8 @@ release already exists, only its assets are replaced.
   s a minute at 120 reads (Live 9). Other machines are not measured.
 - **Read the screen: keep the overlay off the regions.** A region the
   overlay's window lies over is not read, and its status line says so;
-  nothing moves the overlay for you. Keep it at the right of the screen,
-  where its default place is, clear of the regions: the bar's band spans
+  nothing moves the overlay for you. In Russian, keep the right edge clear
+  for the objective list. In either language the bar's band spans
   x 0.25 to 0.75 of the game's window at the top, the dialogue window
   x 0.22 to 0.70, the voiced lines x 0 to 0.45 at the lower left.
 - **Hide under game panels: confirmed in the game on three panels.** The
