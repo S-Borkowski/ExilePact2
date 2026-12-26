@@ -1211,3 +1211,62 @@ fn a_trap_line_reads_in_either_letter_case() {
         }
     }
 }
+
+/// The owner's gloves (2026-12-26), as copied after the essence step.
+const VAAL_MITTS: &str = "Item Class: Gloves
+Rarity: Rare
+Storm Vise
+Vaal Mitts
+--------
+Quality: +20% (augmented)
+Armour: 440 (augmented)
+--------
+Requires: Level 75, 94 Str
+--------
+Sockets: S 
+--------
+Item Level: 81
+--------
+{ Prefix Modifier \"Encased\" (Tier: 1) — Armour }
++188(160-190) to Armour
+{ Crafted Prefix Modifier \"Rotund\" (Tier: 3) — Life }
++107(100-119) to maximum Life
+{ Suffix Modifier \"of Dueling\" (Tier: 1) — Attack }
++2 to Level of all Melee Skills
+";
+
+/// `text` without its quality line and its sockets section.
+fn without_quality_and_sockets(text: &str) -> String {
+    let out = text
+        .replace("Quality: +20% (augmented)\n", "")
+        .replace("Sockets: S \n--------\n", "");
+    assert!(!out.contains("Quality") && !out.contains("Sockets"));
+    out
+}
+
+#[test]
+fn quality_and_a_socket_added_during_the_craft_are_accounted_for() {
+    let grabbed = without_quality_and_sockets(VAAL_MITTS);
+    let life = "{ Crafted Prefix Modifier \"Rotund\" (Tier: 3) — Life }\n+107(100-119) to maximum Life\n";
+    assert!(grabbed.contains(life));
+    for alt in [false, true] {
+        let tip = tooltip(VAAL_MITTS, alt);
+        assert!(tip.lines.iter().any(|l| l.starts_with("Quality")));
+        // Positive control: grabbed with the quality and the socket on it.
+        assert_eq!(
+            classify(&read_of(&[&tip]), &parse(VAAL_MITTS)),
+            ReadKind::Unchanged
+        );
+        // Grabbed before they were added: the same modifiers, and the
+        // essence's one still read as the change.
+        assert_eq!(
+            classify(&read_of(&[&tip]), &parse(&grabbed)),
+            ReadKind::Unchanged
+        );
+        let read = changed(classify(
+            &read_of(&[&tip]),
+            &parse(&grabbed.replace(life, "")),
+        ));
+        assert_eq!(key(&read), key(&parse(VAAL_MITTS)));
+    }
+}
