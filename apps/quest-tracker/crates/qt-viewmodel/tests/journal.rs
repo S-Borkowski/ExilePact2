@@ -22,6 +22,7 @@ fn sample() -> (Engine, Settings) {
         step: Some(step.into()),
         supplies,
         count: supplies.then_some([125, 125]),
+        ..Default::default()
     };
     let hud = Reading {
         act: 2,
