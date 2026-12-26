@@ -3164,7 +3164,7 @@ Revisit this feature when:
 
 ## Release notes
 
-### 1.1.0
+### 1.0.4
 
 - **Quest Tracker speaks Russian.** Choose *Русский* under *Language* in
   either Settings window. The overlay, Settings, the tray menu, quest
