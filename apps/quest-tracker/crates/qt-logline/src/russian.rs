@@ -166,4 +166,27 @@ mod tests {
         let empty = Allowlist::new(Vec::<String>::new(), Vec::<String>::new());
         assert!(parse_message(line, &empty).is_none());
     }
+
+    #[test]
+    fn russian_boss_lines_keep_distinct_campaign_endings() {
+        let allow = Allowlist::new(
+            ["The King in the Mists", "The Hooded One"],
+            Vec::<String>::new(),
+        );
+        let parse = |msg| parse_message(msg, &allow).unwrap();
+        assert_eq!(
+            parse("Хозяин в Туманах: <<set:M>>Мы встретимся снова..."),
+            parse("The King in the Mists: We will meet again...")
+        );
+        // HoodedMentor_GV_Beast is still in English under the Russian name.
+        let ending = parse("The Hooded One: And so at last... it is done!");
+        assert_eq!(parse("Скрытный: And so at last... it is done!"), ending);
+        // Mentor_A6_BeastPostFight_B1_Wild is a different event.
+        assert_ne!(parse("Скрытный: And so at last... it is done."), ending);
+        let other = "Бремя моего бесконечного изгнания... и мук... вновь возвращается ко мне.";
+        assert_eq!(
+            parse(&format!("Скрытный: {other}")),
+            parse(&format!("The Hooded One: {other}"))
+        );
+    }
 }
