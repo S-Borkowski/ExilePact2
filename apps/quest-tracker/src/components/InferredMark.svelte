@@ -7,9 +7,12 @@
   // hover state, no focus stop; in edit mode a click on it is a click on
   // whatever holds it (the row opens its detail), as anywhere else there.
   import { INFERRED_LABEL } from '../labels';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 </script>
 
-<span class="inferred-mark" role="img" aria-label={INFERRED_LABEL} title={INFERRED_LABEL}>
+<span class="inferred-mark" role="img" aria-label={t(INFERRED_LABEL)} title={t(INFERRED_LABEL)}>
   <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
     <circle cx="5" cy="5" r="4.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1.34" />
   </svg>

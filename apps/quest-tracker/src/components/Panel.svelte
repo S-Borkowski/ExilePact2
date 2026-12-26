@@ -34,6 +34,9 @@
   import QuestDetail from './QuestDetail.svelte';
   import QuestRow from './QuestRow.svelte';
   import Settings from './Settings.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   let {
     view,
@@ -133,7 +136,7 @@
       {@const icon = STATUS_ICON[status.kind]}
       <p class="status-line" role="status" data-kind={status.kind}>
         {#if icon}<Icon id={icon} size="14px" />{/if}
-        <span>{status.text}</span>
+        <span>{t(status.text)}</span>
       </p>
     {/if}
     <div class="body">
@@ -143,7 +146,7 @@
         {/each}
       {:else if view.frame === 'panel-next-up'}
         {#if view.next_up.length === 0}
-          <p class="note">Nothing available or in progress in this act.</p>
+          <p class="note">{t('Nothing available or in progress in this act.')}</p>
         {:else}
           {#each groups as group, i (i)}
             {#if journal}
@@ -177,14 +180,14 @@
     </div>
     {#if journal}<div class="footer-rail" aria-hidden="true"></div>{/if}
     {#if edit}
-      <button type="button" class="back-to-play" aria-label={journal ? `${view.settings.hotkey} returns to play mode (click-through)` : undefined} onclick={() => send('set_mode', { mode: 'play' })}>
-        {#if journal}<span>{view.settings.hotkey} · Play</span>{:else}
+      <button type="button" class="back-to-play" aria-label={journal ? `${view.settings.hotkey} ${t('returns to play mode (click-through)')}` : undefined} onclick={() => send('set_mode', { mode: 'play' })}>
+        {#if journal}<span>{view.settings.hotkey} · {t('Play')}</span>{:else}
         <Icon id="ui-click-through" size="12px" />
-        <span><span class="key">{view.settings.hotkey}</span> returns to play mode (click-through)</span>
+        <span><span class="key">{view.settings.hotkey}</span> {t('returns to play mode (click-through)')}</span>
         {/if}
       </button>
     {:else if journal}
-      <div class="play-footer">{view.settings.hotkey} · Edit</div>
+      <div class="play-footer">{view.settings.hotkey} · {t('Edit')}</div>
     {/if}
 {/snippet}
 

@@ -26,9 +26,12 @@
   // footer's hotkey returns to play mode.
   import { onDestroy } from 'svelte';
   import type { Send } from '../bridge';
-  import { type Scale, type Theme, type View, SCALE_MAX, SCALE_MIN, SCALE_STEP } from '../ipc';
+  import { type Language, type Scale, type Theme, type View, SCALE_MAX, SCALE_MIN, SCALE_STEP } from '../ipc';
   import { THUMB_PX, frameSender, pressValue, screenScale, travelValue } from '../slider';
   import Icon from './Icon.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   let { view, send }: { view: View; send: Send } = $props();
 
@@ -42,7 +45,7 @@
 
   const percent = (v: number) => `${Math.round(v * 100)}%`;
   const factorText = (f: number) => `${Number(f.toFixed(2))}×`;
-  const scaleText = (sc: Scale) => (sc === 'auto' ? 'Auto' : factorText(sc));
+  const scaleText = (sc: Scale) => (sc === 'auto' ? t('Auto') : factorText(sc));
 
   // The value each slider shows: the pointer's while it is ahead of the view.
   let heldOpacity = $state<number | null>(null);
@@ -133,9 +136,9 @@
 
 <div class="settings">
   <div class="frame-head">
-    <h2 class="frame-title">Settings</h2>
+    <h2 class="frame-title">{t('Settings')}</h2>
     {#if edit}
-      <button type="button" class="icon-btn" aria-label="Close" title="Close" onclick={() => send('open_frame', { frame: null })}>
+      <button type="button" class="icon-btn" aria-label={t('Close')} title={t('Close')} onclick={() => send('open_frame', { frame: null })}>
         <Icon id="ui-close" size="16px" />
       </button>
     {/if}
@@ -143,14 +146,26 @@
 
   {#if edit}
     <label class="row theme-choice">
-      <span class="label">Theme</span>
+      <span class="label">{t('Theme')}</span>
       <select class="select" value={s.theme ?? 'exile'} onchange={(event) => send('update_settings', { patch: { theme: event.currentTarget.value as Theme } })}>
-        <option value="exile">Exile</option>
-        <option value="claude">Claude</option>
+        <option value="exile">{t('Exile')}</option>
+        <option value="claude">{t('Claude')}</option>
+      </select>
+    </label>
+    <label class="row language-choice">
+      <span class="label">{t('Language')}</span>
+      <select
+        class="select"
+        data-language
+        value={s.language ?? 'en'}
+        onchange={(event) => send('update_settings', { patch: { language: event.currentTarget.value as Language } })}
+      >
+        <option value="en" lang="en">English</option>
+        <option value="ru" lang="ru">Русский</option>
       </select>
     </label>
     <label class="row">
-      <span class="label">Background opacity</span>
+      <span class="label">{t('Background opacity')}</span>
       <input
         type="range"
         class="slider"
@@ -165,10 +180,10 @@
       />
       <span class="value">{percent(opacity)}</span>
     </label>
-    <p class="help">Text, icons and the panel's border always stay fully opaque.</p>
+    <p class="help">{t('Text, icons and the panel\'s border always stay fully opaque.')}</p>
 
     <label class="row">
-      <span class="label">Auto scale</span>
+      <span class="label">{t('Auto scale')}</span>
       <input
         type="checkbox"
         class="toggle"
@@ -181,7 +196,7 @@
       />
     </label>
     <label class="row">
-      <span class="label">Scale</span>
+      <span class="label">{t('Scale')}</span>
       <input
         type="range"
         class="slider tracked"
@@ -207,9 +222,9 @@
       />
       <span class="value">{scaleText(heldScale ?? s.scale)}</span>
     </label>
-    <p class="help">Moving the slider sets a fixed scale and turns Auto off.</p>
+    <p class="help">{t('Moving the slider sets a fixed scale and turns Auto off.')}</p>
     <label class="row">
-      <span class="label">Show skipped quests</span>
+      <span class="label">{t('Show skipped quests')}</span>
       <input
         type="checkbox"
         class="toggle"
@@ -219,7 +234,7 @@
       />
     </label>
     <label class="row">
-      <span class="label">Only worth-it quests</span>
+      <span class="label">{t('Only worth-it quests')}</span>
       <input
         type="checkbox"
         class="toggle"
@@ -229,7 +244,7 @@
       />
     </label>
     <label class="row">
-      <span class="label">Read the screen</span>
+      <span class="label">{t('Read the screen')}</span>
       <input
         type="checkbox"
         class="toggle"
@@ -238,11 +253,11 @@
         onchange={() => send('update_settings', { patch: { screen_reading: !s.screen_reading } })}
       />
     </label>
-    <p class="help">Reads the game's window for boss bars and quest dialogue. Saves nothing it reads.</p>
+    <p class="help">{t('Reads the game\'s window for boss bars and quest dialogue. Saves nothing it reads.')}</p>
 
     <div class="divider"></div>
     <label class="row">
-      <span class="label">Edit-mode hotkey</span>
+      <span class="label">{t('Edit-mode hotkey')}</span>
       <input
         type="text"
         class="text-input hotkey"
@@ -254,28 +269,29 @@
 
     <div class="divider"></div>
     <label class="field">
-      <span class="label">Log file</span>
+      <span class="label">{t('Log file')}</span>
       <input
         type="text"
         class="text-input path-input"
         value={s.log_path ?? ''}
         title={s.log_path ?? undefined}
-        placeholder="Client.txt path"
+        placeholder={t('Client.txt path')}
         spellcheck="false"
         onchange={(e) => send('update_settings', { patch: { log_path: e.currentTarget.value.trim() || null } })}
       />
     </label>
-    <p class="help">Empty: found automatically, in the standalone folder and every Steam library. A change applies at once.</p>
+    <p class="help">{t('Empty: found automatically, in the standalone folder and every Steam library. A change applies at once.')}</p>
   {:else}
     <dl class="values">
-      <div class="row"><dt>Theme</dt><dd>{s.theme === 'claude' ? 'Claude' : 'Exile'}</dd></div>
-      <div class="row"><dt>Background opacity</dt><dd>{percent(s.opacity)}</dd></div>
-      <div class="row"><dt>Scale</dt><dd>{scaleText(s.scale)}</dd></div>
-      <div class="row"><dt>Show skipped quests</dt><dd>{s.show_skipped ? 'On' : 'Off'}</dd></div>
-      <div class="row"><dt>Only worth-it quests</dt><dd>{s.only_worth_it ? 'On' : 'Off'}</dd></div>
-      <div class="row"><dt>Read the screen</dt><dd>{s.screen_reading ? 'On' : 'Off'}</dd></div>
-      <div class="row"><dt>Edit-mode hotkey</dt><dd><span class="keycap">{s.hotkey}</span></dd></div>
-      <div class="field"><dt>Log file</dt><dd class="path" title={s.log_path ?? undefined}>{s.log_path ?? 'found automatically'}</dd></div>
+      <div class="row"><dt>{t('Theme')}</dt><dd>{t(s.theme === 'claude' ? 'Claude' : 'Exile')}</dd></div>
+      <div class="row"><dt>{t('Language')}</dt><dd>{s.language === 'ru' ? 'Русский' : 'English'}</dd></div>
+      <div class="row"><dt>{t('Background opacity')}</dt><dd>{percent(s.opacity)}</dd></div>
+      <div class="row"><dt>{t('Scale')}</dt><dd>{scaleText(s.scale)}</dd></div>
+      <div class="row"><dt>{t('Show skipped quests')}</dt><dd>{t(s.show_skipped ? 'On' : 'Off')}</dd></div>
+      <div class="row"><dt>{t('Only worth-it quests')}</dt><dd>{t(s.only_worth_it ? 'On' : 'Off')}</dd></div>
+      <div class="row"><dt>{t('Read the screen')}</dt><dd>{t(s.screen_reading ? 'On' : 'Off')}</dd></div>
+      <div class="row"><dt>{t('Edit-mode hotkey')}</dt><dd><span class="keycap">{s.hotkey}</span></dd></div>
+      <div class="field"><dt>{t('Log file')}</dt><dd class="path" title={s.log_path ?? undefined}>{s.log_path ?? t('found automatically')}</dd></div>
     </dl>
   {/if}
 </div>

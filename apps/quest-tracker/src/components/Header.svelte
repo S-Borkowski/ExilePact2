@@ -15,6 +15,9 @@
   import type { View } from '../ipc';
   import { NEW_CHARACTER } from '../labels';
   import Icon from './Icon.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   let { view, send, drag = () => {} }: { view: View; send: Send; drag?: () => void } = $props();
 
@@ -28,10 +31,10 @@
   const steel = $derived(view.settings.theme !== 'claude');
   const act = $derived(view.acts.length === 1 ? ['I', 'II', 'III', 'IV', 'V', 'VI'][view.acts[0].act - 1] : undefined);
   const character = $derived(view.character);
-  const who = $derived(character?.provisional ? NEW_CHARACTER : (character?.name ?? ''));
-  const meta = $derived(character ? `${character.class || 'Level'} ${character.level}${character.pinned ? ' · pinned' : ''}` : '');
+  const who = $derived(character?.provisional ? t(NEW_CHARACTER) : (character?.name ?? ''));
+  const meta = $derived(character ? `${character.class || t('Level')} ${character.level}${character.pinned ? ' · ' + t('pinned') : ''}` : '');
   const kind = $derived(
-    view.view_kind === 'next_up' ? 'Next up' : view.acts.length === 1 ? `All · ${view.acts[0].title}` : 'All',
+    view.view_kind === 'next_up' ? t('Next up') : view.acts.length === 1 ? `${t('All')} · ${view.acts[0].title}` : t('All'),
   );
 </script>
 
@@ -41,15 +44,15 @@
 <header class="header" class:edit class:steel onpointerdown={edit ? press : undefined}>
   {#if steel}
     <div class="tracker-bar">
-      <h1 class="tracker-title">Quest Tracker</h1>
-      {#if act}<span class="tracker-act">Act {act}</span>{/if}
+      <h1 class="tracker-title">{t('Quest Tracker')}</h1>
+      {#if act}<span class="tracker-act">{t('Act {act}', { act })}</span>{/if}
     </div>
     <!-- The kit's header rail: two fine steel lines under the bar, below the corner knots. -->
     <div class="tracker-rail" aria-hidden="true"></div>
     {#if character}
       <div class="character-context">
         {#if edit}
-          <button type="button" class="who" title="Characters" aria-label={`${who}: choose the character`} onclick={() => send('open_frame', { frame: 'character-picker' })}>
+          <button type="button" class="who" title={t('Characters')} aria-label={`${who}: ${t('choose the character')}`} onclick={() => send('open_frame', { frame: 'character-picker' })}>
             <span class="name" class:provisional={character.provisional}>{who}</span><Icon id="ui-chevron-down" size="12px" />
           </button>
         {:else}<span class="name" class:provisional={character.provisional}>{who}</span>{/if}
@@ -59,27 +62,27 @@
     {/if}
     {#if edit}
       <div class="tracker-tools">
-        <span class="chip"><Icon id="ui-edit" size="12px" /><span class="mode-tag">Edit</span></span>
+        <span class="chip"><Icon id="ui-edit" size="12px" /><span class="mode-tag">{t('Edit')}</span></span>
         <span class="spacer"></span>
         {#if character}
-          <div class="switch" role="group" aria-label="View">
-            <button type="button" aria-pressed={view.view_kind === 'next_up'} onclick={() => send('set_view_kind', { kind: 'next_up' })}>Next up</button>
-            <button type="button" aria-pressed={view.view_kind === 'campaign'} onclick={() => send('set_view_kind', { kind: 'campaign' })}>All</button>
+          <div class="switch" role="group" aria-label={t('View')}>
+            <button type="button" aria-pressed={view.view_kind === 'next_up'} onclick={() => send('set_view_kind', { kind: 'next_up' })}>{t('Next up')}</button>
+            <button type="button" aria-pressed={view.view_kind === 'campaign'} onclick={() => send('set_view_kind', { kind: 'campaign' })}>{t('All')}</button>
           </div>
         {/if}
-        <button type="button" class="icon-btn" title="Collapse" aria-label="Collapse" onclick={() => send('set_collapsed', { collapsed: true })}><Icon id="ui-collapse" size="16px" /></button>
-        <button type="button" class="icon-btn" title="Settings" aria-label="Settings" onclick={() => send('open_frame', { frame: 'settings' })}><Icon id="ui-settings" size="16px" /></button>
+        <button type="button" class="icon-btn" title={t('Collapse')} aria-label={t('Collapse')} onclick={() => send('set_collapsed', { collapsed: true })}><Icon id="ui-collapse" size="16px" /></button>
+        <button type="button" class="icon-btn" title={t('Settings')} aria-label={t('Settings')} onclick={() => send('open_frame', { frame: 'settings' })}><Icon id="ui-settings" size="16px" /></button>
       </div>
     {/if}
   {:else if edit}
-    <span class="chip"><Icon id="ui-edit" size="12px" /><span class="mode-tag">Edit</span></span>
+    <span class="chip"><Icon id="ui-edit" size="12px" /><span class="mode-tag">{t('Edit')}</span></span>
     {#if character}
       <h1 class="title">
         <button
           type="button"
           class="who"
-          title="Characters"
-          aria-label={`${who}: choose the character`}
+          title={t('Characters')}
+          aria-label={`${who}: ${t('choose the character')}`}
           onclick={() => send('open_frame', { frame: 'character-picker' })}
         >
           <span class="name" class:provisional={character.provisional}>{who}</span>
@@ -87,19 +90,19 @@
         </button>
       </h1>
     {:else}
-      <h1 class="name none">Quest tracker</h1>
+      <h1 class="name none">{t('Quest tracker')}</h1>
     {/if}
     <span class="spacer"></span>
     {#if character}
-      <div class="switch" role="group" aria-label="View">
-        <button type="button" aria-pressed={view.view_kind === 'next_up'} onclick={() => send('set_view_kind', { kind: 'next_up' })}>Next up</button>
-        <button type="button" aria-pressed={view.view_kind === 'campaign'} onclick={() => send('set_view_kind', { kind: 'campaign' })}>All</button>
+      <div class="switch" role="group" aria-label={t('View')}>
+        <button type="button" aria-pressed={view.view_kind === 'next_up'} onclick={() => send('set_view_kind', { kind: 'next_up' })}>{t('Next up')}</button>
+        <button type="button" aria-pressed={view.view_kind === 'campaign'} onclick={() => send('set_view_kind', { kind: 'campaign' })}>{t('All')}</button>
       </div>
     {/if}
-    <button type="button" class="icon-btn" title="Collapse" aria-label="Collapse" onclick={() => send('set_collapsed', { collapsed: true })}>
+    <button type="button" class="icon-btn" title={t('Collapse')} aria-label={t('Collapse')} onclick={() => send('set_collapsed', { collapsed: true })}>
       <Icon id="ui-collapse" size="16px" />
     </button>
-    <button type="button" class="icon-btn" title="Settings" aria-label="Settings" onclick={() => send('open_frame', { frame: 'settings' })}>
+    <button type="button" class="icon-btn" title={t('Settings')} aria-label={t('Settings')} onclick={() => send('open_frame', { frame: 'settings' })}>
       <Icon id="ui-settings" size="16px" />
     </button>
   {:else}
@@ -109,7 +112,7 @@
       <span class="meta">{meta}</span>
       <span class="kind">{kind}</span>
     {:else}
-      <h1 class="name none">Quest tracker</h1>
+      <h1 class="name none">{t('Quest tracker')}</h1>
     {/if}
   {/if}
 </header>

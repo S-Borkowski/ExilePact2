@@ -19,6 +19,9 @@
   import InferredMark from './InferredMark.svelte';
   import StatusMark from './StatusMark.svelte';
   import WorthMark from './WorthMark.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   const CONFIRM_MS = 3000;
 
@@ -26,7 +29,7 @@
 
   const row = $derived(detail.row);
   const facts = $derived(
-    [detail.giver ? `Giver: ${detail.giver}` : null, detail.zones.length > 0 ? `${detail.zones.length === 1 ? 'Zone' : 'Zones'}: ${detail.zones.join(', ')}` : null]
+    [detail.giver ? `${t('Giver')}: ${detail.giver}` : null, detail.zones.length > 0 ? `${t(detail.zones.length === 1 ? 'Zone' : 'Zones')}: ${detail.zones.join(', ')}` : null]
       .filter(Boolean)
       .join(' · '),
   );
@@ -66,9 +69,9 @@
 
 {#snippet mark(phase: StepPhase, labelled: boolean)}
   {#if phase === 'pending'}
-    <span class="box" role={labelled ? 'img' : undefined} aria-label={labelled ? STEP_LABEL.pending : undefined} aria-hidden={labelled ? undefined : 'true'}></span>
+    <span class="box" role={labelled ? 'img' : undefined} aria-label={labelled ? t(STEP_LABEL.pending) : undefined} aria-hidden={labelled ? undefined : 'true'}></span>
   {:else}
-    <Icon id={STEP_ICON[phase]} label={labelled ? STEP_LABEL[phase] : null} size="14px" />
+    <Icon id={STEP_ICON[phase]} label={labelled ? t(STEP_LABEL[phase]) : null} size="14px" />
   {/if}
 {/snippet}
 
@@ -76,10 +79,10 @@
   <div class="content">
     {#if edit}
       <button type="button" class="back" onclick={() => send('open_detail', { questId: null })}>
-        <Icon id="ui-chevron-left" size="12px" /> Act {row.act}
+        <Icon id="ui-chevron-left" size="12px" /> {t('Act {act}', { act: row.act })}
       </button>
     {:else}
-      <span class="back">Act {row.act}</span>
+      <span class="back">{t('Act {act}', { act: row.act })}</span>
     {/if}
 
     <div class="head">
@@ -89,19 +92,19 @@
     </div>
     {#if facts}<p class="caption">{facts}</p>{/if}
     {#if row.needs_tick}
-      <p class="caption manual"><Icon id="manual-tick" size="12px" /> {MANUAL_NOTE[row.detection] || MANUAL_NOTE.manual}</p>
+      <p class="caption manual"><Icon id="manual-tick" size="12px" /> {t(MANUAL_NOTE[row.detection] || MANUAL_NOTE.manual)}</p>
     {/if}
 
     <div class="worth" data-worth={row.worth}>
       <WorthMark worth={row.worth} />
       <div class="worth-body">
-        <p class="worth-label">{WORTH_LABEL[row.worth]}</p>
+        <p class="worth-label">{t(WORTH_LABEL[row.worth])}</p>
         <p class="reason">{detail.worth_reason}</p>
       </div>
     </div>
   </div>
 
-  <h3 class="group-label">Steps</h3>
+  <h3 class="group-label">{t('Steps')}</h3>
   <ol class="steps">
     {#each detail.steps as step (step.id)}
       {@const phase = markPhase(step)}
@@ -111,8 +114,8 @@
             type="button"
             class="mark"
             aria-pressed={step.ticked}
-            aria-label={`${step.title}: ${STEP_LABEL[phase]}. Tick by hand`}
-            title={step.ticked ? 'Ticked by hand: click to untick' : 'Tick by hand'}
+            aria-label={`${step.title}: ${t(STEP_LABEL[phase])}. ${t('Tick by hand')}`}
+            title={t(step.ticked ? 'Ticked by hand: click to untick' : 'Tick by hand')}
             onclick={() => send('tick_step', { questId: row.id, stepId: step.id, ticked: !step.ticked })}
           >
             {@render mark(phase, false)}
@@ -126,13 +129,13 @@
           {#if step.text}<span class="step-text">{step.text}</span>{/if}
           {#if step.tip}<span class="step-tip">{step.tip}</span>{/if}
         </span>
-        {#if step.ticked}<span class="ticked">ticked</span>{/if}
+        {#if step.ticked}<span class="ticked">{t('ticked')}</span>{/if}
       </li>
     {/each}
   </ol>
 
   {#if row.rewards.length > 0}
-    <h3 class="group-label">Rewards</h3>
+    <h3 class="group-label">{t('Rewards')}</h3>
     <ul class="chips">
       {#each row.rewards as reward, i (i)}
         <li class="chip" data-category={reward.category} data-icon={reward.icon}>
@@ -146,29 +149,29 @@
   <p class="caption source">
     {#if edit}
       <button type="button" class="link" onclick={() => send('open_source', { questId: row.id })}>
-        Open on poe2db <Icon id="ui-external-link" size="12px" />
+        {t('Open on poe2db')} <Icon id="ui-external-link" size="12px" />
       </button>
     {:else}
       <span>poe2db</span>
     {/if}
-    <span>fetched {detail.fetched}</span>
+    <span>{t('fetched {date}', { date: detail.fetched })}</span>
   </p>
 
   {#if edit}
     <div class="actions">
       {#if row.status === 'done'}
-        <button type="button" class="btn cut primary" onclick={() => act('unmark_done')}>Unmark done</button>
+        <button type="button" class="btn cut primary" onclick={() => act('unmark_done')}>{t('Unmark done')}</button>
       {:else}
-        <button type="button" class="btn cut primary" onclick={() => act('mark_done')}>Mark done</button>
+        <button type="button" class="btn cut primary" onclick={() => act('mark_done')}>{t('Mark done')}</button>
       {/if}
       {#if row.status === 'skipped'}
-        <button type="button" class="btn cut" onclick={() => act('unskip')}>Unskip</button>
+        <button type="button" class="btn cut" onclick={() => act('unskip')}>{t('Unskip')}</button>
       {:else}
-        <button type="button" class="btn cut" onclick={() => act('skip')}>Skip</button>
+        <button type="button" class="btn cut" onclick={() => act('skip')}>{t('Skip')}</button>
       {/if}
       <button type="button" class="btn cut danger" class:confirm={confirming} onclick={reset}>
         <Icon id="ui-refresh" size="14px" />
-        {confirming ? 'Confirm reset' : 'Reset'}
+        {t(confirming ? 'Confirm reset' : 'Reset')}
         {#if confirming}<span class="countdown" style:--countdown="var(--motion-confirm-ms)"></span>{/if}
       </button>
     </div>
