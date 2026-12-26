@@ -3164,6 +3164,35 @@ Revisit this feature when:
 
 ## Release notes
 
+### 1.0.4
+
+- **Quest Tracker speaks Russian.** Choose *Русский* under *Language* in
+  either Settings window. The overlay, Settings, the tray menu, quest
+  names, steps and rewards are translated, and quest links open PoE2DB's
+  Russian page where one exists. English stays the default, and switching
+  keeps your characters, manual ticks and log position. The translation is
+  AI-assisted, checked against PoE2DB where it has the text. Contributed by
+  [Monstrus69](https://github.com/Monstrus69).
+- **A Russian game client is tracked.** Russian `Client.txt` lines
+  (level-ups, deaths, passive points, party notices and NPC lines) are
+  recognised with either display language. Some rewards, stat gains and
+  losses among them, have no confirmed Russian log line yet, so their
+  quests can need a manual tick.
+- **The game's own objectives in Next up, in Russian.** With *Read the
+  screen* on and Russian selected, the tracker reads the objective list on
+  the right of the game's window and shows it as *Цели из игры*, with
+  supply counts. Opening the current act's quests on the world map also
+  marks the ones the game shows as finished. It needs Windows' Russian OCR
+  pack, a 16:9 window and the overlay kept clear of that list. It runs on
+  your machine; what is saved is quest progress, never a picture or the
+  text read. Checked in the game on one Act 2 session at 2560x1440 so far.
+- **Five quests that share a name across acts are listed**: The Trail of
+  Corruption in Act 2 and A Call to Arms in Acts 2 to 5. The campaign is
+  101 quests. The Well of Souls' two Abyss areas are recognised.
+- **Known gap:** on a Russian client, Ominous Altars can stay open after
+  the King in the Mists, because only one of the three lines that can end the
+  fight has a confirmed Russian text. Tick it by hand if it does.
+
 ### 1.0.3
 
 - **The tracker looks for a Steam install in every Steam library, on any
