@@ -1,5 +1,5 @@
 // The Settings window's view, mirrored from the `AppSettingsView` the quest
-// tracker sends (`crates/qt-app/src/updates.rs` adds its local theme to
+// tracker sends (`crates/qt-app/src/updates.rs` adds its theme and language to
 // the shared updater snapshot), field names snake_case
 // exactly as serde writes them in `qt:app-settings` and the answer to
 // `get_app_settings`. The window renders these values; whether a check runs,
@@ -11,7 +11,7 @@
 // against it: a field the Rust side adds, drops or renames, or a state it
 // invents, fails them. It follows `../ipc.ts`'s checker for `View`.
 
-import { THEMES, type Theme } from '../ipc';
+import { LANGUAGES, THEMES, type Language, type Theme } from '../ipc';
 
 export const UPDATE_STATES = ['idle', 'checking', 'up-to-date', 'available', 'no-release', 'failed'] as const;
 export type UpdateState = (typeof UPDATE_STATES)[number];
@@ -53,6 +53,8 @@ export interface InstallView {
 /** What the Settings window renders. */
 export interface AppSettingsView {
   theme: Theme;
+  /** Absent in old snapshots and in the default English view. */
+  language?: Language;
   /** The running build's version. */
   version: string;
   /** "Automatically check for updates" (off by default). */
@@ -89,7 +91,7 @@ const nullable =
   (v, p, out) => {
     if (v !== null) inner(v, p, out);
   };
-function record<T>(spec: Spec<T>): Check {
+function record<T>(spec: Spec<T>, optional: readonly (keyof T)[] = []): Check {
   return (v, p, out) => {
     if (!isObject(v)) {
       out.push(`${p}: expected an object`);
@@ -97,6 +99,7 @@ function record<T>(spec: Spec<T>): Check {
     }
     const s = spec as Record<string, Check>;
     for (const key of Object.keys(s)) {
+      if (!(key in v) && optional.includes(key as keyof T)) continue;
       if (!(key in v)) out.push(`${p}.${key}: missing`);
       else s[key](v[key], `${p}.${key}`, out);
     }
@@ -109,7 +112,9 @@ function record<T>(spec: Spec<T>): Check {
 const update = record<UpdateView>({ state: oneOf(UPDATE_STATES), text: str, newer: nullable(str) });
 const progress = record<InstallProgress>({ bytes: count, total: nullable(count) });
 const install = record<InstallView>({ state: oneOf(INSTALL_STATES), text: str, progress: nullable(progress) });
-const appSettings = record<AppSettingsView>({ version: str, check_updates: bool, update, install, theme: oneOf(THEMES) });
+const appSettings = record<AppSettingsView>({
+  version: str, check_updates: bool, update, install, theme: oneOf(THEMES), language: oneOf(LANGUAGES),
+}, ['language']);
 
 /** Every way `value` differs from an `AppSettingsView`; empty when it is one. */
 export function appSettingsProblems(value: unknown): string[] {
