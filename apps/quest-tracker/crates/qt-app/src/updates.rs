@@ -42,7 +42,7 @@ pub use ep_update::{
     RETRY_AFTER_FAILURE_MS,
 };
 
-/// Quest Tracker's flat Settings snapshot, extended only with its local theme.
+/// Quest Tracker's flat Settings snapshot, extended with its local theme and language.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct AppSettingsView {
     pub version: String,
@@ -50,11 +50,16 @@ pub struct AppSettingsView {
     pub update: UpdateView,
     pub install: InstallView,
     pub theme: qt_viewmodel::Theme,
+    #[serde(default, skip_serializing_if = "qt_viewmodel::Language::is_english")]
+    pub language: qt_viewmodel::Language,
 }
 
 impl AppSettingsView {
     pub fn with_theme(view: ep_update::AppSettingsView, theme: qt_viewmodel::Theme) -> Self {
-        Self { version: view.version, check_updates: view.check_updates, update: view.update, install: view.install, theme }
+        Self {
+            version: view.version, check_updates: view.check_updates, update: view.update,
+            install: view.install, theme, language: qt_viewmodel::Language::default(),
+        }
     }
 }
 
@@ -123,21 +128,24 @@ impl TrayAction {
 /// Tracker*; the tooltip names the newer version too.
 pub fn tray_menu(view: &AppSettingsView) -> TrayMenu {
     let newer = view.update.newer.as_deref();
+    let ru = view.language == qt_viewmodel::Language::Russian;
     let entry = |id, text: &str| TrayItem::Entry {
         id,
         text: text.to_string(),
     };
     let mut items = Vec::new();
     if let Some(v) = newer {
-        items.push(entry(TRAY_UPDATE_AVAILABLE, &format!("Update available: {v}")));
+        let text = if ru { format!("Доступна версия {v}") } else { format!("Update available: {v}") };
+        items.push(entry(TRAY_UPDATE_AVAILABLE, &text));
     }
-    items.push(entry(TRAY_CHECK_UPDATES, "Check for updates"));
-    items.push(entry(TRAY_SETTINGS, "Settings"));
+    items.push(entry(TRAY_CHECK_UPDATES, if ru { "Проверить обновления" } else { "Check for updates" }));
+    items.push(entry(TRAY_SETTINGS, if ru { "Настройки" } else { "Settings" }));
     items.push(TrayItem::Separator);
-    items.push(entry(TRAY_QUIT, "Quit Quest Tracker"));
+    items.push(entry(TRAY_QUIT, if ru { "Выйти из Quest Tracker" } else { "Quit Quest Tracker" }));
     TrayMenu {
         items,
         tooltip: match newer {
+            Some(v) if ru => format!("{TRAY_TOOLTIP} (доступна версия {v})"),
             Some(v) => format!("{TRAY_TOOLTIP} ({v} available)"),
             None => TRAY_TOOLTIP.to_string(),
         },

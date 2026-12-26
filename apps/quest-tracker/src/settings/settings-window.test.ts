@@ -76,6 +76,33 @@ function fakeBridge(initial: AppSettingsView): FakeSettingsBridge {
 
 let destroyers: Array<() => void> = [];
 
+it('shares the language setting without changing the theme or update preferences', async () => {
+  const en = installFixture('ready');
+  const bridge = fakeBridge(en);
+  const root = await render(bridge);
+  const select = root.querySelector<HTMLSelectElement>('select[data-language]')!;
+  expect(select.value).toBe('en');
+  expect([...select.options].map((o) => o.text)).toEqual(['English', 'Русский']);
+  select.value = 'ru';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(bridge.calls).toEqual([{ name: 'update_settings', args: { patch: { language: 'ru' } } }]);
+  const ru = { ...en, language: 'ru' as const };
+  expect(appSettingsProblems(ru)).toEqual([]);
+  expect(appSettingsProblems({ ...en, language: 'bad' }).length).toBeGreaterThan(0);
+  bridge.push(ru);
+  expect(document.documentElement.lang).toBe('ru');
+  expect(root.querySelector('h1')?.textContent).toBe('Настройки');
+  expect(root.textContent).toContain('Внешний вид');
+  expect(root.textContent).toContain('Доступна версия 1.3.0. Установлена версия 1.2.0.');
+  expect(root.textContent).toContain('Установить 1.3.0 и перезапустить');
+  expect(root.textContent).toContain('Проверить');
+  expect(root.textContent).toContain('Автор программы — ST4H');
+  bridge.push(en);
+  expect(document.documentElement.lang).toBe('en');
+  expect(root.textContent).toContain(en.install.text);
+  expect(bridge.calls).toHaveLength(1);
+});
+
 it('theme preference sends one patch and follows received views in both directions', async () => {
   const view = fixture('idle');
   const bridge = fakeBridge(view);

@@ -8,7 +8,9 @@
 //!   every batch: the screen signals that could fire now, their regions and
 //!   remark texts, and the confirmed game pid. The reader takes the newest
 //!   at each tick with `try_lock` and never waits for it. It captures
-//!   nothing while the demand is empty, the pid unconfirmed, or the game's
+//!   no boss or NPC regions while their demand is empty. An owned character
+//!   in a known act can also request Russian objective rows. No regions are
+//!   read while the pid is unconfirmed or the game's
 //!   window missing, minimized or not in front, and its `idle (<reason>)`
 //!   line names the first of those that held.
 //! - **The overlay check.** Each tick asks the backend for the overlay's
@@ -67,9 +69,10 @@ use qt_screen::{
     BANNER_AREA, BANNER_TEXT, GONE_RUN, HEADING_STRIP, HEADING_WINDOW_MS, MATCH_THRESHOLD,
     MIN_PRESENT,
 };
-use qt_viewmodel::StatusLine;
+use qt_viewmodel::{Language, StatusLine};
 
 use crate::app::{App, Inbound};
+use crate::objectives::{self, Catalogue, StableRows};
 
 /// The longest an idle reader sleeps before it looks at its stop flag and
 /// the demand again.
@@ -118,6 +121,7 @@ pub(crate) type SharedBackend = Arc<Mutex<Box<dyn ScreenBackend>>>;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct DemandSnapshot {
     pub demand: Demand,
+    pub journal_target: Option<(u64, u32)>,
     /// The `<quest>/<step>` pairs the demand reads for, in data order.
     pub steps: Vec<(String, String)>,
     /// The game's pid, once a live line or its window in front confirmed it.
@@ -127,12 +131,26 @@ pub(crate) struct DemandSnapshot {
     pub deaths: u64,
 }
 
+// Match a local cue for the same original class and voice key. A few
+// lines are still in English in the Russian client.
+fn localized_cue(remark: &qt_engine::Remark, language: Language) -> String {
+    if language.is_english() {
+        return remark.text.clone();
+    }
+    static CUES: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    let cues = CUES.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../locales/ru/voice.json"))
+            .expect("checked Russian voice cues")
+    });
+    cues[&remark.class][&remark.key].as_str().unwrap_or(&remark.text).to_owned()
+}
+
 impl DemandSnapshot {
     /// The engine's screen demand as the reader takes it: each boss's bar,
     /// each NPC's window, each boss's kill remark and each key's remark that
     /// has a text, with the steps they would tick. A `kill_remark` or a
     /// `remark` with no text reads nothing and names no step.
-    pub fn of(engine: &Engine, pid: Option<u32>, deaths: u64) -> DemandSnapshot {
+    pub fn of(engine: &Engine, pid: Option<u32>, deaths: u64, language: Language) -> DemandSnapshot {
         let mut demand = Demand::default();
         let mut steps: Vec<(String, String)> = Vec::new();
         for want in engine.screen_demand() {
@@ -150,9 +168,10 @@ impl DemandSnapshot {
                 ScreenWhat::KillRemark => {
                     let texts: Vec<String> = engine
                         .data()
-                        .remark_texts(&want.name)
-                        .into_iter()
-                        .map(str::to_string)
+                        .remarks
+                        .iter()
+                        .filter(|r| r.boss.as_deref() == Some(want.name.as_str()))
+                        .map(|r| localized_cue(r, language))
                         .collect();
                     if texts.is_empty() {
                         continue;
@@ -167,9 +186,10 @@ impl DemandSnapshot {
                 ScreenWhat::Remark => {
                     let texts: Vec<String> = engine
                         .data()
-                        .key_texts(&want.name)
-                        .into_iter()
-                        .map(str::to_string)
+                        .remarks
+                        .iter()
+                        .filter(|r| r.key == want.name)
+                        .map(|r| localized_cue(r, language))
                         .collect();
                     if texts.is_empty() {
                         continue;
@@ -188,6 +208,11 @@ impl DemandSnapshot {
             }
         }
         DemandSnapshot {
+            journal_target: if language == Language::Russian {
+                engine.journal_target()
+            } else {
+                None
+            },
             demand,
             steps,
             pid,
@@ -199,6 +224,11 @@ impl DemandSnapshot {
 /// What the reader sends the worker, tagged with its generation.
 #[derive(Debug)]
 pub(crate) enum ScreenMsg {
+    Journal {
+        target: (u64, u32),
+        reading: qt_engine::journal::Reading,
+        pid: u32,
+    },
     /// A tracker's event, with the wall-clock time (Unix milliseconds) its
     /// line names: when the bar was last seen, or when the event was seen.
     /// `after_death` is set on a bar's first going after a death the reader
@@ -356,7 +386,7 @@ fn with_backend<R>(
 enum End {
     /// Its stop flag was set.
     Stopped,
-    /// It refused for good (no English OCR) and said so.
+    /// It refused for good (missing OCR language) and said so.
     Refused,
 }
 
@@ -762,6 +792,10 @@ struct Reader {
     /// death came.
     death_marked: DeathMarks,
     last_read: BTreeMap<Region, Millis>,
+    objectives: Option<Catalogue>,
+    journal: StableRows,
+    journal_at: Option<Millis>,
+    journal_covered: bool,
     minute: Minute,
     minute_start: u64,
     /// The status line last sent.
@@ -781,6 +815,7 @@ pub(crate) fn run_reader(
     backend: SharedBackend,
     generation: u64,
     stop: Arc<AtomicBool>,
+    language: Language,
 ) {
     let now = app.clock_ms();
     let base_unix_ms = SystemTime::now()
@@ -788,6 +823,10 @@ pub(crate) fn run_reader(
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0);
     let mut reader = Reader {
+        objectives: (language == Language::Russian).then(|| Catalogue::new(&app.data())),
+        journal: StableRows::default(),
+        journal_at: None,
+        journal_covered: false,
         app,
         generation,
         stop,
@@ -811,7 +850,7 @@ pub(crate) fn run_reader(
         base_ms: now,
         base_unix_ms,
     };
-    let ended = panic::catch_unwind(AssertUnwindSafe(|| reader.run(&backend)));
+    let ended = panic::catch_unwind(AssertUnwindSafe(|| reader.run(&backend, language)));
     match ended {
         Ok(Ok(End::Stopped)) | Ok(Ok(End::Refused)) => {}
         Ok(Err(e)) => reader.failed(&e.message),
@@ -840,13 +879,13 @@ impl Reader {
         self.base_unix_ms + (at - self.base_ms as i64)
     }
 
-    fn run(&mut self, backend: &SharedBackend) -> Result<End, BackendError> {
+    fn run(&mut self, backend: &SharedBackend, language: Language) -> Result<End, BackendError> {
         // The OCR's language, once, before anything is read.
         let readiness = loop {
             if self.stopped() {
                 return Ok(End::Stopped);
             }
-            if let Some(r) = with_backend(backend, |b| b.ocr_readiness()) {
+            if let Some(r) = with_backend(backend, |b| b.ocr_for_language(language.ocr_tag())) {
                 break r?;
             }
         };
@@ -855,8 +894,17 @@ impl Reader {
                 self.app.diag(&format!("screen: on (OCR {language})"));
             }
             OcrReadiness::NoEnglish => {
-                self.app.diag("screen: refused: no English OCR");
-                self.set_status(Some(StatusLine::warn(NO_ENGLISH_STATUS)));
+                let status = match language {
+                    Language::English => {
+                        self.app.diag("screen: refused: no English OCR");
+                        NO_ENGLISH_STATUS
+                    }
+                    Language::Russian => {
+                        self.app.diag("screen: refused: no Russian OCR");
+                        "Чтение экрана отключено. Установите русский модуль OCR Windows. Чтение журнала продолжится."
+                    }
+                };
+                self.set_status(Some(StatusLine::warn(status)));
                 return Ok(End::Refused);
             }
         }
@@ -927,6 +975,8 @@ impl Reader {
     /// Forgets every tracker's state: what follows cannot continue what was
     /// read before (the window is gone, or its shape was refused).
     fn reset_trackers(&mut self) {
+        self.journal = StableRows::default();
+        self.journal_at = None;
         self.trackers = Trackers::for_demand(&self.snapshot.demand);
         self.bar_watch = BarWatch::default();
         self.death_marked.clear();
@@ -1021,6 +1071,11 @@ impl Reader {
         if self.aspect.is_none() && self.overlay_off {
             return Some(StatusLine::warn(NO_OVERLAY_STATUS));
         }
+        if self.journal_covered && self.aspect.is_none() {
+            return Some(StatusLine::warn(
+                "The overlay covers the objective list. Move it to the left in edit mode.",
+            ));
+        }
         Self::status_for(
             self.aspect,
             self.capture_failures,
@@ -1069,7 +1124,59 @@ impl Reader {
         Ok(self.next_wait())
     }
 
+    fn read_journal(
+        &mut self,
+        backend: &mut dyn ScreenBackend,
+        pid: u32,
+        window: qt_screen::WindowHandle,
+        client: PixelRect,
+        own: qt_screen::OverlayState,
+        target: (u64, u32),
+    ) -> Result<(), BackendError> {
+        let Some(db) = &self.objectives else {
+            return Ok(());
+        };
+        let band = objectives::band(client);
+        let hud = PixelRect::new(
+            band.left + band.width() * 88 / 543,
+            band.top + band.height() * 273 / 1032,
+            band.right,
+            band.top + band.height() * 956 / 1032,
+        );
+        let overlap = own.visible && own.rect.intersects(&band);
+        self.journal_covered = own.visible && own.rect.intersects(&hud);
+        let now = self.app.clock_ms() as Millis;
+        if self
+            .journal_at
+            .is_some_and(|last| now.saturating_sub(last) < 1150)
+        {
+            return Ok(());
+        }
+        if self.journal_covered || backend.foreground_pid()? != Some(pid) || self.stopped() {
+            self.journal.observe(target, None);
+            return Ok(());
+        }
+        self.journal_at = Some(now);
+        let reading = backend.capture(window, band).ok().and_then(|im| {
+            if self.stopped() || backend.foreground_pid().ok().flatten() != Some(pid) {
+                return None;
+            }
+            objectives::recognize(db, backend, &im, target.1, !overlap)
+        });
+        if backend.foreground_pid()? == Some(pid) && !self.stopped() {
+            if let Some(reading) = self.journal.observe(target, reading) {
+                self.send(ScreenMsg::Journal {
+                    target,
+                    reading,
+                    pid,
+                });
+            }
+        }
+        Ok(())
+    }
+
     fn tick_inner(&mut self, backend: &mut dyn ScreenBackend) -> Result<(), BackendError> {
+        self.journal_covered = false;
         // The game's window, by the confirmed pid.
         let Some(pid) = self.snapshot.pid else {
             self.go_idle("pid unconfirmed");
@@ -1117,14 +1224,23 @@ impl Reader {
             }
             _ => {}
         }
+        let regions = self.trackers.regions();
         let covered: BTreeSet<Region> = Region::ALL
             .into_iter()
+            .filter(|r| self.objectives.is_none() || regions.contains(r))
             .filter(|r| overlay.is_some_and(|o| o.visible && r.covered_by(client, o.rect)))
             .collect();
         self.note_covered(covered);
-        let regions = self.trackers.regions();
+        // Objective text changes even with no NPC or boss cue outstanding.
+        if let (Some(target), Some(own)) = (self.snapshot.journal_target, overlay) {
+            self.read_journal(backend, pid, window, client, own, target)?;
+        }
         if regions.is_empty() {
-            self.go_idle("no demand");
+            self.go_idle(if self.snapshot.journal_target.is_some() {
+                "no boss or NPC demand"
+            } else {
+                "no demand"
+            });
             return Ok(());
         }
         // Paused: nothing is copied or read, the dialogue window's heading
@@ -1311,6 +1427,27 @@ impl Reader {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn russian_voice_keys_and_class_names_match_the_bundled_data() {
+        let data: qt_engine::QuestData =
+            serde_json::from_str(include_str!("../../../data/quests.json")).unwrap();
+        let cues: serde_json::Value =
+            serde_json::from_str(include_str!("../../../locales/ru/voice.json")).unwrap();
+        for (class, entries) in cues.as_object().unwrap() {
+            for (key, text) in entries.as_object().unwrap() {
+                let remark = data.remarks.iter()
+                    .find(|r| &r.class == class && &r.key == key)
+                    .expect("voice key must still exist for this class");
+                assert_eq!(localized_cue(remark, Language::English), remark.text);
+                assert_eq!(localized_cue(remark, Language::Russian), text.as_str().unwrap());
+                assert!(text.as_str().unwrap().chars().count() >= 12);
+            }
+        }
+        let mut new = data.remarks[0].clone();
+        new.key = "NewRemark".into();
+        assert_eq!(localized_cue(&new, Language::Russian), new.text);
+    }
 
     #[test]
     fn utc_clock_is_hours_minutes_seconds_millis() {

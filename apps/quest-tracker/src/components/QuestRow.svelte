@@ -36,6 +36,9 @@
   import InferredMark from './InferredMark.svelte';
   import StatusMark from './StatusMark.svelte';
   import WorthMark from './WorthMark.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   // `divider: false` leaves out Exile's quest divider: Next up's sections do
   // so under a section's last quest, right above the next section's heading.
@@ -48,7 +51,7 @@
   }: { row: QuestRow; edit: boolean; send: Send; exile?: boolean; divider?: boolean } = $props();
 
   // The column shows the short labels; the game's full text is the title.
-  const rewardShort = $derived(rewardShortText(row.rewards));
+  const rewardShort = $derived(rewardShortText(row.rewards, t));
   const rewardFull = $derived(rewardText(row.rewards));
   const finished = $derived(row.status === 'done' || row.status === 'skipped' || row.status === 'locked');
 
@@ -111,8 +114,8 @@
     {#if row.inferred}<InferredMark />{/if}
     <span class="name">{row.name}</span>
     {#if row.needs_tick}
-      <span class="manual" title="Needs a manual tick">
-        <Icon id="manual-tick" label="Needs a manual tick" size="12px" />
+      <span class="manual" title={t('Needs a manual tick')}>
+        <Icon id="manual-tick" label={t('Needs a manual tick')} size="12px" />
       </span>
     {/if}
   </span>

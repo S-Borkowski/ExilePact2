@@ -134,6 +134,10 @@ const OVERLAY: &str = "overlay";
 const SETTINGS: &str = "settings";
 const SETTINGS_PAGE: &str = "settings.html";
 const SETTINGS_TITLE: &str = "Quest Tracker Settings";
+
+fn settings_title(view: &AppSettingsView) -> &'static str {
+    if view.language.is_english() { SETTINGS_TITLE } else { "Настройки Quest Tracker" }
+}
 const SETTINGS_WIDTH: f64 = 420.0;
 const SETTINGS_HEIGHT: f64 = 328.0;
 
@@ -184,6 +188,9 @@ impl qt_app::Emitter for TauriEmitter {
         let tray = Arc::clone(&self.tray);
         let view = view.clone();
         let posted = self.app.run_on_main_thread(move || {
+            if let Some(window) = app.get_webview_window(SETTINGS) {
+                let _ = window.set_title(settings_title(&view));
+            }
             if let Err(e) = tray.update(&app, &view) {
                 if let Some(shell) = app.try_state::<Arc<App>>() {
                     shell.diag(&format!("error: tray menu: {e}"));
@@ -667,6 +674,8 @@ fn open_settings(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let _one = OPENING.lock().unwrap_or_else(|p| p.into_inner());
+        let title = app.try_state::<Arc<App>>()
+            .map(|shell| settings_title(&shell.get_app_settings())).unwrap_or(SETTINGS_TITLE);
         let result = match app.get_webview_window(SETTINGS) {
             Some(w) => w
                 .show()
@@ -674,7 +683,7 @@ fn open_settings(app: &AppHandle) {
                 .and_then(|()| w.set_focus())
                 .map_err(|e| e.to_string()),
             None => WebviewWindowBuilder::new(&app, SETTINGS, WebviewUrl::App(SETTINGS_PAGE.into()))
-                .title(SETTINGS_TITLE)
+                .title(title)
                 .inner_size(SETTINGS_WIDTH, SETTINGS_HEIGHT)
                 .resizable(false)
                 .maximizable(false)

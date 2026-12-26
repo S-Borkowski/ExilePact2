@@ -612,7 +612,8 @@ struct After {
     screen: Option<bool>,
     /// Automatic update checks were turned on (`true`) or off (`false`).
     updates: Option<bool>,
-    theme_changed: bool,
+    appearance_changed: bool,
+    restart_reader: bool,
 }
 
 struct Tailer {
@@ -1544,7 +1545,7 @@ impl App {
     /// `qt:row-change` per live transition that changed a row.
     fn publish(&self, st: &mut State, transitions: &[Transition]) {
         let data = st.engine.data().clone();
-        let changes = st.row_changes.make(&data, transitions);
+        let changes = st.row_changes.make_in(&data, transitions, st.settings.language);
         let view = self.build(st);
         if st.last_view.as_ref() != Some(&view) {
             self.emitter.view(&view);
@@ -1567,7 +1568,7 @@ impl App {
     fn publish_demand(&self, st: &State) {
         let snapshot = if st.settings.screen_reading {
             let pid = st.game_pid.filter(|_| st.pid_trust == PidTrust::Confirmed);
-            DemandSnapshot::of(&st.engine, pid, st.screen_deaths)
+            DemandSnapshot::of(&st.engine, pid, st.screen_deaths, st.settings.language)
         } else {
             DemandSnapshot::default()
         };
@@ -1587,6 +1588,31 @@ impl App {
     /// either.
     fn apply_screen_msg(&self, st: &mut State, msg: ScreenMsg, out: &mut Vec<Transition>) {
         let (event, wall_ms, after_death) = match msg {
+            ScreenMsg::Journal {
+                target,
+                reading,
+                pid,
+            } => {
+                if !st.settings.screen_reading
+                    || st.settings.language != qt_viewmodel::Language::Russian
+                    || st.game_pid != Some(pid)
+                    || st.pid_trust != PidTrust::Confirmed
+                {
+                    return;
+                }
+                if st.engine.observe_journal(target, &reading) {
+                    st.dirty = true;
+                    // Do not include the OCR output, area, or the character's identity.
+                    self.diag(&format!(
+                        "journal: {} | {} active | {} complete | {} counters",
+                        if reading.map { "map" } else { "HUD" },
+                        reading.active.len(),
+                        reading.completed.len(),
+                        reading.active.iter().filter(|g| g.count.is_some()).count()
+                    ));
+                }
+                return;
+            }
             ScreenMsg::Status(line) => {
                 st.set_status(Source::Screen, line);
                 return;
@@ -1647,18 +1673,18 @@ impl App {
         if slot.as_ref().is_some_and(|r| !r.handle.is_finished()) {
             return;
         }
-        let generation = {
+        let (generation, language) = {
             let mut st = self.lock();
             st.screen_gen += 1;
             st.set_status(Source::Screen, None);
             self.publish_demand(&st);
-            st.screen_gen
+            (st.screen_gen, st.settings.language)
         };
         let stop = Arc::new(AtomicBool::new(false));
         let (backend, flag) = (Arc::clone(backend), Arc::clone(&stop));
         let spawned = thread::Builder::new()
             .name("qt-screen".to_string())
-            .spawn(move || screen::run_reader(app, backend, generation, flag));
+            .spawn(move || screen::run_reader(app, backend, generation, flag, language));
         match spawned {
             Ok(handle) => *slot = Some(ReaderHandle { stop, handle }),
             Err(e) => {
@@ -2117,13 +2143,23 @@ impl App {
             if new.log_path != old.log_path {
                 after.retail = true;
             }
+            if new.language != old.language || new.screen_reading != old.screen_reading {
+                st.engine.suspend_journal();
+            }
             if new.screen_reading != old.screen_reading {
                 after.screen = Some(new.screen_reading);
             }
             if new.check_updates != old.check_updates {
                 after.updates = Some(new.check_updates);
             }
-            after.theme_changed = new.theme != old.theme;
+            after.appearance_changed = new.theme != old.theme || new.language != old.language;
+            if new.language != old.language && new.screen_reading && old.screen_reading {
+                // Invalidate queued reads before changing the language. No
+                // restart of the tailer or the game-panel watcher is needed.
+                st.screen_gen += 1;
+                after.restart_reader = true;
+                after.screen = Some(true);
+            }
             Ok(after)
         })
     }
@@ -2136,7 +2172,7 @@ impl App {
             st.engine
                 .data()
                 .quest(quest_id)
-                .map(|q| q.source_url.clone())
+                .map(|q| st.settings.language.source_url(q))
                 .ok_or_else(|| format!("no quest {quest_id:?}"))?
         };
         self.window.open_url(&url).map_err(|e| {
@@ -2151,11 +2187,13 @@ impl App {
 
     /// `get_app_settings`: what the Settings window shows.
     pub fn get_app_settings(&self) -> AppSettingsView {
-        let (on, theme) = {
+        let (on, theme, language) = {
             let st = self.lock();
-            (st.settings.check_updates, st.settings.theme)
+            (st.settings.check_updates, st.settings.theme, st.settings.language)
         };
-        AppSettingsView::with_theme(self.updates.view(on), theme)
+        let mut view = AppSettingsView::with_theme(self.updates.view(on), theme);
+        view.language = language;
+        view
     }
 
     /// `check_for_updates`: starts a manual check and returns the view at
@@ -2413,6 +2451,9 @@ impl App {
         if after.retail {
             self.start_tailer();
         }
+        if after.restart_reader {
+            self.stop_reader();
+        }
         match after.screen {
             Some(true) => self.start_reader(),
             Some(false) => self.stop_reader(),
@@ -2425,7 +2466,7 @@ impl App {
             self.updates.changed();
             self.emit_app_settings();
         }
-        if after.theme_changed && after.updates.is_none() {
+        if after.appearance_changed && after.updates.is_none() {
             self.emit_app_settings();
         }
         if again {

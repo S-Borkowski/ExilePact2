@@ -9,6 +9,9 @@
   import Icon from '../components/Icon.svelte';
   import type { SectionProps } from './sections';
   import type { InstallState, UpdateState } from './view';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   let { view, send }: SectionProps = $props();
 
@@ -45,7 +48,7 @@
 
   /** A byte count as a person reads it: whole KB under a megabyte, else MB to one place. */
   function amount(bytes: number): string {
-    return bytes < MIB ? `${Math.round(bytes / KIB)} KB` : `${(bytes / MIB).toFixed(1)} MB`;
+    return bytes < MIB ? `${Math.round(bytes / KIB)} ${t('KB')}` : `${(bytes / MIB).toFixed(1)} ${t('MB')}`;
   }
 
   const update = $derived(view.update);
@@ -58,7 +61,7 @@
   const progress = $derived(install.state === 'downloading' ? install.progress : null);
   const determinate = $derived(progress !== null && progress.total !== null && progress.total > 0);
   const progressText = $derived(
-    progress === null ? '' : progress.total === null ? amount(progress.bytes) : `${amount(progress.bytes)} of ${amount(progress.total)}`,
+    progress === null ? '' : progress.total === null ? amount(progress.bytes) : `${amount(progress.bytes)} ${t('of')} ${amount(progress.total)}`,
   );
   const fill = $derived(
     determinate && progress && progress.total ? `${Math.min(100, (progress.bytes / progress.total) * 100)}%` : '0%',
@@ -66,7 +69,7 @@
 </script>
 
 <label class="row">
-  <span class="label">Automatically check for updates</span>
+  <span class="label">{t('Automatically check for updates')}</span>
   <input
     type="checkbox"
     class="toggle"
@@ -77,15 +80,14 @@
   />
 </label>
 <p class="help" id="updates-help">
-  Asks GitHub once a day whether a newer version is out. Downloads nothing. Off: Quest Tracker never connects unless you ask it to
-  check.
+  {t('Asks GitHub once a day whether a newer version is out. Downloads nothing. Off: Quest Tracker never connects unless you ask it to check.')}
 </p>
 
 <div class="check">
   <div class="lines">
     <p class="status" data-state={update.state} role="status" aria-live="polite">
       {#if icon}<span class="status-icon"><Icon id={icon} size="16px" /></span>{/if}
-      <span>{update.text}</span>
+      <span>{t(update.text)}</span>
     </p>
     <!-- The install's own line: always in the page, empty while the install has
          nothing to say, so a screen reader is already listening when it does. -->
@@ -93,7 +95,7 @@
       <p class="status" id="install-line" data-install={install.state} role="status" aria-live="polite">
         {#if hasLine}
           {#if installIcon}<span class="status-icon"><Icon id={installIcon} size="16px" /></span>{/if}
-          <span>{install.text}</span>
+          <span>{t(install.text)}</span>
         {/if}
       </p>
       {#if progress}
@@ -119,19 +121,19 @@
   </div>
   <div class="actions">
     <button type="button" class="btn cut" disabled={checking || installing} onclick={() => send('check_for_updates', {})}>
-      Check now
+      {t('Check now')}
     </button>
     {#if install.state === 'ready'}
       <button type="button" class="btn cut primary" disabled={checking} onclick={() => send('install_update', {})}>
-        {install.text}
+        {t(install.text)}
       </button>
     {:else if install.state === 'downloading'}
-      <button type="button" class="btn cut" onclick={() => send('cancel_update', {})}>Cancel</button>
+      <button type="button" class="btn cut" onclick={() => send('cancel_update', {})}>{t('Cancel')}</button>
     {:else if install.state === 'failed'}
-      <button type="button" class="btn cut" disabled={checking} onclick={() => send('install_update', {})}>Try again</button>
+      <button type="button" class="btn cut" disabled={checking} onclick={() => send('install_update', {})}>{t('Try again')}</button>
     {/if}
   </div>
-  <p class="caption version">Version {view.version}</p>
+  <p class="caption version">{t('Version')} {view.version}</p>
 </div>
 
 <style>

@@ -56,9 +56,18 @@ pub fn classify(boss: &str, obs: &Observation) -> BarClass {
     if !obs.is_visible() {
         return BarClass::Covered;
     }
+    let russian = match boss {
+        "The Bloated Miller" => Some("Раздувшийся мельник"),
+        "Beira of the Rotten Pack" => Some("Бейра из Гнилой стаи"),
+        "Ignagduk" => Some("Игнагдук"),
+        "Blackjaw" | "BlackJaw" => Some("Чёрнозев"),
+        _ => None,
+    };
     let mut covering = false;
     for line in &obs.lines {
-        if fuzzy_score(boss, &line.text) >= MATCH_THRESHOLD {
+        if fuzzy_score(boss, &line.text) >= MATCH_THRESHOLD
+            || russian.is_some_and(|name| fuzzy_score(name, &line.text) >= MATCH_THRESHOLD)
+        {
             return BarClass::Present;
         }
         if line
@@ -401,5 +410,27 @@ mod tests {
             )],
         );
         assert_eq!(classify(BEIRA, &off_column), BarClass::Absent);
+    }
+
+    #[test]
+    fn ru_bar_keeps_the_original_boss_id_and_needs_an_absence_run() {
+        for (id, ru) in [
+            ("The Bloated Miller", "Раздувшийся мельник"),
+            ("Beira of the Rotten Pack", "Бейра из Гнилой стаи"),
+            ("Ignagduk", "Игнагдук, Ведьма из трясин"),
+            ("Blackjaw", "Чернозев, реликт"),
+        ] {
+            let mut t = BarTracker::new(id);
+            let mut frames = present(3, ru);
+            frames.extend(absent(GONE_RUN as usize + 2));
+            let events = run(&mut t, &reads(1000, frames));
+            assert_eq!(events.len(), 1);
+            assert!(matches!(&events[0], ScreenEvent::BarGone {boss, ..} if boss == id));
+            assert!(run(
+                &mut BarTracker::new(id),
+                &reads(1000, present(8, "Случайный монстр"))
+            )
+            .is_empty());
+        }
     }
 }

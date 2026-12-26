@@ -139,6 +139,9 @@ pub struct CharacterState {
     /// Quest id -> the user's overrides.
     #[serde(default)]
     pub overrides: BTreeMap<String, Overrides>,
+    /// Separate from both log evidence and the player's manual decisions.
+    #[serde(default, skip_serializing_if = "crate::journal::Journal::empty")]
+    pub journal: crate::journal::Journal,
     /// The seed of the Riverbank (`G1_1`) instance this character was last
     /// decided to be in: a level-1 entry with this seed, of no other stored
     /// character and no parked new character, is its relog. Set by decisions
@@ -158,6 +161,7 @@ impl CharacterState {
             ownership,
             evidence: BTreeMap::new(),
             overrides: BTreeMap::new(),
+            journal: Default::default(),
             riverbank_seed: None,
         }
     }
@@ -536,6 +540,7 @@ pub struct Engine {
     active: Option<String>,
     // Session memory, never persisted.
     excluded: HashSet<String>,
+    journal_epoch: u64,
     area: Option<String>,
     held: Vec<Held>,
     pending: Option<Pending>,
@@ -619,6 +624,7 @@ impl Engine {
             pinned: None,
             active: None,
             excluded: HashSet::new(),
+            journal_epoch: 0,
             area: None,
             held: Vec::new(),
             pending: None,
@@ -664,6 +670,7 @@ impl Engine {
             EventKind::AreaEntered { code, level, seed } => {
                 // Any area entry decides the entry before it.
                 self.close_relog_window(&mut out);
+                self.suspend_journal();
                 self.area = Some(code.clone());
                 if code == NEW_CHARACTER_AREA && *level == 1 && !self.new_open() {
                     match self.seed_owner(*seed) {
@@ -731,6 +738,7 @@ impl Engine {
         self.pending = None;
         self.active = None;
         self.excluded.clear();
+        self.suspend_journal();
         self.area = None;
     }
 
@@ -740,6 +748,7 @@ impl Engine {
     /// recorded and no transition made, and like an area read live it stays
     /// session memory, out of [`Engine::to_json`].
     pub fn seed_area(&mut self, code: Option<&str>) {
+        self.suspend_journal();
         self.area = code.map(str::to_string);
     }
 
@@ -978,6 +987,53 @@ impl Engine {
                 })
             })
             .collect()
+    }
+
+    /// Drop the transient selection on a new instance, pin or reader.
+    /// Confirmed steps and completions remain part of the character.
+    pub fn suspend_journal(&mut self) {
+        self.journal_epoch = self.journal_epoch.wrapping_add(1);
+        for ch in self.chars.values_mut() {
+            ch.journal.live = false;
+        }
+    }
+
+    /// Give the reader a short-lived context without sending it a player
+    /// name. Only an established, owned character in a known act qualifies.
+    pub fn journal_target(&self) -> Option<(u64, u32)> {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let Target::Named(name) = self.screen_target()? else {
+            return None;
+        };
+        let ch = self.chars.get(name)?;
+        if ch.ownership != Ownership::Own {
+            return None;
+        }
+        let area = self.area.as_deref()?;
+        let act = self.data.areas.get(area).map(|a| a.act).or_else(|| {
+            area.strip_prefix('G')?
+                .split_once('_')?
+                .0
+                .parse::<u32>()
+                .ok()
+        })?;
+        let mut h = DefaultHasher::new();
+        (name, area, ch.riverbank_seed, self.journal_epoch).hash(&mut h);
+        Some((h.finish(), act))
+    }
+
+    /// Reject late observations even on a second visit to the same area.
+    pub fn observe_journal(&mut self, target: (u64, u32), frame: &crate::journal::Reading) -> bool {
+        if self.journal_target() != Some(target) || frame.act != target.1 {
+            return false;
+        }
+        let Some(name) = self.current().map(str::to_owned) else {
+            return false;
+        };
+        let Some(ch) = self.chars.get_mut(&name) else {
+            return false;
+        };
+        ch.journal.merge(&self.data, frame, self.area.as_deref())
     }
 
     /// Who an event routed now would go to; `None` when it would wait.
@@ -1617,6 +1673,9 @@ impl Engine {
     /// while a new character is open also cancels the pin its start released,
     /// so the character it names is not pinned.
     pub fn pin(&mut self, name: Option<&str>) -> Result<Vec<Transition>, EngineError> {
+        if self.pinned.as_deref() != name && name.is_none_or(|n| self.chars.contains_key(n)) {
+            self.suspend_journal();
+        }
         let mut out = Vec::new();
         match name {
             None => {
@@ -2088,11 +2147,28 @@ impl Engine {
                         ticked: ov.is_some_and(|o| o.ticks.contains(&s.id)),
                     })
                     .collect();
-                let current_step = steps
-                    .iter()
-                    .rev()
-                    .find(|s| s.fired || s.ticked)
-                    .map(|s| s.id.clone());
+                // The HUD shows a step still to do. A logged signal or
+                // manual tick identifies the last step already reached.
+                let journal_next = ch
+                    .journal
+                    .steps
+                    .get(&q.id)
+                    .and_then(|id| steps.iter().position(|s| &s.id == id));
+                let tick = steps.iter().rposition(|s| s.ticked);
+                let fired = steps.iter().rposition(|s| s.fired);
+                // A shared HUD title does not confirm the previous step.
+                // Let a newer area signal advance the detail in that case.
+                let active_step = ch.journal.in_area(self.current_area())
+                    && ch
+                        .journal
+                        .active
+                        .iter()
+                        .any(|g| g.id == q.id && g.step.is_some());
+                let reached = match journal_next {
+                    Some(next) if active_step => next.checked_sub(1).max(tick),
+                    other => other.and_then(|n| n.checked_sub(1)).max(fired).max(tick),
+                };
+                let current_step = reached.map(|i| steps[i].id.clone());
                 QuestState {
                     quest_id: q.id.clone(),
                     status,
@@ -2149,9 +2225,17 @@ impl Engine {
     ) -> Status {
         let q = &self.data.quests[qi];
         if ov.done == Some(true)
-            || (ov.done != Some(false) && self.role_fired(ch, qi, Role::Done, memo, visiting))
+            || (ov.done != Some(false)
+                && (ch.journal.completed.contains(&q.id)
+                    || ((!q.done_inferred
+                        || !ch.journal.contains_active(self.current_area(), &q.id))
+                        && self.role_fired(ch, qi, Role::Done, memo, visiting))))
         {
             Status::Done
+        } else if ch.journal.contains_active(self.current_area(), &q.id)
+            || ch.journal.steps.contains_key(&q.id)
+        {
+            Status::InProgress
         } else if q.detection != Detection::Auto
             && self.role_fired(ch, qi, Role::Window, memo, visiting)
         {

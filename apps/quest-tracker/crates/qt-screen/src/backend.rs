@@ -25,12 +25,13 @@ pub struct OverlayState {
     pub visible: bool,
 }
 
-/// Whether the OCR can read English.
+/// Whether the requested OCR language is available.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OcrReadiness {
-    /// Ready, with the language tag it reads (`en-US`).
+    /// Ready, with the language tag it reads (e.g. `en-US`).
     Ready { language: String },
-    /// Windows has no English OCR: the reader refuses and ends.
+    /// The requested Windows language pack is unavailable. Keep the
+    /// original variant name for existing English-only consumers.
     NoEnglish,
 }
 
@@ -77,8 +78,14 @@ pub trait ScreenBackend: Send {
     /// A copy of `area` (screen pixels, inside the window's client rect).
     fn capture(&mut self, window: WindowHandle, area: PixelRect) -> Result<Image, BackendError>;
 
-    /// Whether the OCR can read English. Called once, before the first OCR.
+    /// Whether the requested OCR language is available. Called once, before the first OCR.
     fn ocr_readiness(&mut self) -> Result<OcrReadiness, BackendError>;
+
+    /// Select a recognizer on the reader thread, before its first read.
+    /// Scripted backends may continue providing their pre-recorded lines.
+    fn ocr_for_language(&mut self, _tag: &'static str) -> Result<OcrReadiness, BackendError> {
+        self.ocr_readiness()
+    }
 
     /// The lines OCR reads in `image`, their boxes in the image's own pixels.
     fn ocr(&mut self, image: &Image) -> Result<Vec<PixelLine>, BackendError>;

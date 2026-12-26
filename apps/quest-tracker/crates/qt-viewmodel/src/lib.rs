@@ -62,6 +62,9 @@
 //! (Context "Post-live fixes (owner scope)"). There is no queue, cap or
 //! expiry, and catch-up makes none.
 
+mod language;
+pub use language::Language;
+
 use std::collections::BTreeSet;
 
 use qt_engine::{
@@ -388,6 +391,9 @@ impl<'de> Deserialize<'de> for Theme {
 #[serde(default)]
 pub struct Settings {
     pub theme: Theme,
+    /// Display and optional OCR language. Missing or unknown on disk means English.
+    #[serde(skip_serializing_if = "Language::is_english")]
+    pub language: Language,
     /// The panel background's opacity, 0-1. At 0 the background is gone;
     /// text, icons, the border and the edit-mode accent stay opaque.
     pub opacity: f64,
@@ -414,6 +420,7 @@ impl Default for Settings {
     fn default() -> Settings {
         Settings {
             theme: Theme::Exile,
+            language: Language::default(),
             opacity: Settings::DEFAULT_OPACITY,
             scale: Scale::Auto,
             show_skipped: false,
@@ -462,7 +469,11 @@ impl Settings {
         let mut whole = serde_json::to_value(self).map_err(|e| e.to_string())?;
         let obj = whole.as_object_mut().expect("Settings serialises as an object");
         for (key, value) in fields {
-            if !obj.contains_key(key) {
+            if key == "language" {
+                if !matches!(value.as_str(), Some("en" | "ru")) {
+                    return Err("bad settings patch: language must be en or ru".to_string());
+                }
+            } else if !obj.contains_key(key) {
                 return Err(format!("unknown setting {key:?}"));
             }
             if key == "theme" && !matches!(value.as_str(), Some("exile" | "claude")) {
@@ -492,6 +503,9 @@ pub struct View {
     /// The current act's available and in-progress quests, worth-it first;
     /// with "show skipped", the skipped ones tracked as either too.
     pub next_up: Vec<QuestRow>,
+    /// True only when Next up reflects an observed HUD list, in HUD order.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub game_goals: bool,
     pub detail: Option<QuestDetail>,
     pub settings: Settings,
     /// Worth-it quests of the current act available now (the collapsed badge).
@@ -683,7 +697,7 @@ fn step_phases(quest: &Quest, state: &QuestState) -> (Vec<StepPhase>, Option<usi
     (phases, next)
 }
 
-fn row(quest: &Quest, state: &QuestState) -> QuestRow {
+fn row(quest: &Quest, state: &QuestState, lang: Language) -> QuestRow {
     // The step the row shows: an in-progress quest's next one (a skipped
     // quest's by its tracked progress), else none. Once its last step is
     // reached there is no next one, and the row shows none until it is done.
@@ -695,7 +709,7 @@ fn row(quest: &Quest, state: &QuestState) -> QuestRow {
     };
     QuestRow {
         id: quest.id.clone(),
-        name: quest.name.clone(),
+        name: lang.name(quest),
         act: quest.act,
         status: state.status,
         worth: quest.worth,
@@ -710,26 +724,26 @@ fn row(quest: &Quest, state: &QuestState) -> QuestRow {
             .map(|r| RewardView {
                 category: r.category,
                 icon: reward_icon(r).to_string(),
-                text: r.text.clone(),
+                text: lang.label("rewards", &r.text),
             })
             .collect(),
-        current_step: shown.map(|s| s.title.clone()),
-        current_tip: shown.and_then(|s| s.tip.clone()),
+        current_step: shown.map(|s| lang.title(quest, s)),
+        current_tip: shown.and_then(|s| lang.tip(s)),
     }
 }
 
-fn detail(data: &QuestData, quest: &Quest, state: &QuestState) -> QuestDetail {
+fn detail(data: &QuestData, quest: &Quest, state: &QuestState, lang: Language) -> QuestDetail {
     let (phases, _) = step_phases(quest, state);
     let user_done = state.done_override == Some(true);
     QuestDetail {
-        row: row(quest, state),
-        giver: quest.giver.clone(),
+        row: row(quest, state, lang),
+        giver: quest.giver.as_deref().map(|name| lang.label("givers", name)),
         zones: quest
             .zones
             .iter()
-            .map(|z| data.areas.get(z).map_or_else(|| z.clone(), |a| a.name.clone()))
+            .map(|z| lang.label("areas", data.areas.get(z).map_or(z, |a| &a.name)))
             .collect(),
-        worth_reason: quest.worth_reason.clone(),
+        worth_reason: lang.label("why", &quest.worth_reason),
         steps: quest
             .steps
             .iter()
@@ -740,16 +754,16 @@ fn detail(data: &QuestData, quest: &Quest, state: &QuestState) -> QuestDetail {
                 let fired = own.is_some_and(|t| t.fired);
                 StepView {
                     id: s.id.clone(),
-                    title: s.title.clone(),
-                    text: s.text.clone(),
+                    title: lang.title(quest, s),
+                    text: lang.body(quest, s),
                     state: phase,
                     ticked,
                     inferred: phase == StepPhase::Done && !fired && !ticked && !user_done,
-                    tip: s.tip.clone(),
+                    tip: lang.tip(s),
                 }
             })
             .collect(),
-        source_url: quest.source_url.clone(),
+        source_url: lang.source_url(quest),
         fetched: quest.fetched.clone(),
     }
 }
@@ -771,8 +785,15 @@ struct Panel {
     available_worth_count: u32,
 }
 
-fn panel(data: &QuestData, states: &[QuestState], settings: &Settings, ui: &UiState) -> Option<Panel> {
-    let act = current_act(data, states)?;
+fn panel(
+    data: &QuestData,
+    states: &[QuestState],
+    settings: &Settings,
+    ui: &UiState,
+    observed_act: Option<u32>,
+) -> Option<Panel> {
+    // A returning player can have later progress than the area being played.
+    let act = observed_act.or_else(|| current_act(data, states))?;
     let in_act: Vec<(&Quest, &QuestState)> = data
         .quests
         .iter()
@@ -792,7 +813,7 @@ fn panel(data: &QuestData, states: &[QuestState], settings: &Settings, ui: &UiSt
     let rows: Vec<QuestRow> = in_act
         .iter()
         .filter(|(q, s)| shown(q, s))
-        .map(|(q, s)| row(q, s))
+        .map(|(q, s)| row(q, s, settings.language))
         .collect();
     let count = |f: &dyn Fn(&Quest, &QuestState) -> bool| {
         in_act.iter().filter(|(q, s)| f(q, s)).count() as u32
@@ -800,7 +821,7 @@ fn panel(data: &QuestData, states: &[QuestState], settings: &Settings, ui: &UiSt
     let expanded = !ui.folded_acts.contains(&act);
     let header = ActView {
         act,
-        title: format!("Act {act}"),
+        title: settings.language.act(act),
         done: count(&|_, s| s.status == Status::Done),
         total: count(&|_, s| s.status != Status::Skipped),
         expanded,
@@ -828,7 +849,7 @@ fn panel(data: &QuestData, states: &[QuestState], settings: &Settings, ui: &UiSt
     Some(Panel {
         act,
         acts: vec![header],
-        next_up: next.into_iter().map(|(q, s)| row(q, s)).collect(),
+        next_up: next.into_iter().map(|(q, s)| row(q, s, settings.language)).collect(),
         act_done: !in_act.is_empty()
             && in_act
                 .iter()
@@ -841,12 +862,13 @@ fn panel(data: &QuestData, states: &[QuestState], settings: &Settings, ui: &UiSt
 pub fn build_view(engine: &Engine, settings: &Settings, ui: &UiState) -> View {
     let data = engine.data();
     let settings = settings.clone().normalised();
+    let lang = settings.language;
     let characters: Vec<CharacterView> = engine
         .characters()
         .into_iter()
         .map(|c| CharacterView {
             name: c.name,
-            class: c.class,
+            class: lang.label("classes", &c.class),
             level: c.level,
             own: c.own,
             pinned: c.pinned,
@@ -869,7 +891,7 @@ pub fn build_view(engine: &Engine, settings: &Settings, ui: &UiState) -> View {
                 name: String::new(),
                 class: engine
                     .new_character()
-                    .map(|c| c.class.clone())
+                    .map(|c| lang.label("classes", &c.class))
                     .unwrap_or_default(),
                 level: 1,
                 own: true,
@@ -881,31 +903,146 @@ pub fn build_view(engine: &Engine, settings: &Settings, ui: &UiState) -> View {
         ),
         (None, None) => (None, Vec::new()),
     };
-    let panel = character
+    let journal = engine
+        .current()
+        .and_then(|name| engine.character(name))
+        .map(|ch| &ch.journal);
+    let live = journal.filter(|j| {
+        settings.screen_reading && lang == Language::Russian && j.in_area(engine.current_area())
+    });
+    let mut panel = character
         .as_ref()
-        .and_then(|_| panel(data, &states, &settings, ui));
+        .and_then(|_| panel(data, &states, &settings, ui, live.map(|j| j.act)));
 
     let mut derived: Vec<StatusLine> = Vec::new();
-    let open_detail = match (&ui.detail, &character) {
+    let mut open_detail = match (&ui.detail, &character) {
         (Some(id), Some(_)) => match data.quests.iter().position(|q| &q.id == id) {
-            Some(i) => Some(detail(data, &data.quests[i], &states[i])),
+            Some(i) => Some(detail(data, &data.quests[i], &states[i], lang)),
             None => {
-                derived.push(StatusLine::warn(format!("No quest {id:?} in the quest data.")));
+                derived.push(StatusLine::warn(match lang {
+                    Language::English => format!("No quest {id:?} in the quest data."),
+                    Language::Russian => format!("Задание {id:?} не найдено."),
+                }));
                 None
             }
         },
         _ => None,
     };
+    let mut game_goals = false;
+    if let (Some(p), Some(j)) = (&mut panel, journal) {
+        let annotate = |r: &mut QuestRow| {
+            if r.status == Status::Done && j.completed.contains(&r.id) {
+                r.inferred = false;
+                r.needs_tick = false;
+            }
+            let Some(goal) = live.and_then(|j| j.active.iter().find(|g| g.id == r.id)) else {
+                return;
+            };
+            if r.status != Status::InProgress {
+                return;
+            }
+            // Never put a count or direction on a different, manually selected step.
+            let Some(quest) = data.quest(&r.id) else {
+                return;
+            };
+            let Some(step) = goal
+                .step
+                .as_ref()
+                .and_then(|id| quest.steps.iter().find(|s| &s.id == id))
+            else {
+                if !states
+                    .iter()
+                    .any(|s| s.quest_id == r.id && s.steps.iter().any(|step| step.ticked))
+                {
+                    let shared_title = goal
+                        .title_step
+                        .as_ref()
+                        .and_then(|id| quest.steps.iter().find(|s| &s.id == id))
+                        .map(|s| lang.title(quest, s));
+                    let fallback = if goal.supplies {
+                        "Соберите припасы"
+                    } else {
+                        "Сверьте текущую цель на карте заданий"
+                    };
+                    r.current_step = Some(shared_title.unwrap_or_else(|| fallback.into()));
+                    r.current_tip = None;
+                }
+                return;
+            };
+            let selected = states
+                .iter()
+                .find(|s| s.quest_id == r.id)
+                .and_then(|state| step_phases(quest, state).1);
+            if selected.map(|i| &quest.steps[i].id) != Some(&step.id) {
+                return;
+            }
+            if goal.supplies {
+                let body = lang.body(quest, step);
+                let to = body
+                    .split_once("отправиться ")
+                    .map(|(_, s)| s.trim_end_matches('.'));
+                if let Some([have, need]) = goal.count {
+                    r.current_step = Some(format!("Припасы · {have}/{need}"));
+                    r.current_tip = Some(match (have == need, to) {
+                        (true, Some(dest)) => {
+                            format!("Поговорите с Варриком, чтобы отправиться {dest}.")
+                        }
+                        (true, None) => "Поговорите с Варриком.".into(),
+                        (false, Some(dest)) => format!("Соберите припасы для похода {dest}."),
+                        (false, None) => "Соберите припасы.".into(),
+                    });
+                } else if let Some(dest) = to {
+                    r.current_tip = Some(format!("Поход {dest}."));
+                }
+            } else if let (Some([have, need]), Some(text)) = (goal.count, &mut r.current_step) {
+                text.push_str(&format!(" · {have}/{need}"));
+            }
+        };
+        for act in &mut p.acts {
+            for r in &mut act.quests {
+                annotate(r);
+            }
+        }
+        if let Some(d) = &mut open_detail {
+            annotate(&mut d.row);
+        }
+        if let Some(active) = live.filter(|_| ui.view_kind == ViewKind::NextUp) {
+            // Intersect with the ordinary filtered rows. A skipped, hidden
+            // or manually completed quest must not reappear through OCR.
+            let rows: Vec<_> = active
+                .active
+                .iter()
+                .filter_map(|g| {
+                    let mut row = p
+                        .next_up
+                        .iter()
+                        .find(|r| r.id == g.id && r.status != Status::Skipped)?
+                        .clone();
+                    annotate(&mut row);
+                    Some(row)
+                })
+                .collect();
+            if !rows.is_empty() {
+                p.next_up = rows;
+                game_goals = true;
+            }
+        }
+    }
     if ui.log == LogState::Missing {
         derived.push(StatusLine::error(
-            "No Client.txt found. Set the log path in Settings.",
+            match lang {
+                Language::English => "No Client.txt found. Set the log path in Settings.",
+                Language::Russian => "Не найден Client.txt. Укажите путь к журналу в настройках.",
+            },
         ));
     }
     if let Some(c) = character.as_ref().filter(|c| !c.own) {
-        derived.push(StatusLine::warn(format!(
-            "{} is not confirmed as your character: confirm it in the character picker.",
-            c.name
-        )));
+        derived.push(StatusLine::warn(match lang {
+            Language::English => format!(
+                "{} is not confirmed as your character: confirm it in the character picker.", c.name
+            ),
+            Language::Russian => format!("Подтвердите, что {} — ваш герой, в списке персонажей.", c.name),
+        }));
     }
     // Evidence the engine could not use, each in its own words: events of a
     // session that ended with no character to go to, events of an unnamed
@@ -942,7 +1079,19 @@ pub fn build_view(engine: &Engine, settings: &Settings, ui: &UiState) -> View {
         )),
     };
     if let Some(text) = uncounted {
-        derived.push(StatusLine::info(text));
+        derived.push(StatusLine::info(match lang {
+            Language::English => text,
+            Language::Russian => {
+                let counts = [
+                    (dropped, "до определения героя"),
+                    (dropped_new, "при смене нового героя"),
+                    (refused, "до определения области"),
+                ];
+                let why = counts.iter().filter(|(n, _)| *n > 0)
+                    .map(|(n, what)| format!("{what} — {n}")).collect::<Vec<_>>().join(", ");
+                format!("Не учтены события журнала ({why})")
+            }
+        }));
     }
 
     let frame = match ui.open_frame {
@@ -962,10 +1111,10 @@ pub fn build_view(engine: &Engine, settings: &Settings, ui: &UiState) -> View {
     };
     if frame == Frame::PanelNextUp {
         if let Some(p) = panel.as_ref().filter(|p| p.next_up.is_empty()) {
-            derived.push(StatusLine::info(format!(
-                "Nothing available in Act {} right now.",
-                p.act
-            )));
+            derived.push(StatusLine::info(match lang {
+                Language::English => format!("Nothing available in Act {} right now.", p.act),
+                Language::Russian => format!("В акте {} пока нет доступных заданий.", p.act),
+            }));
         }
     }
 
@@ -983,6 +1132,7 @@ pub fn build_view(engine: &Engine, settings: &Settings, ui: &UiState) -> View {
         characters,
         acts,
         next_up,
+        game_goals,
         detail: open_detail,
         settings,
         available_worth_count,
@@ -1000,9 +1150,9 @@ fn step_index(quest: &Quest, id: Option<&String>) -> Option<usize> {
 /// The step title an in-progress row shows with `reached` as its furthest
 /// step reached: the one after it, or none when every step is reached (the
 /// same rule as the row's `current_step`).
-fn shown_step(quest: &Quest, reached: Option<&String>) -> Option<String> {
+fn shown_step(quest: &Quest, reached: Option<&String>, lang: Language) -> Option<String> {
     let next = step_index(quest, reached).map_or(0, |r| r + 1);
-    quest.steps.get(next).map(|s| s.title.clone())
+    quest.steps.get(next).map(|s| lang.title(quest, s))
 }
 
 /// What a transition changes in its row, if anything the UI shows as a
@@ -1013,6 +1163,7 @@ fn shown_step(quest: &Quest, reached: Option<&String>) -> Option<String> {
 fn row_change_for(
     data: &QuestData,
     t: &Transition,
+    lang: Language,
 ) -> Option<(RowChangeKind, Option<String>, Option<String>, String)> {
     if !t.live {
         return None;
@@ -1021,13 +1172,13 @@ fn row_change_for(
     if t.to == Status::Done && t.from != Status::Done {
         // The step the row showed, if it showed one, is the one completed.
         let done = (t.from == Status::InProgress)
-            .then(|| shown_step(quest, t.step_from.as_ref()))
+            .then(|| shown_step(quest, t.step_from.as_ref(), lang))
             .flatten();
         return Some((
             RowChangeKind::QuestDone,
             done,
             None,
-            format!("Quest done: {}.", quest.name),
+            lang.completed(&lang.name(quest)),
         ));
     }
     if t.to == Status::Available && t.from == Status::Locked {
@@ -1035,7 +1186,7 @@ fn row_change_for(
             RowChangeKind::Available,
             None,
             None,
-            format!("Now available: {}.", quest.name),
+            lang.available(&lang.name(quest)),
         ));
     }
     if t.to == Status::InProgress
@@ -1044,21 +1195,15 @@ fn row_change_for(
     {
         // Started by its `start` signal, no step reached: nothing completed,
         // and the first step is the one the row now shows.
-        let next = quest.steps.first().map(|s| s.title.clone());
-        let text = match &next {
-            Some(next) => format!("Quest started: {}; next: {next}.", quest.name),
-            None => format!("Quest started: {}.", quest.name),
-        };
+        let next = quest.steps.first().map(|s| lang.title(quest, s));
+        let text = lang.started(&lang.name(quest), next.as_deref());
         return Some((RowChangeKind::StepDone, None, next, text));
     }
     if t.to == Status::InProgress && t.step_to.is_some() && t.step_to != t.step_from {
         let reached = step_index(quest, t.step_to.as_ref())?;
-        let done = quest.steps[reached].title.clone();
-        let next = quest.steps.get(reached + 1).map(|s| s.title.clone());
-        let text = match &next {
-            Some(next) => format!("{}: {done} done; next: {next}.", quest.name),
-            None => format!("{}: {done} done.", quest.name),
-        };
+        let done = lang.title(quest, &quest.steps[reached]);
+        let next = quest.steps.get(reached + 1).map(|s| lang.title(quest, s));
+        let text = lang.advanced(&lang.name(quest), &done, next.as_deref());
         return Some((RowChangeKind::StepDone, Some(done), next, text));
     }
     None
@@ -1086,10 +1231,15 @@ impl RowChanges {
     /// The row changes a batch of transitions makes, in order, for the shell
     /// to send. Catch-up transitions make none.
     pub fn make(&mut self, data: &QuestData, transitions: &[Transition]) -> Vec<RowChange> {
+        self.make_in(data, transitions, Language::English)
+    }
+
+    /// Live announcements use the same locale as the rows they describe.
+    pub fn make_in(&mut self, data: &QuestData, transitions: &[Transition], lang: Language) -> Vec<RowChange> {
         transitions
             .iter()
             .filter_map(|t| {
-                let (kind, step_done, step_next, text) = row_change_for(data, t)?;
+                let (kind, step_done, step_next, text) = row_change_for(data, t, lang)?;
                 let id = self.next_id;
                 self.next_id += 1;
                 Some(RowChange {

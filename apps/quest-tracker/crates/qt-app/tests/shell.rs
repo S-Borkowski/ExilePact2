@@ -320,6 +320,10 @@ fn harness(setup: Setup) -> Harness {
 
 /// An app over `dir`, which may hold an earlier run's store and log.
 fn harness_in(dir: tempfile::TempDir, setup: Setup) -> Harness {
+    harness_with_data(dir, setup, Some(data()))
+}
+
+fn harness_with_data(dir: tempfile::TempDir, setup: Setup, data: Option<Arc<QuestData>>) -> Harness {
     let root = dir.path().to_path_buf();
     for (rel, content) in &setup.files {
         fs::write(root.join(rel), content).expect("write fixture file");
@@ -335,7 +339,7 @@ fn harness_in(dir: tempfile::TempDir, setup: Setup) -> Harness {
         options,
         options_error: None,
         store: Store::open(root.join("store")).map_err(|e| e.to_string()),
-        data: Some(data()),
+        data,
         candidates: setup.candidates.iter().map(|c| root.join(c)).collect(),
         poll_interval: Duration::from_millis(20),
         emitter: Box::new(FakeEmitter(Arc::clone(&views))),
@@ -3327,4 +3331,118 @@ fn log_switch_in_riverbank_seeds_the_one_riverbank_stage_character_target() {
     assert!(h.app.shutdown(Duration::from_secs(2)));
     // Seeded without evidence: its stored progress is what it was.
     assert_eq!(stored_evidence(&h, RIVERBANK_STAGE), riverbank_only);
+}
+
+// Real tailer, bundled quest rules, synthetic log only. The language choice
+// must not change character identity, progress or which events are recognized.
+#[test]
+fn russian_log_advances_across_language_changes_and_a_restart() {
+    use qt_viewmodel::{Language, StepPhase};
+    let info = |sec: u32, msg: &str| {
+        format!(
+            "2026/03/10 19:01:{sec:02} {} 3ef23181 [INFO Client 7120] {msg}",
+            sec * 1000
+        )
+    };
+    let area = |sec: u32, code: &str| {
+        format!(
+            "2026/03/10 19:01:{sec:02} {} 2caa061b [DEBUG Client 7120] Generating level 22 area \"{code}\" with seed 12345",
+            sec * 1000
+        )
+    };
+    let setup = log_setup(text(&[info(0, "Connecting to instance server")]), false);
+    let h = harness_with_data(tempfile::tempdir().unwrap(), setup, None);
+    h.app.start();
+    h.wait_diag(&["log: following"]);
+    let log = h.root.join("Client.txt");
+    append(
+        &log,
+        &[
+            area(1, "G1_2"),
+            info(2, ": Путник (Тень) достигает 22 уровня"),
+        ],
+    );
+    let en = h.views.wait_for("Russian events with English UI", |v| {
+        v.character
+            .as_ref()
+            .is_some_and(|c| c.name == "Путник" && c.class == "Shadow")
+            && v.next_up.iter().any(|q| q.name == "Treacherous Ground")
+    });
+    assert_eq!(en.settings.language, Language::English);
+    let ru = h.app.update_settings(&json!({"language": "ru"})).unwrap();
+    assert_eq!(h.app.get_app_settings().language, Language::Russian);
+    assert_eq!(ru.character.as_ref().unwrap().class, "Тень");
+    assert!(ru.next_up.iter().any(|q| q.name == "Опасное место"));
+    let progress = |v: &View| {
+        v.next_up
+            .iter()
+            .map(|q| (q.id.clone(), q.status))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(progress(&en), progress(&ru));
+    append(
+        &log,
+        &[
+            area(3, "G1_4"),
+            info(4, "Уна: <<set:F>><<set:S>><<set:FS>>Что здесь произошло?"),
+        ],
+    );
+    let id = "secrets-in-the-dark";
+    h.views.wait_for("Russian dialogue", |v| {
+        v.next_up
+            .iter()
+            .any(|q| q.id == id && q.current_step.as_deref() == Some("Попросите Уну о помощи"))
+    });
+    let detail = h.app.open_detail(Some(id.into())).unwrap().detail.unwrap();
+    assert_eq!(detail.steps[1].state, StepPhase::Done);
+    assert_eq!(
+        detail.source_url,
+        "https://poe2db.tw/ru/Secrets_in_the_Dark"
+    );
+    let en = h
+        .app
+        .update_settings(&json!({"language":"en"}))
+        .unwrap()
+        .detail
+        .unwrap();
+    assert_eq!(en.steps[1].state, StepPhase::Done);
+    assert_eq!(en.row.current_step.as_deref(), Some("Ask Una for help"));
+    h.app.open_detail(None).unwrap();
+    h.app.update_settings(&json!({"language":"ru"})).unwrap();
+    append(
+        &log,
+        &[
+            area(5, "G2_4_1"),
+            area(6, "G2_4_2"),
+            area(7, "G2_4_3"),
+            info(8, ": Путник (Тень) достигает 27 уровня"),
+        ],
+    );
+    let act_two = |v: &View| {
+        v.character
+            .as_ref()
+            .is_some_and(|c| c.level == 27 && c.name == "Путник")
+            && v.next_up
+                .iter()
+                .any(|q| q.current_step.as_deref() == Some("Победите Азариана, Брошенного сына"))
+    };
+    h.views.wait_for("Act II objective", act_two);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    let h = harness_with_data(h._dir, resume_setup(), None);
+    h.app.start();
+    h.wait_diag(&["resuming from the saved position"]);
+    let resumed = h.views.wait_for("restored language and quest", act_two);
+    assert_eq!(resumed.settings.language, Language::Russian);
+    for (i, code, id) in [
+        (3, "G3_1", "legacy-of-the-vaal"),
+        (4, "G4_town", "the-runeseeker"),
+        (5, "G5_1", "the-siege-of-oriath"),
+        (6, "G6_town", "the-edge-of-oblivion"),
+    ] {
+        append(&log, &[area(10 + i, code)]);
+        h.views.wait_for(id, |v| {
+            v.acts.first().is_some_and(|a| a.act == i) && v.next_up.iter().any(|q| q.id == id)
+        });
+    }
+    assert!(h.app.shutdown(Duration::from_secs(2)));
 }

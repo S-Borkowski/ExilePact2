@@ -38,13 +38,27 @@ pub const BANNER_REARM_MS: Millis = 5_000;
 
 /// Whether `line` is `npc`'s window heading.
 pub fn is_heading(npc: &str, line: &Line) -> bool {
-    let limit = (normalized_len(npc) as f64 * (1.0 + HEADING_SLACK) + 1e-9).floor() as usize;
-    normalized_len(&line.text) <= limit && fuzzy_score(npc, &line.text) >= MATCH_THRESHOLD
+    let russian = match npc {
+        "Renly" => Some("Ренли"),
+        "Servi" => Some("Серви"),
+        "Kaimana" => Some("Каймана"),
+        _ => None,
+    };
+    std::iter::once(npc).chain(russian).any(|name| {
+        let limit = (normalized_len(name) as f64 * (1.0 + HEADING_SLACK) + 1e-9).floor() as usize;
+        normalized_len(&line.text) <= limit && fuzzy_score(name, &line.text) >= MATCH_THRESHOLD
+    })
 }
 
 /// Whether `line` is the "QUEST COMPLETE" banner, in its place.
 pub fn is_banner(line: &Line) -> bool {
-    BANNER_AREA.contains(&line.bbox) && fuzzy_score(BANNER_TEXT, &line.text) >= MATCH_THRESHOLD
+    if !BANNER_AREA.contains(&line.bbox) { return false; }
+    let s = crate::fuzzy::normalize(&line.text);
+    let ru = ["задание выполнено", "задание завершено", "задание пройдено"];
+    fuzzy_score(BANNER_TEXT, &s) >= MATCH_THRESHOLD
+        || (s.split_whitespace().count() == 2 && !s.contains(" не")
+            && ru.iter().any(|b| normalized_len(&s).abs_diff(normalized_len(b)) <= 1
+                && fuzzy_score(b, &s) >= 0.92))
 }
 
 /// One NPC's dialogue window over a sequence of reads of the region.
@@ -224,5 +238,44 @@ mod tests {
             events.iter().map(ScreenEvent::at).collect::<Vec<_>>(),
             vec![0, 31_000]
         );
+    }
+
+    #[test]
+    fn ru_dialogue_requires_the_right_person_and_banner() {
+        // One OCR substitution in the middle of the real heading.
+        assert!(is_heading("Kaimana", &heading("Каймаиа")));
+        for (id, ru) in [
+            ("Renly", "Ренли"),
+            ("Kaimana", "Каймана"),
+            ("Servi", "Серви"),
+        ] {
+            let mut t = DialogueTracker::new(id);
+            assert!(run(
+                &mut t,
+                &[read(
+                    0,
+                    vec![heading("Кто-то"), banner("ЗАДАНИЕ ВЫПОЛНЕНО")]
+                )]
+            )
+            .is_empty());
+            assert!(run(
+                &mut t,
+                &[read(
+                    8000,
+                    vec![heading(ru), banner("Задание не выполнено")]
+                )]
+            )
+            .is_empty());
+            let e = run(
+                &mut t,
+                &[read(9000, vec![heading(ru), banner("ЗАДАНИЕ ВЫПОЛНЕНО!")])],
+            );
+            assert_eq!(e.len(), 1);
+            assert!(matches!(&e[0], ScreenEvent::QuestComplete{npc,..} if npc==id));
+            assert!(!is_banner(&body("ЗАДАНИЕ ВЫПОЛНЕНО")));
+            assert!(!is_banner(&banner("Новое задание")));
+            assert!(!is_banner(&banner("Задание не завершено")));
+            assert!(is_banner(&banner("ЗАДАНИЕ ЗАВЕРШЕНО")));
+        }
     }
 }

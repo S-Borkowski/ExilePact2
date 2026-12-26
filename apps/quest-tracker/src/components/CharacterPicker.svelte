@@ -6,6 +6,9 @@
   import type { Send } from '../bridge';
   import type { View } from '../ipc';
   import Icon from './Icon.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   let { view, send }: { view: View; send: Send } = $props();
 
@@ -14,15 +17,15 @@
 
 <div class="picker">
   <div class="frame-head">
-    <h2 class="frame-title">Characters</h2>
+    <h2 class="frame-title">{t('Characters')}</h2>
     {#if edit}
-      <button type="button" class="icon-btn" aria-label="Close" title="Close" onclick={() => send('open_frame', { frame: null })}>
+      <button type="button" class="icon-btn" aria-label={t('Close')} title={t('Close')} onclick={() => send('open_frame', { frame: null })}>
         <Icon id="ui-close" size="16px" />
       </button>
     {/if}
   </div>
   {#if view.characters.length === 0}
-    <p class="note">No character yet. Enter an area in game and it appears here.</p>
+    <p class="note">{t('No character yet. Enter an area in game and it appears here.')}</p>
   {:else}
     <ul>
       {#each view.characters as c (c.name)}
@@ -31,24 +34,24 @@
           {#snippet who()}
             <span class="name">{c.name}</span>
             <span class="meta">
-              {c.class} · Level {c.level}{c.pinned ? ' · pinned' : ''}{c.own ? '' : ' · unconfirmed'}
+              {c.class} · {t('Level')} {c.level}{c.pinned ? ' · ' + t('pinned') : ''}{c.own ? '' : ' · ' + t('unconfirmed')}
             </span>
           {/snippet}
           {#if edit && !c.active}
-            <button type="button" class="who" title="Track this character" onclick={() => send('select_character', { name: c.name })}>
+            <button type="button" class="who" title={t('Track this character')} onclick={() => send('select_character', { name: c.name })}>
               {@render who()}
             </button>
           {:else}
             <span class="who">{@render who()}</span>
           {/if}
           {#if c.active}
-            <span class="tracking"><Icon id="ui-check" size="14px" /> Tracking</span>
+            <span class="tracking"><Icon id="ui-check" size="14px" /> {t('Tracking')}</span>
           {/if}
           {#if edit}
             <span class="actions">
-              <button type="button" class="small" onclick={() => send('pin_character', { name: c.pinned ? null : c.name })}>{c.pinned ? 'Unpin' : 'Pin'}</button>
+              <button type="button" class="small" onclick={() => send('pin_character', { name: c.pinned ? null : c.name })}>{t(c.pinned ? 'Unpin' : 'Pin')}</button>
               {#if !c.own}
-                <button type="button" class="small" onclick={() => send('confirm_character', { name: c.name })}>Mine</button>
+                <button type="button" class="small" onclick={() => send('confirm_character', { name: c.name })}>{t('Mine')}</button>
               {/if}
             </span>
           {/if}
@@ -56,7 +59,7 @@
       {/each}
     </ul>
   {/if}
-  <p class="note">Detected from Client.txt when you enter a zone.</p>
+  <p class="note">{t('Detected from Client.txt when you enter a zone.')}</p>
 </div>
 
 <style>

@@ -93,14 +93,13 @@ use qt_engine::{
 /// The campaign acts as poe2db numbers them (1.0 has acts 1 to 6).
 const CAMPAIGN_ACTS: std::ops::RangeInclusive<u32> = 1..=6;
 
-/// The areas the owner's log showed, which since the 1.0 session of
-/// 2026-12-13 is every area of the file: Acts 1 to 4 before 1.0, and the 26
-/// of Acts 5 and 6 on client 1.0.0.
-const MEASURED_AREAS: usize = 102;
+/// The 102 recorded through 1.0.0, plus two Abyss codes observed in
+/// the Russian 1.0.1 client. All area keys are log codes.
+const MEASURED_AREAS: usize = 104;
 
 /// Campaign quest pages poe2db lists for Acts 1 to 6 (92 on 2026-12-11; 87
 /// since 2026-12-13, when the five interlude quests, whose pages answer 404
-/// on 1.0, left the data); each is one entry with its own page as source.
+/// on 1.0, left the data). Two pages have separate act tables.
 const MIN_POE2DB_PAGES: usize = 87;
 
 /// The poe2db index page, the source of the permanent rewards that its
@@ -196,9 +195,21 @@ fn data_file_validates() {
 fn every_quest_has_source_url_and_fetch_date() {
     let data = data();
     let mut pages = BTreeSet::new();
+    let mut tables = BTreeSet::new();
     for q in &data.quests {
         if q.source_url != INDEX_URL {
-            assert!(pages.insert(q.source_url.as_str()), "two quests share {}", q.source_url);
+            // These two pages really have separate numbered tables per act.
+            // Every other page is still unique across the campaign.
+            let table = match q.source_url.strip_prefix("https://poe2db.tw/us/") {
+                Some("The_Trail_of_Corruption" | "A_Call_to_Arms") => q.act,
+                _ => 0,
+            };
+            assert!(
+                tables.insert((q.source_url.as_str(), table)),
+                "duplicate source table for {}",
+                q.id
+            );
+            pages.insert(q.source_url.as_str());
         } else {
             assert!(
                 q.notes.contains("community table"),
@@ -281,7 +292,9 @@ fn measured_signals_use_measured_areas() {
         if area.evidence == Evidence::Measured {
             measured += 1;
             assert!(
-                code.starts_with('G') || code.starts_with('P'),
+                code.starts_with('G')
+                    || code.starts_with('P')
+                    || matches!(code.as_str(), "Abyss_Intro" | "Abyss_Hub"),
                 "area {code}: a measured area is keyed by its log code"
             );
         }
@@ -1265,7 +1278,7 @@ fn done_inferred_matches_notes() {
             );
         }
     }
-    // The three of Act 1; the seven whose reward line the 1.0 client no
+    // Three in Act 1, the Act 2 trail, the seven whose reward the client no
     // longer logs, finished by an NPC line instead (2026-12-13); and the
     // Acts 4 to 6 quests whose last steps the log does not record. Named, so
     // the match above is not vacuous.
@@ -1275,6 +1288,7 @@ fn done_inferred_matches_notes() {
             "reaching-clearfell",
             "secrets-in-the-dark",
             "the-mad-wolf-of-ogham",
+            "the-trail-of-corruption-act-2",
             "ominous-altars",
             "candlemass",
             "sisters-of-garukhan",
@@ -3205,7 +3219,7 @@ fn act5_6_session_replay() {
 fn act5_side_quests_unlock_in_oriath() {
     let data = Arc::new(data());
     let act5: Vec<&str> = data.quests.iter().filter(|q| q.act == 5).map(|q| q.id.as_str()).collect();
-    assert_eq!(act5.len(), 13, "{act5:?}");
+    assert_eq!(act5.len(), 14, "{act5:?}");
     let mut s = Session::act5_6(&data);
     s.until_entry("G5_1", 0);
     for id in &act5 {

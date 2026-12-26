@@ -16,10 +16,15 @@
   import masonry from '../../theme/materials/raster/masonry-charcoal.png';
   import { applyPresentationTheme } from '../theme';
   import type { AppSettingsView } from './view';
+  import { provideLanguage, useTranslation } from '../i18n';
 
   let { bridge }: { bridge: SettingsBridge } = $props();
 
   let view = $state<AppSettingsView | null>(null);
+  const language = () => view?.language ?? 'en';
+  provideLanguage(language);
+  const t = useTranslation();
+  $effect(() => { document.documentElement.lang = language(); });
   let stop: (() => void) | null = null;
   $effect(() => { applyPresentationTheme(document.documentElement, view?.theme ?? 'exile'); });
 
@@ -52,19 +57,19 @@
 
 {#snippet windowContents()}
   <main aria-labelledby="settings-title">
-    <h1 class="title" id="settings-title">Settings</h1>
+    <h1 class="title" id="settings-title">{t('Settings')}</h1>
     <div class="window-scroll">
       {#if view}
         {#each SECTIONS as section (section.id)}
           <section class="section" aria-labelledby="section-{section.id}">
-            <h2 class="group-label" id="section-{section.id}">{section.title}</h2>
+            <h2 class="group-label" id="section-{section.id}">{t(section.title)}</h2>
             <section.component {view} {send} />
           </section>
         {/each}
       {/if}
     </div>
   </main>
-  <footer class="credit caption">Created by ST4H</footer>
+  <footer class="credit caption">{t('Created by ST4H')}</footer>
 {/snippet}
 
 <div class="window" style:--well-image={view?.theme !== 'claude' ? `url("${masonry}")` : null} data-state={view?.update.state ?? 'none'} data-theme={view?.theme ?? 'exile'}>

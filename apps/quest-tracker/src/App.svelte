@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { provideLanguage } from './i18n';
   // The overlay's root: renders the last `View` the bridge delivered. Which
   // frame, which mode, which rows and in what order are the view's to say;
   // this component only draws them. A live change of a quest's row
@@ -15,6 +16,9 @@
   let { bridge }: { bridge: Bridge } = $props();
 
   let view = $state<View | null>(null);
+  const language = () => view?.settings.language ?? 'en';
+  provideLanguage(language);
+  $effect(() => { document.documentElement.lang = language(); });
   let announced = $state<Array<{ id: number; text: string }>>([]);
   const changes = setRowChanges(new RowChanges());
   let stop: (() => void) | null = null;

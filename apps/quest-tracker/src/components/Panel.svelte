@@ -34,6 +34,9 @@
   import QuestDetail from './QuestDetail.svelte';
   import QuestRow from './QuestRow.svelte';
   import Settings from './Settings.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   let {
     view,
@@ -133,7 +136,7 @@
       {@const icon = STATUS_ICON[status.kind]}
       <p class="status-line" role="status" data-kind={status.kind}>
         {#if icon}<Icon id={icon} size="14px" />{/if}
-        <span>{status.text}</span>
+        <span>{t(status.text)}</span>
       </p>
     {/if}
     <div class="body">
@@ -142,8 +145,21 @@
           <ActSection {act} {edit} {send} exile={journal} />
         {/each}
       {:else if view.frame === 'panel-next-up'}
-        {#if view.next_up.length === 0}
-          <p class="note">Nothing available or in progress in this act.</p>
+        {#if view.game_goals && view.next_up.length}
+          <section class="game-goals" aria-label={t('In-game objectives')}>
+            <p class="journal-label"><span>{t('In-game objectives')}</span><span>{view.next_up.length}</span></p>
+            {#each view.next_up as row (row.id)}
+              <button type="button" class="live-goal" disabled={!edit}
+                aria-label={[row.name, row.current_step, row.current_tip].filter(Boolean).join(' · ')}
+                onclick={() => send('open_detail', { questId: row.id })}>
+                <span class="objective-name">{row.name}</span>
+                {#if row.current_step}<span class="objective-text">{row.current_step}</span>{/if}
+                {#if row.current_tip}<span class="objective-tip">{row.current_tip}</span>{/if}
+              </button>
+            {/each}
+          </section>
+        {:else if view.next_up.length === 0}
+          <p class="note">{t('Nothing available or in progress in this act.')}</p>
         {:else}
           {#each groups as group, i (i)}
             {#if journal}
@@ -152,13 +168,13 @@
                    only a fine line between its own quests (owner, Live 3). -->
               <section class="worth-group" data-worth={group.worth} aria-labelledby="{uid}-group-{i}">
                 {#if i > 0}<div class="section-break" aria-hidden="true"></div>{/if}
-                <p class="group-label" id="{uid}-group-{i}"><Icon id={WORTH_ICON[group.worth]} size="16px" /><span>{WORTH_LABEL[group.worth]}</span></p>
+                <p class="group-label" id="{uid}-group-{i}"><Icon id={WORTH_ICON[group.worth]} size="16px" /><span>{t(WORTH_LABEL[group.worth])}</span></p>
                 {#each group.rows as row, j (row.id)}
                   <QuestRow {row} {edit} {send} exile divider={j < group.rows.length - 1} />
                 {/each}
               </section>
             {:else}
-              <p class="group-label">{WORTH_LABEL[group.worth]}</p>
+              <p class="group-label">{t(WORTH_LABEL[group.worth])}</p>
               {#each group.rows as row (row.id)}
                 <QuestRow {row} {edit} {send} exile={journal} />
               {/each}
@@ -177,14 +193,14 @@
     </div>
     {#if journal}<div class="footer-rail" aria-hidden="true"></div>{/if}
     {#if edit}
-      <button type="button" class="back-to-play" aria-label={journal ? `${view.settings.hotkey} returns to play mode (click-through)` : undefined} onclick={() => send('set_mode', { mode: 'play' })}>
-        {#if journal}<span>{view.settings.hotkey} · Play</span>{:else}
+      <button type="button" class="back-to-play" aria-label={journal ? `${view.settings.hotkey} ${t('returns to play mode (click-through)')}` : undefined} onclick={() => send('set_mode', { mode: 'play' })}>
+        {#if journal}<span>{view.settings.hotkey} · {t('Play')}</span>{:else}
         <Icon id="ui-click-through" size="12px" />
-        <span><span class="key">{view.settings.hotkey}</span> returns to play mode (click-through)</span>
+        <span><span class="key">{view.settings.hotkey}</span> {t('returns to play mode (click-through)')}</span>
         {/if}
       </button>
     {:else if journal}
-      <div class="play-footer">{view.settings.hotkey} · Edit</div>
+      <div class="play-footer">{view.settings.hotkey} · {t('Edit')}</div>
     {/if}
 {/snippet}
 
@@ -213,6 +229,78 @@
 </div>
 
 <style>
+  .game-goals {
+    margin: 0;
+    text-align: left;
+  }
+  .journal-label {
+    display: flex;
+    justify-content: space-between;
+    color: #cfb680;
+    font-family: var(--font-family);
+    margin: 4px 2px 0;
+    font-weight: 600;
+    letter-spacing: .06em;
+    font-size: 12px;
+  }
+  .game-goals .live-goal {
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 3px 7px 7px;
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid #8f867579;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1.23;
+    opacity: 1;
+    box-shadow: none;
+  }
+  .game-goals .live-goal:last-child {
+    border-bottom: none;
+  }
+  .game-goals .live-goal:enabled {
+    cursor: pointer;
+  }
+  .game-goals .live-goal:enabled:hover, .game-goals .live-goal:focus-visible {
+    background: #9371412e;
+    outline: 1px solid #ac936b;
+    outline-offset: -1px;
+  }
+  .game-goals .live-goal:disabled {
+    opacity: 1;
+    color: inherit;
+    cursor: default;
+    filter: none;
+  }
+  .objective-name {
+    color: #edcf92;
+    font-family: Georgia,'Times New Roman',serif;
+    font-size: 18px;
+    line-height: 1.15;
+  }
+  .objective-text {
+    margin-top: 3px;
+    color: #f1f0ea;
+    font-family: 'Segoe UI',sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .objective-tip {
+    margin-top: 2px;
+    color: #c8d1d3;
+    font-family: 'Segoe UI',sans-serif;
+    font-size: 12px;
+  }
+
   /* The window's height and width inside the overlay's margin, at every
      scale: the overlay is the viewport, which the webview zoom keeps equal
      to the window. */

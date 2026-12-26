@@ -6,6 +6,9 @@
   import type { ActView } from '../ipc';
   import Icon from './Icon.svelte';
   import QuestRow from './QuestRow.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   let { act, edit, send, exile = false }: { act: ActView; edit: boolean; send: Send; exile?: boolean } = $props();
 
@@ -19,12 +22,12 @@
   <span class="title">{act.title}</span>
   <span class="spacer"></span>
   {#if act.has_available || available > 0}
-    <span class="available"><Icon id="status-available" label="Has available quests" size="12px" /></span>
+    <span class="available"><Icon id="status-available" label={t('Has available quests')} size="12px" /></span>
   {/if}
   {#if available > 0}
-    <span class="available-count">{available} available ·</span>
+    <span class="available-count">{t('{count} available ·', { count: available })}</span>
   {/if}
-  <span class="progress">{act.done}/{act.total} done</span>
+  <span class="progress">{t('{done}/{total} done', { done: act.done, total: act.total })}</span>
 {/snippet}
 
 <section class="act" data-act={act.act}>

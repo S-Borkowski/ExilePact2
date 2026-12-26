@@ -6,7 +6,7 @@ A small always-on-top overlay for Path of Exile 2 that lists the campaign
 quests, says which ones are worth doing and why, and keeps each character's
 progress. It learns that progress from the game's `Client.txt` log and from
 nothing else, unless you turn on the opt-in *Read the screen* setting, which
-also lets it read three regions of the game's window with Windows' own OCR
+also reads selected parts of the game's window with Windows OCR
 ("How detection works" › "Reading the screen"). In play mode over the game
 it also copies small patches of the game's window, to hide the overlay
 while a game panel is open under it, and reads no text ("How detection
@@ -60,7 +60,7 @@ What it is:
   without taking focus. From the game's start until a character is in an
   area it stays hidden, so it does not cover the login and
   character-select screens. In edit mode it is always shown.
-- **A campaign quest list** (Acts 1 to 6 as poe2db numbers them, 96 quests in
+- **A campaign quest list** (Acts 1 to 6 as poe2db numbers them, 101 quests in
   this version): each quest's status (locked, available, in progress, done,
   skipped, unknown), whether it is worth doing (`yes` for permanent stats such
   as passive points, spirit and resistances, `optional` for unlocks, gems and
@@ -139,8 +139,9 @@ What it is:
   moments tick 20 steps (first seeing the Tree of Souls ends "Search the
   Grelwood", for one), for each class poe2db gives a remark; and the
   QUEST COMPLETE banner in Renly's window ticks "Take Renly's
-  reward". Nothing read is stored, logged or shown ("How detection works",
-  "Privacy").
+  reward". With Russian selected, the reader also checks the right-hand
+  objective list, even between encounters. See [Russian client](#russian-client)
+  for controls and [Privacy](#privacy) for the saved progress fields.
 - **Hide under game panels, always on.** The overlay hides itself in play
   mode while one of seven game panels is open
   under its window (the inventory, the passive tree, the shop on M, the
@@ -169,8 +170,8 @@ What it is not:
   window from the screen, as a screenshot would, and read them with
   Windows' OCR; and, to hide under game panels, it copies small patches of
   that window in play mode and compares their colour, reading no text.
-- It does not track party members, endgame or Atlas quests, or a client in a
-  language other than English.
+- It tracks campaign progress for your own characters. The supported log
+  languages are English and Russian. See "Russian client" below for limits.
 - It is not an installer: there is no setup, Authenticode code signing or
   bundled WebView2 runtime. It never updates on its own: a newer version
   is installed only when you press the Settings window's install button,
@@ -195,11 +196,11 @@ What it is not:
   the display output and the desktop compositor does not draw other windows
   over it, so an always-on-top window is hidden behind it or makes the game
   drop out of fullscreen. No setting of the overlay changes that.
-- **For *Read the screen* only: Windows' English OCR and a 16:9 window.**
-  The setting reads with Windows' own OCR (`Windows.Media.Ocr`) in en-US.
-  On a Windows that has no en-US OCR it refuses, with the status line
-  "Screen reading is off: Windows has no English OCR.", and the rest of
-  the overlay runs as before. The regions it reads are fractions of the
+- **For *Read the screen* only, use a 16:9 window and Windows OCR.**
+  Install the Windows OCR pack matching the chosen interface language
+  (`en-US` for English, `ru-RU` for Русский). If the pack is missing,
+  screen reading stops with a warning. Log tracking and manual ticks
+  still work. The regions it reads are fractions of the
   game's client area, measured on one setup: a 2560×1440 borderless
   window, English client, at the in-game UI scale used then. A window that
   is not 16:9 is refused while it lasts; other 16:9 sizes and other UI
@@ -389,6 +390,11 @@ Settings (edit mode, the settings frame) and their defaults:
   surfaces, saved as `settings.json`'s `"theme"`. Missing/invalid stored values
   use Exile without discarding other preferences. Invalid theme patches are
   refused as a unit. Theme changes no game setting.
+- **Language** defaults to English. Select *Русский* in either the
+  overlay's Settings or the tray's *Settings → Appearance*. Changes apply
+  immediately, including to an open quest. The choice is saved as
+  `"language": "ru"` in `settings.json`. English omits the field. Older
+  preferences and unknown language values default to English.
 - **Opacity** `0.9`, a slider from 0 to 1 in 0.05 steps. It is the panel
   background's opacity only: at 0 the background is gone, while text,
   icons, the panel's border and the edit-mode accent stay fully opaque,
@@ -417,15 +423,13 @@ Settings (edit mode, the settings frame) and their defaults:
   skipped. Neither changes an act's counts.
 - **Log path** (unset: discovery) and **hotkey** `Ctrl+Alt+Q` (the
   global-shortcut plugin's accelerator syntax).
-- **Read the screen** (off), the toggle under *Only worth-it quests*, with
-  the helper text "Reads the game's window for boss bars and quest
-  dialogue. Saves nothing it reads." With it on, the overlay reads parts
-  of the game's window for the quest steps the screen can finish ("How
+- **Read the screen** (off) is under *Only worth-it quests*. In Russian,
+  it also checks the current objectives and map journal ("How
   detection works" › "Reading the screen"). `settings.json` stores it as
   `"screen_reading"`. Turning it on starts the screen reader at once, and
   turning it off stops it (`screen: off` in the diagnostic log); an
   overlay started with it on starts the reader too. On a Windows without
-  English OCR it refuses (Platforms and prerequisites).
+  the selected OCR pack it refuses (Platforms and prerequisites).
 
 Two switches of 0.1.0 are gone from the settings frame in 0.1.1, in both
 modes. *Click-through (play mode)*: play mode is click-through and edit
@@ -942,6 +946,51 @@ bundle carries none of them.
 
 ## How detection works
 
+### Russian client
+
+For the Russian interface, press **Ctrl+Alt+Q**, open the gear and choose
+**Language → Русский**. In Russian, use **Настройки → Язык** to switch back.
+The settings window in the system tray offers the same choice.
+
+The tracker recognizes English and Russian log messages regardless of UI
+language. Level-ups, area codes, known NPC lines and passive point awards
+feed the same quest rules. As you enter new areas, watch **Сейчас** for
+newly available quests and the next step. **Все** lists the current act.
+Use edit mode to tick steps the tracker cannot see. A language switch
+keeps character records, manual ticks and the current log position.
+
+**Matching the Russian game.** Select *Русский* and enable *Читать экран*
+with the Windows Russian OCR pack installed. Keep the game in front at
+16:9 and leave its objective list visible on the right. Move the overlay
+to the left if it overlaps the list. Two matching reads normally show the
+current objectives under *Цели из игры* in a few seconds. Click a quest in
+edit mode to see its steps. The current instruction is still to do.
+
+Several stages can share an instruction. For example, *Победите Яманру*
+appears three times in Act II's *След Порчи*. The overlay shows the shared
+title and waits for separate evidence before advancing the step or marking
+the quest complete.
+
+For a completion check, open the map with **U**, select the character's
+current act and expand **Задания**. Pause for about three seconds per
+page as you scroll. A dim title with the completion message confirms a
+finished quest. The overlay may hide under the map. Close the map to see
+the usual view again. The HUD gives more detail than the map for supply
+quests, including separate destinations and counts. Reaching a supply
+target does not finish the quest.
+
+The reader matches known catalogue entries. It cannot infer a completion
+from an absent row. Unreadable text, a different UI layout or unlisted
+content can require a manual check. Switching languages restarts only an
+enabled reader. Some rewards, including stat gains and losses, still lack
+confirmed Russian log patterns.
+
+**Ominous Altars (Зловещие алтари).** Only one of the three possible
+closing lines for the King in the Mists has a verified Russian match.
+If the quest stays open after the fight, check the Act I map journal.
+If the game marks it complete and the tracker misses it, tick it by hand
+in edit mode.
+
 The tracker follows `Client.txt` the way `tail -f` would, but without holding
 it open: every 250 ms it checks the file's size and a fingerprint of its
 first kilobyte, and only when something changed does it open the file
@@ -1371,7 +1420,7 @@ argued per quest in [`quest-tracker-research.md`](quest-tracker-research.md)
 
 *Read the screen* (off by default, Command reference) adds one source
 beside the log: a reader thread that copies parts of the game's window and
-reads them with Windows' own OCR (`Windows.Media.Ocr`, en-US). It ticks a
+reads them with Windows' own OCR (`Windows.Media.Ocr`, en-US or ru-RU). It ticks a
 step only through a `screen` signal in the quest data ("Quest data"), and
 a log line never fires one. The measurements behind every number below
 are in [`quest-tracker-research.md`](quest-tracker-research.md) § "What
@@ -1385,7 +1434,8 @@ a live line or its window in front has confirmed it. The demand is empty
 while the area is unknown, while a Riverbank relog window is open, or with
 no character. The reader takes the newest demand at each tick without
 waiting for it, and copies nothing while the game's pid is unconfirmed,
-the game's window is missing or minimized, the demand is empty, or the
+the game's window is missing or minimized, neither the ordinary demand
+nor the Russian objective reader needs a region, or the
 game's window is not in front; it then looks again at most every 100 ms.
 Its line names the first of these that held, in that order: `screen: idle
 (pid unconfirmed)`, `(no game window)`, `(minimized)`, `(no demand)` or
@@ -1393,7 +1443,17 @@ Its line names the first of these that held, in that order: `screen: idle
 window is the largest visible top-level window of that pid, and its
 client area is read in physical pixels.
 
-**The three regions,** as fractions of the game's client area (left to
+**Russian objectives.** With screen reading enabled and Russian selected,
+an owned character in a known act can also request the right-hand band.
+The reader checks it at most once per 1.15 seconds. The map can be read
+while the overlay is hidden. Losing foreground or covering the list
+interrupts confirmation. A shorter HUD list needs three matching reads.
+Twelve empty HUD samples retire the selection without awarding progress.
+An area entry invalidates pending reads even when the area code repeats.
+The selection follows the current zone once new objectives are visible.
+Manual steps, skips and explicit completion settings still take precedence.
+
+**The three boss and dialogue regions,** as fractions of the game's client area (left to
 right, top to bottom), each read only while a demanded signal needs it:
 
 | Region | Where | Read | For |
@@ -1550,6 +1610,7 @@ watcher's last. Each change of what the reader says has its diagnostic
 line (below), and nothing behind it retries in a loop:
 
 - "Screen reading is off: Windows has no English OCR." The reader ends.
+  The Russian warning asks for the Russian Windows OCR pack instead.
 - "Screen reading is paused while the game's window is not 16:9
   (<w>x<h>)." While it lasts.
 - "Screen reading is paused: the overlay cannot find its own window."
@@ -1571,10 +1632,10 @@ line (below), and nothing behind it retries in a loop:
 
 **Diagnostic lines.** Every reader line is `screen: ` and one of:
 
-- `on (OCR en-US)`, `off`;
+- `on (OCR en-US)` or `on (OCR ru-RU)`, `off`;
 - `idle (<reason>)`, the reason being `pid unconfirmed`, `no game window`,
   `minimized`, `no demand` or `not in front` (The demand, above);
-- `refused: <reason>`: `no English OCR`, `the game window is not 16:9
+- `refused: <reason>`: `no English OCR`, `no Russian OCR`, `the game window is not 16:9
   (<w>x<h>)`, `the capture failed <n> times in a row` or `stopped after an
   error`;
 - `reading <regions> for <quest>/<step>[, <quest>/<step>]...`;
@@ -1812,18 +1873,13 @@ What is read:
   folders' paths are taken from the list (they appear in the diagnostic
   log as discovery's candidates). Nothing else of the game's or Steam's is
   opened.
-- With *Read the screen* on, and only then: up to three regions of the
-  game's window, copied from the screen as a screenshot would copy them
-  (the boss bar's band, the lower-left list of voiced lines and the
-  dialogue window, "How detection works" › "Reading the screen"). They are
-  copied only while the game's window is in front and a quest step the
-  screen can finish is open in the current area, and read by Windows' own
-  OCR on this machine. The copies and the text read from them stay in the
-  reader's memory for at most a few seconds. Nothing read is written to a
-  file or the diagnostic log, shown in the UI, or put in an error: what
-  leaves the reader is the kind of event, a boss or NPC name from the quest
-  data, times, counts and region names. With the setting off, nothing is
-  copied.
+- With *Read the screen* on, Windows OCR runs locally while the game
+  is in front. The tracker checks the boss bar, voiced lines and dialogue
+  window when a relevant quest step is open. In Russian it also samples
+  the right-hand objective band, including the expanded map journal.
+  Pixels and raw OCR strings stay in memory. The panel uses catalogue text
+  and validated counters. Journal diagnostics contain the source type and
+  aggregate counts. Turning the option off stops the OCR reader.
 - Whenever the overlay is in play mode over the game (hiding under game
   panels is always on since 0.1.1, with no setting): small patches of the
   game's window (16 px squares at 2560 wide, at most 34 per read),
@@ -1870,7 +1926,10 @@ What is stored, and where:
   the replay CLI's output or the UI.
 - A step the screen ticked is stored as any fired signal is, by its signal
   id (`step/<step id>/<i>`) in the character's evidence; no frame and no
-  OCR text is ever stored.
+  OCR text is ever stored. The optional per-character `journal` field
+  contains an act and area code, catalogue IDs for active objectives,
+  matched steps and completed quests, a supply flag and numeric counters.
+  A fresh match is required to prioritise a saved list after restart.
 
 Network:
 
@@ -1961,10 +2020,48 @@ Network:
 
 ## Quest data
 
+The Russian display catalogue lives in
+[`locales/ru/quests.json`](../../apps/quest-tracker/locales/ru/quests.json).
+Keys are the original quest and step IDs. An English source title guards
+each entry against reuse of the same ID. Unknown or changed titles fall
+back to the original. Keep `data/quests.json` and engine signals canonical.
+After a data refresh, update the catalogue and run
+`cargo test --locked -p qt-viewmodel --test russian` from `apps/quest-tracker`.
+
+The remaining locale data are separate. `locales/ru/log.json` maps known
+speakers, phrases and class names to engine values. `locales/ru/voice.json`
+holds short OCR cues by original class and remark key. `src/locales/ru.ts`
+contains interface strings, with English fallback for unknown text. Russian
+game terminology and cues were checked against the [Russian PoE2DB pages](https://poe2db.tw/ru/).
+The translation is AI-assisted. Corrections from players are welcome.
+
+Each entry in `quests.json` carries the Russian `source_url` and UTC
+`fetched` date. An `english_match` identifies the page used to align rows by
+their English text. When a dedicated Russian page was unavailable, the link
+opens the campaign index. `translated_name` and `translated_steps` identify
+labels or instructions adapted from the bundled English catalogue.
+An `act_table` identifies later numbered tables on the two pages that
+share a name across multiple acts. Keep their quest IDs separate, even
+where step numbers and short descriptions repeat.
+
+[`locales/ru/sources.json`](../../apps/quest-tracker/locales/ru/sources.json)
+records the remaining sources and dates. Look up `voice.json` by class,
+`log.json` by canonical speaker (including the English page for paired
+lines), and areas or rewards by the English key. The `classes` entry covers
+both directions of the class lookup. The Kaimana entry under speakers
+also covers the Russian dialogue heading and quest giver. For the Hooded
+One, match the event key as well as the words. The Act VI completion cue
+is `HoodedMentor_GV_Beast`. The similar line for `Mentor_A6_BeastPostFight_B1_Wild`
+belongs to a different event. The editorial groups and entries marked
+`kind: translation` use AI-assisted translations of the pinned English
+catalogue. Refresh these records with the locale. The coverage tests check
+the keys, URLs and dates.
+
 `apps/quest-tracker/data/quests.json` is compiled into both executables
-(`--data` overrides it). This version: schema 1, checked against client
-`1.0.0`, poe2db fetched 2026-12-11, 96 campaign quests over Acts 1 to 6, 102
-areas (all measured, Acts 5 and 6 on client 1.0.0, 2026-12-13), 46
+(`--data` overrides it). Schema 1 includes 101 campaign quests and 1,021
+steps over Acts 1 to 6. The 1.0.0 catalogue was supplemented on 2026-12-26
+with five act-specific tables and the two Abyss area codes observed on
+1.0.1. The file now contains 104 measured areas, 46
 allowlisted speakers and ten classes. The validator in `qt-engine` fails, naming
 the quest and field, on a duplicate id, a value outside an enum, a bad URL
 or date, an unknown signal kind or field, or a signal naming a quest,
@@ -2325,7 +2422,7 @@ project):
 | `crates/qt-engine/` | Quest data contract and validator (`data`), the per-character state machine with character detection, the new character from The Riverbank and the refused-signal count (`engine`), and the area read back from the log before a tailer's start (`area`: `area_from_log`, `LogArea`, seeded with `Engine::seed_area`), and who the same lines say is playing (`history`: `history_from_log`, chosen by `Engine::seed_choice` and seeded without evidence by `Engine::seed_character`; tested in `tests/history.rs`). |
 | `crates/qt-viewmodel/` | `View` and `RowChange`: what the panel shows and what changed in a row, built in Rust. |
 | `crates/qt-screen/` | *Read the screen*'s pure logic: the regions and geometry, the fuzzy match (parity with the research instruments, `fixtures/screen/fuzzy_parity.json`), the dialogue window's heading gate, and the bar, QUEST COMPLETE and remark trackers (a boss's kill remark, or a `remark` signal's key) behind a backend trait. *Hide under game panels*' too: the panel table type, the probe test and its counts, and the panel tracker (`panels`), and the shipped table (`panel_table`, its numbers in `fixtures/panels/shipped_panels.json`). |
-| `crates/qt-capture/` | The Windows backend for `qt-screen`: GDI copy of a client-area region and `Windows.Media.Ocr` (en-US) in memory, through the `windows` crate. Also the JPEG decode of a kept capture's frames through WinRT's bitmap decoder (`decode`), and the call that makes a process DPI-aware, for `quest-tracker-replay panels`. |
+| `crates/qt-capture/` | The Windows backend for `qt-screen`: GDI copy of a client-area region and `Windows.Media.Ocr` (en-US or ru-RU) in memory, through the `windows` crate. Also the JPEG decode of a kept capture's frames through WinRT's bitmap decoder (`decode`), and the call that makes a process DPI-aware, for `quest-tracker-replay panels`. |
 | `crates/qt-replay/` | The `quest-tracker-replay` CLI (`src/main.rs`), with `screen` (`src/screen.rs`) and `panels` (`src/panels.rs`: `measure`, `detect`, `grab`, `probe`); it depends on `qt-capture` for the decode and the grab. |
 | `crates/qt-app/` | Shell logic without Tauri: state lock, worker thread, commands, modes, debounced saves, command line, log discovery (`discover.rs`: the standalone folder and every Steam library from the registry and `libraryfolders.vdf`, the newest log chosen; the registry read is Windows-only through `windows-sys`, and `tests/discover.rs` replaces it), the screen reader thread and its demand (`screen`), and the panel watcher thread (`panels`), and the quest tracker's part of the update check and install (`updates.rs`: its product and tray menu over the shared `ep-update`, re-exported there; the commands `check_for_updates`, `install_update` and `cancel_update` in `app.rs`; tested in `tests/updates.rs` with a recording fake transport and a temporary folder). Tested with a fake window, emitter and clock. |
 | `src-tauri/` | Tauri glue: the `overlay` window (its capability `capabilities/default.json`: core events, core window, `allow-start-dragging` and `allow-start-resize-dragging`), `WS_EX_NOACTIVATE`, click-through, edit mode's resizing and the window's minimum size, the shortcut, single instance, the tray icon and its menu, the Settings window (label `settings`, its capability `capabilities/settings.json`), the update transport over the shared `ep-net`, the restart into an installed update and the start-up cleanup, the close request, the command wrappers. |
@@ -2810,8 +2907,8 @@ release already exists, only its assets are replaced.
   s a minute at 120 reads (Live 9). Other machines are not measured.
 - **Read the screen: keep the overlay off the regions.** A region the
   overlay's window lies over is not read, and its status line says so;
-  nothing moves the overlay for you. Keep it at the right of the screen,
-  where its default place is, clear of the regions: the bar's band spans
+  nothing moves the overlay for you. In Russian, keep the right edge clear
+  for the objective list. In either language the bar's band spans
   x 0.25 to 0.75 of the game's window at the top, the dialogue window
   x 0.22 to 0.70, the voiced lines x 0 to 0.45 at the lower left.
 - **Hide under game panels: confirmed in the game on three panels.** The
@@ -2881,7 +2978,7 @@ release already exists, only its assets are replaced.
   works the same way is an inference from
   its reward line coming seconds after the fight, not a measurement, so
   its last step only suggests using any item left where the boss fell.
-- **Patch changes.** The parser reads English templates and the quest data
+- **Patch changes.** The parser reads English and Russian templates and the quest data
   keys on area codes; a patch that changes either makes quests stop
   advancing rather than crash. The shipped data mixes poe2db's current
   patch with signals measured on clients up to 0.5.5 (Acts 1 to 4) and on
@@ -2972,7 +3069,7 @@ release already exists, only its assets are replaced.
   from a signed, published release is still to be measured, and so is
   whether the new process always gets the global shortcut back (the old
   one frees it before starting it).
-- **Not covered:** endgame and Atlas quests, non-English clients, an
+- **Not covered:** endgame and Atlas quests, other client languages, an
   installer, updating `quest-tracker-replay.exe` (download it by hand), and
   installing an update without the button.
 

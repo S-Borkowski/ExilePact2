@@ -328,4 +328,20 @@ mod tests {
         ));
         assert!(run(&mut t, &obs).is_empty());
     }
+
+    #[test]
+    fn ru_cue_needs_a_fresh_line_and_an_active_key() {
+        let mut t = RemarkTracker::for_key("key1", vec!["Старый алтарь снова ожил".to_string()]);
+        assert!(run(
+            &mut t,
+            &reads(0, 2500, vec![newest("Герой: Мы нашли другую дорогу!")])
+        )
+        .is_empty());
+        let hits = run(
+            &mut t,
+            &reads(2500, 4000, vec![newest("Герой: Старый алтарь снова ожил!")]),
+        );
+        assert_eq!(hits.len(), 1);
+        assert!(matches!(&hits[0],ScreenEvent::Remark{key,..} if key=="key1"));
+    }
 }

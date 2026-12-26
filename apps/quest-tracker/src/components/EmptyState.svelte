@@ -5,11 +5,14 @@
   import type { Send } from '../bridge';
   import type { View } from '../ipc';
   import Icon from './Icon.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   let { view, send }: { view: View; send: Send } = $props();
 
   const edit = $derived(view.mode === 'edit');
-  const actTitle = $derived(view.acts[0]?.title ?? 'This act');
+  const actTitle = $derived(view.acts[0]?.title ?? t('This act'));
 
   const COPY: Record<string, { icon: string; title: string; text: string; hint: string }> = $derived({
     'empty-no-log': {
@@ -32,8 +35,8 @@
     },
     'empty-act-done': {
       icon: 'status-done',
-      title: `${actTitle} complete`,
-      text: `Every quest in ${actTitle} is done or skipped.`,
+      title: t('{act} complete', { act: actTitle }),
+      text: t('Every quest in {act} is done or skipped.', { act: actTitle }),
       hint: 'to show the act',
     },
   });
@@ -42,24 +45,24 @@
 
 <div class="empty" data-empty={view.frame}>
   <span class="glyph" data-icon={copy.icon}><Icon id={copy.icon} size="24px" /></span>
-  <p class="title">{copy.title}</p>
-  <p class="text">{copy.text}</p>
+  <p class="title">{t(copy.title)}</p>
+  <p class="text">{t(copy.text)}</p>
   {#if view.frame === 'empty-no-log'}
-    {#if view.settings.log_path}<p class="caption path">Looked in: {view.settings.log_path}</p>{/if}
-    <p class="caption">Your manual ticks are kept.</p>
+    {#if view.settings.log_path}<p class="caption path">{t('Looked in:')} {view.settings.log_path}</p>{/if}
+    <p class="caption">{t('Your manual ticks are kept.')}</p>
   {/if}
   {#if edit}
     <div class="actions">
       {#if view.frame === 'empty-no-log' || view.frame === 'empty-waiting'}
-        <button type="button" class="btn cut primary" onclick={() => send('open_frame', { frame: 'settings' })}>Open settings</button>
+        <button type="button" class="btn cut primary" onclick={() => send('open_frame', { frame: 'settings' })}>{t('Open settings')}</button>
       {:else if view.frame === 'empty-no-character'}
-        <button type="button" class="btn cut primary" onclick={() => send('open_frame', { frame: 'character-picker' })}>Characters</button>
+        <button type="button" class="btn cut primary" onclick={() => send('open_frame', { frame: 'character-picker' })}>{t('Characters')}</button>
       {:else if view.frame === 'empty-act-done'}
-        <button type="button" class="btn cut primary" onclick={() => send('set_view_kind', { kind: 'campaign' })}>Show the act</button>
+        <button type="button" class="btn cut primary" onclick={() => send('set_view_kind', { kind: 'campaign' })}>{t('Show the act')}</button>
       {/if}
     </div>
   {:else}
-    <p class="hint">Press <span class="keycap">{view.settings.hotkey}</span> {copy.hint}</p>
+    <p class="hint">{t('Press')} <span class="keycap">{view.settings.hotkey}</span> {t(copy.hint)}</p>
   {/if}
 </div>
 

@@ -14,6 +14,9 @@
   import type { RowChangeKind, View } from '../ipc';
   import { ROW_HIGHLIGHT_MS, ROW_HIGHLIGHT_OUT_MS, getRowChanges } from '../rowchange';
   import Icon from './Icon.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   let { view, send }: { view: View; send: Send } = $props();
 
@@ -39,7 +42,8 @@
   const warning = $derived(view.status?.kind === 'warn' || view.status?.kind === 'error');
   const look = $derived(warning ? 'warning' : count > 0 ? 'has-new' : 'idle');
   const label = $derived(
-    `${count} worth-it ${count === 1 ? 'quest' : 'quests'} available${warning && view.status ? `; ${view.status.text}` : ''}`,
+    t(count === 1 ? '{count} worth-it quest available' : '{count} worth-it quests available', { count })
+      + (warning && view.status ? `; ${t(view.status.text)}` : ''),
   );
 </script>
 
@@ -62,8 +66,8 @@
       data-state={look}
       data-highlight={highlight ?? undefined}
       style:--badge-highlight-out-ms={`${ROW_HIGHLIGHT_OUT_MS}ms`}
-      aria-label={`${label}; expand`}
-      title="Expand"
+      aria-label={`${label}; ${t('expand')}`}
+      title={t('Expand')}
       onclick={() => send('set_collapsed', { collapsed: false })}
     >
       {@render face()}

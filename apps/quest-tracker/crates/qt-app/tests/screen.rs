@@ -140,6 +140,7 @@ impl Clock for FakeClock {
 enum Area {
     Region(Region),
     Strip,
+    Objectives,
 }
 
 impl From<Region> for Area {
@@ -154,6 +155,7 @@ impl Area {
         match self {
             Area::Region(r) => r.name(),
             Area::Strip => "heading strip",
+            Area::Objectives => "objectives",
         }
     }
 
@@ -162,6 +164,7 @@ impl Area {
         match self {
             Area::Region(r) => r.pixels(CLIENT),
             Area::Strip => HEADING_STRIP.to_pixels(CLIENT),
+            Area::Objectives => PixelRect::new(1968, 99, 2511, 1131),
         }
     }
 
@@ -170,6 +173,7 @@ impl Area {
         match self {
             Area::Region(r) => r.period_ms() as u64,
             Area::Strip => Region::DialogueWindow.period_ms() as u64,
+            Area::Objectives => 1200,
         }
     }
 }
@@ -295,7 +299,7 @@ fn area_of(area: PixelRect) -> Area {
     Region::ALL
         .into_iter()
         .map(Area::Region)
-        .chain([Area::Strip])
+        .chain([Area::Strip, Area::Objectives])
         .find(|a| a.pixels() == area)
         .expect("a copy of one of the regions or of the heading strip")
 }
@@ -352,6 +356,15 @@ impl ScreenBackend for FakeBackend {
         self.0
             .clock
             .fetch_add(region.period_ms(), Ordering::SeqCst);
+        if region == Area::Objectives {
+            // Synthetic ochre heading pixels. The backend still has to ask
+            // for the right band, filter the heading and debounce two reads.
+            return Ok(Image {
+                width: 543,
+                height: 1032,
+                bgra: [98, 190, 224, 255].repeat(543 * 1032),
+            });
+        }
         let pixel = if black { [0, 0, 0, 255] } else { [90, 90, 90, 255] };
         let image = Image {
             width: 8,
@@ -360,6 +373,19 @@ impl ScreenBackend for FakeBackend {
         };
         assert_eq!(image.is_black(), black, "the fake's copy is what it means");
         Ok(image)
+    }
+
+    fn ocr_for_language(&mut self, tag: &'static str) -> Result<OcrReadiness, BackendError> {
+        if tag == "ru-RU" {
+            self.0.record("ocr ru-RU".to_owned());
+            return Ok(if self.0.no_english.load(Ordering::SeqCst) {
+                OcrReadiness::NoEnglish
+            } else {
+                OcrReadiness::Ready { language: tag.to_owned() }
+            });
+        }
+        assert_eq!(tag, "en-US");
+        self.ocr_readiness()
     }
 
     fn ocr_readiness(&mut self) -> Result<OcrReadiness, BackendError> {
@@ -376,6 +402,16 @@ impl ScreenBackend for FakeBackend {
     fn ocr(&mut self, _: &Image) -> Result<Vec<PixelLine>, BackendError> {
         let region = self.0.pending.lock().unwrap().take().expect("a copy first");
         self.0.record(format!("ocr {}", region.name()));
+        if region == Area::Objectives {
+            return Ok(vec![
+                PixelLine::new("След Порчи", PixelRect::new(320, 25, 449, 45)),
+                PixelLine::new(
+                    "Откройте карту пустыни и отправляйтесь в Дешар",
+                    PixelRect::new(42, 64, 449, 83),
+                ),
+                PixelLine::new(SENTINEL, PixelRect::new(120, 280, 246, 296)),
+            ]);
+        }
         let hold = *self.0.ocr_hold.lock().unwrap();
         if let Some(hold) = hold {
             self.0.in_ocr.store(true, Ordering::SeqCst);
@@ -723,6 +759,34 @@ fn bar_line_shape(line: &str) -> bool {
 
 // ---------------------------------------------------------------------------
 // Tests.
+
+#[test]
+fn language_only_restarts_an_opted_in_reader_and_can_recover_from_a_missing_pack() {
+    let h = harness(Setup { on: false, ..Setup::default() }, |_| {});
+    h.app.start();
+    let original_status = h.app.get_view().status;
+    h.app.update_settings(&json!({ "language": "ru" })).unwrap();
+    assert!(!h.app.screen_reader_running());
+    assert!(h.screen.calls().is_empty());
+    h.app.update_settings(&json!({ "screen_reading": true })).unwrap();
+    h.wait_diag(&["screen: on (OCR ru-RU)"]);
+    h.app.update_settings(&json!({ "language": "en" })).unwrap();
+    h.wait_diag(&["screen: on (OCR en-US)"]);
+    h.screen.no_english.store(true, Ordering::SeqCst);
+    h.app.update_settings(&json!({ "language": "ru" })).unwrap();
+    h.views.wait_for("missing Russian OCR", |v| {
+        v.status.as_ref().is_some_and(|s| s.text.contains("русский модуль OCR"))
+    });
+    wait_until("reader refused", || !h.app.screen_reader_running());
+    h.screen.no_english.store(false, Ordering::SeqCst);
+    h.app.update_settings(&json!({ "language": "en" })).unwrap();
+    wait_until("English reader recovered", || {
+        h.screen.calls().iter().filter(|c| *c == "ocr_readiness").count() == 2
+    });
+    assert!(h.app.screen_reader_running());
+    assert_eq!(h.app.get_view().status, original_status);
+    assert!(h.app.shutdown(SHUTDOWN_TIMEOUT));
+}
 
 #[test]
 fn screen_reading_off_starts_no_reader_baseline() {
@@ -1133,6 +1197,66 @@ fn screen_reading_turns_on_and_off_at_run_time() {
     assert!(h.app.shutdown(SHUTDOWN_TIMEOUT));
     let stored = h.app.store().unwrap().load_settings().unwrap().value.unwrap();
     assert_eq!(stored["screen_reading"], false);
+}
+
+#[test]
+fn russian_objectives_require_opt_in_foreground_and_an_unobstructed_list() {
+    let h = harness(
+        Setup {
+            on: false,
+            shipped: true,
+            ..Setup::default()
+        },
+        |s| {
+            s.in_front.store(false, Ordering::SeqCst);
+        },
+    );
+    h.app.start();
+    let mut lines = in_the_riverbank();
+    lines.push(area("19:01:00", "G2_town"));
+    h.feed(&lines);
+    h.app.update_settings(&json!({"language":"ru"})).unwrap();
+    assert!(!h.app.screen_reader_running());
+    h.app
+        .update_settings(&json!({"screen_reading":true}))
+        .unwrap();
+    h.wait_diag(&["screen: on (OCR ru-RU)"]);
+    wait_until("checking foreground or overlap", || {
+        h.screen.calls().iter().any(|c| c == "overlay")
+    });
+    assert!(!h.screen.calls().iter().any(|c| c == "capture objectives"));
+    // This harness starts with the overlay over the right-hand text.
+    h.screen.in_front.store(true, Ordering::SeqCst);
+    h.views.wait_for("covered objective warning", |v| {
+        v.status
+            .as_ref()
+            .is_some_and(|s| s.text.contains("covers the objective list"))
+    });
+    assert!(!h.screen.calls().iter().any(|c| c == "capture objectives"));
+    h.screen.in_front.store(false, Ordering::SeqCst);
+    h.screen.overlay.lock().unwrap().as_mut().unwrap().rect = PixelRect::new(60, 200, 360, 810);
+    h.time_passes(5);
+    assert!(!h.screen.calls().iter().any(|c| c == "capture objectives"));
+    h.screen.in_front.store(true, Ordering::SeqCst);
+    let view = h.views.wait_for("confirmed objectives", |v| v.game_goals);
+    assert_eq!(view.next_up.len(), 1);
+    assert_eq!(
+        view.next_up[0].current_step.as_deref(),
+        Some("Откройте карту пустыни и отправляйтесь в Дешар")
+    );
+    assert!(
+        h.screen
+            .calls()
+            .iter()
+            .filter(|c| *c == "ocr objectives")
+            .count()
+            >= 2
+    );
+    assert!(!h.diag_text().contains(SENTINEL));
+    assert!(!serde_json::to_string(&view).unwrap().contains(SENTINEL));
+    let en = h.app.update_settings(&json!({"language":"en"})).unwrap();
+    assert!(!en.game_goals);
+    assert!(h.app.shutdown(SHUTDOWN_TIMEOUT));
 }
 
 #[test]

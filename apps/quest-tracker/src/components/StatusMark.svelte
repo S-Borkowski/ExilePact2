@@ -15,6 +15,9 @@
   import type { QuestStatus } from '../ipc';
   import { STATUS_ICON, STATUS_LABEL } from '../labels';
   import Icon from './Icon.svelte';
+  import { useTranslation } from '../i18n';
+
+  const t = useTranslation();
 
   let { status, exile = false }: { status: QuestStatus; exile?: boolean } = $props();
   const uid = $props.id();
@@ -24,7 +27,7 @@
 </script>
 
 {#if exile}
-  <span class="status-mark diamond-mark" data-status={status} role="img" aria-label={STATUS_LABEL[status]} title={STATUS_LABEL[status]}>
+  <span class="status-mark diamond-mark" data-status={status} role="img" aria-label={t(STATUS_LABEL[status])} title={t(STATUS_LABEL[status])}>
     <svg class="status-diamond" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       {#if status === 'in_progress'}
         <path d="M12 2 22 12 12 22 2 12Z" fill="none" stroke="#B8C0C5" stroke-width="1.4" />
@@ -52,7 +55,7 @@
   </span>
 {:else}
   <span class="status-mark" data-status={status}>
-    <Icon id={STATUS_ICON[status]} label={STATUS_LABEL[status]} size="16px" />
+    <Icon id={STATUS_ICON[status]} label={t(STATUS_LABEL[status])} size="16px" />
   </span>
 {/if}
 
