@@ -88,3 +88,21 @@ it('shows the in-game objective and count, opens its detail only in edit mode an
   bridge.pushView(fixtureView('panel-next-up', 'play'));
   expect(root.querySelector('.game-goals')).toBeNull();
 });
+
+it.each(['exile', 'claude'] as const)('translates every Next up group in the %s theme', async (theme) => {
+  const view = fixtureView('panel-next-up', 'play');
+  view.settings.theme = theme;
+  view.settings.language = 'ru';
+  view.next_up = (['yes', 'optional', 'no'] as const).map((worth) => ({
+    ...view.next_up[0],
+    id: 'group-' + worth,
+    worth,
+  }));
+  const bridge = fakeBridge(view);
+  rendered = await renderApp(bridge);
+  const { root } = rendered;
+  const headings = () => Array.from(root.querySelectorAll('.group-label'), (el) => el.textContent?.trim());
+  expect(headings()).toEqual(['Важные', 'Дополнительные', 'Низкий приоритет']);
+  bridge.pushView({ ...view, settings: { ...view.settings, language: 'en' } });
+  expect(headings()).toEqual(['Worth it', 'Optional', 'Not worth it']);
+});
