@@ -67,7 +67,7 @@ use qt_screen::{
     BANNER_AREA, BANNER_TEXT, GONE_RUN, HEADING_STRIP, HEADING_WINDOW_MS, MATCH_THRESHOLD,
     MIN_PRESENT,
 };
-use qt_viewmodel::StatusLine;
+use qt_viewmodel::{Language, StatusLine};
 
 use crate::app::{App, Inbound};
 
@@ -127,12 +127,26 @@ pub(crate) struct DemandSnapshot {
     pub deaths: u64,
 }
 
+// Match a local cue for the same original class and voice key. A few
+// lines are still in English in the Russian client.
+fn localized_cue(remark: &qt_engine::Remark, language: Language) -> String {
+    if language.is_english() {
+        return remark.text.clone();
+    }
+    static CUES: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    let cues = CUES.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../locales/ru/voice.json"))
+            .expect("checked Russian voice cues")
+    });
+    cues[&remark.class][&remark.key].as_str().unwrap_or(&remark.text).to_owned()
+}
+
 impl DemandSnapshot {
     /// The engine's screen demand as the reader takes it: each boss's bar,
     /// each NPC's window, each boss's kill remark and each key's remark that
     /// has a text, with the steps they would tick. A `kill_remark` or a
     /// `remark` with no text reads nothing and names no step.
-    pub fn of(engine: &Engine, pid: Option<u32>, deaths: u64) -> DemandSnapshot {
+    pub fn of(engine: &Engine, pid: Option<u32>, deaths: u64, language: Language) -> DemandSnapshot {
         let mut demand = Demand::default();
         let mut steps: Vec<(String, String)> = Vec::new();
         for want in engine.screen_demand() {
@@ -150,9 +164,10 @@ impl DemandSnapshot {
                 ScreenWhat::KillRemark => {
                     let texts: Vec<String> = engine
                         .data()
-                        .remark_texts(&want.name)
-                        .into_iter()
-                        .map(str::to_string)
+                        .remarks
+                        .iter()
+                        .filter(|r| r.boss.as_deref() == Some(want.name.as_str()))
+                        .map(|r| localized_cue(r, language))
                         .collect();
                     if texts.is_empty() {
                         continue;
@@ -167,9 +182,10 @@ impl DemandSnapshot {
                 ScreenWhat::Remark => {
                     let texts: Vec<String> = engine
                         .data()
-                        .key_texts(&want.name)
-                        .into_iter()
-                        .map(str::to_string)
+                        .remarks
+                        .iter()
+                        .filter(|r| r.key == want.name)
+                        .map(|r| localized_cue(r, language))
                         .collect();
                     if texts.is_empty() {
                         continue;
@@ -356,7 +372,7 @@ fn with_backend<R>(
 enum End {
     /// Its stop flag was set.
     Stopped,
-    /// It refused for good (no English OCR) and said so.
+    /// It refused for good (missing OCR language) and said so.
     Refused,
 }
 
@@ -781,6 +797,7 @@ pub(crate) fn run_reader(
     backend: SharedBackend,
     generation: u64,
     stop: Arc<AtomicBool>,
+    language: Language,
 ) {
     let now = app.clock_ms();
     let base_unix_ms = SystemTime::now()
@@ -811,7 +828,7 @@ pub(crate) fn run_reader(
         base_ms: now,
         base_unix_ms,
     };
-    let ended = panic::catch_unwind(AssertUnwindSafe(|| reader.run(&backend)));
+    let ended = panic::catch_unwind(AssertUnwindSafe(|| reader.run(&backend, language)));
     match ended {
         Ok(Ok(End::Stopped)) | Ok(Ok(End::Refused)) => {}
         Ok(Err(e)) => reader.failed(&e.message),
@@ -840,13 +857,13 @@ impl Reader {
         self.base_unix_ms + (at - self.base_ms as i64)
     }
 
-    fn run(&mut self, backend: &SharedBackend) -> Result<End, BackendError> {
+    fn run(&mut self, backend: &SharedBackend, language: Language) -> Result<End, BackendError> {
         // The OCR's language, once, before anything is read.
         let readiness = loop {
             if self.stopped() {
                 return Ok(End::Stopped);
             }
-            if let Some(r) = with_backend(backend, |b| b.ocr_readiness()) {
+            if let Some(r) = with_backend(backend, |b| b.ocr_for_language(language.ocr_tag())) {
                 break r?;
             }
         };
@@ -855,8 +872,17 @@ impl Reader {
                 self.app.diag(&format!("screen: on (OCR {language})"));
             }
             OcrReadiness::NoEnglish => {
-                self.app.diag("screen: refused: no English OCR");
-                self.set_status(Some(StatusLine::warn(NO_ENGLISH_STATUS)));
+                let status = match language {
+                    Language::English => {
+                        self.app.diag("screen: refused: no English OCR");
+                        NO_ENGLISH_STATUS
+                    }
+                    Language::Russian => {
+                        self.app.diag("screen: refused: no Russian OCR");
+                        "Чтение экрана отключено. Установите русский модуль OCR Windows. Чтение журнала продолжится."
+                    }
+                };
+                self.set_status(Some(StatusLine::warn(status)));
                 return Ok(End::Refused);
             }
         }
@@ -1311,6 +1337,27 @@ impl Reader {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn russian_voice_keys_and_class_names_match_the_bundled_data() {
+        let data: qt_engine::QuestData =
+            serde_json::from_str(include_str!("../../../data/quests.json")).unwrap();
+        let cues: serde_json::Value =
+            serde_json::from_str(include_str!("../../../locales/ru/voice.json")).unwrap();
+        for (class, entries) in cues.as_object().unwrap() {
+            for (key, text) in entries.as_object().unwrap() {
+                let remark = data.remarks.iter()
+                    .find(|r| &r.class == class && &r.key == key)
+                    .expect("voice key must still exist for this class");
+                assert_eq!(localized_cue(remark, Language::English), remark.text);
+                assert_eq!(localized_cue(remark, Language::Russian), text.as_str().unwrap());
+                assert!(text.as_str().unwrap().chars().count() >= 12);
+            }
+        }
+        let mut new = data.remarks[0].clone();
+        new.key = "NewRemark".into();
+        assert_eq!(localized_cue(&new, Language::Russian), new.text);
+    }
 
     #[test]
     fn utc_clock_is_hours_minutes_seconds_millis() {
