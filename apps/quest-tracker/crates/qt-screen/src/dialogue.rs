@@ -41,7 +41,7 @@ pub fn is_heading(npc: &str, line: &Line) -> bool {
     let russian = match npc {
         "Renly" => Some("Ренли"),
         "Servi" => Some("Серви"),
-        "Kaimana" => Some("Каимана"),
+        "Kaimana" => Some("Каймана"),
         _ => None,
     };
     std::iter::once(npc).chain(russian).any(|name| {
@@ -242,9 +242,11 @@ mod tests {
 
     #[test]
     fn ru_dialogue_requires_the_right_person_and_banner() {
+        // One OCR substitution in the middle of the real heading.
+        assert!(is_heading("Kaimana", &heading("Каймаиа")));
         for (id, ru) in [
             ("Renly", "Ренли"),
-            ("Kaimana", "Каимана"),
+            ("Kaimana", "Каймана"),
             ("Servi", "Серви"),
         ] {
             let mut t = DialogueTracker::new(id);
