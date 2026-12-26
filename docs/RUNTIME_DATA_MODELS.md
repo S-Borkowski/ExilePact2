@@ -270,6 +270,15 @@ Miller's combat lines were logged with his name as speaker, and the
 character's own shouts and two kill remarks were not logged, while the
 level-up line at the kill was.
 
+### Russian log messages
+
+**Measured on 2026-12-26, client 1.0.1.** Russian level, death, passive
+point and NPC messages can occur alongside the usual English area
+generation records. The area code remains a useful language-independent
+key. NPC text may include grammatical markers before the visible words.
+See the [Russian client log note](quest-tracker/quest-tracker-research.md#russian-client-log)
+for the scope and limits of this observation.
+
 ## Game files (Content.ggpk)
 
 Source: [`docs/quest-tracker/quest-tracker-research.md`](quest-tracker/quest-tracker-research.md)
