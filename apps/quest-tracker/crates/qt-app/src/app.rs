@@ -2144,7 +2144,7 @@ impl App {
             st.engine
                 .data()
                 .quest(quest_id)
-                .map(|q| st.settings.language.source_url(&q.source_url))
+                .map(|q| st.settings.language.source_url(q))
                 .ok_or_else(|| format!("no quest {quest_id:?}"))?
         };
         self.window.open_url(&url).map_err(|e| {
