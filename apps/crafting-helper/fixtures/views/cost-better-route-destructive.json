@@ -513,7 +513,7 @@
       "route_name": "Fracture a target, annul down, then Chaos Orb",
       "status": "active",
       "step": {
-        "on_hit": "On a hit: Perfect Exalted Orb with Omen of Greater Exaltation and Omen of Sinistral Exaltation for #% increased Evasion Rating, +# to maximum Mana or +#% to Lightning Resistance",
+        "on_hit": "On a hit: Perfect Exalted Orb with Omen of Greater Exaltation and Omen of Sinistral Exaltation for #% increased Evasion Rating or +# to maximum Mana",
         "on_miss": "On a miss: the next step is picked from the item after the miss",
         "step": {
           "blocker": null,
@@ -568,7 +568,7 @@
       },
       "odds": "certain",
       "odds_warning": false,
-      "on_hit": "On a hit: Perfect Exalted Orb with Omen of Greater Exaltation and Omen of Sinistral Exaltation for #% increased Evasion Rating, +# to maximum Mana or +#% to Lightning Resistance",
+      "on_hit": "On a hit: Perfect Exalted Orb with Omen of Greater Exaltation and Omen of Sinistral Exaltation for #% increased Evasion Rating or +# to maximum Mana",
       "on_miss": "On a miss: the next step is picked from the item after the miss",
       "route_name": "Fracture a target, annul down, then Chaos Orb",
       "status": "active",

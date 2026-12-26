@@ -1935,7 +1935,7 @@
               "blocker": null,
               "fallback": null,
               "id": "chaos",
-              "instruction": "Chaos Orb on the prefix side for +#% to Fire Resistance, +#% to Cold Resistance or +#% to Lightning Resistance",
+              "instruction": "Chaos Orb until the second flat attack damage prefix is on",
               "note": null,
               "number": 3,
               "odds": "~4.2%",
@@ -1944,11 +1944,7 @@
               "reach": null,
               "risk": null,
               "survival": null,
-              "targets": [
-                "+#% to Fire Resistance",
-                "+#% to Cold Resistance",
-                "+#% to Lightning Resistance"
-              ],
+              "targets": [],
               "tries": null,
               "uses": [
                 "Chaos Orb"

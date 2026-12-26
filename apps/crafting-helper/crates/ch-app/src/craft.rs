@@ -3631,15 +3631,21 @@ fn places_a_target(goal: Goal) -> bool {
 /// The texts of the target modifiers a hit of `step` may place on `item`,
 /// as the planning list writes them; empty for a step that places none. A
 /// last-resort mark and a forge name the targets that wait for the forge
-/// (`StepView::awaits`).
+/// (`StepView::awaits`). An add or a desecration tied to a side with no
+/// bound target names that side's alone: its modifier lands there, while
+/// `StepView::targets` holds both sides'.
 pub fn step_targets(step: &StepView, item: &Item) -> Vec<String> {
     let texts = match step.goal {
         Goal::LastResort | Goal::Forge => &step.awaits,
         goal if places_a_target(goal) => &step.targets,
         _ => return Vec::new(),
     };
+    let tied = step.side.filter(|_| {
+        step.target.is_none() && matches!(step.goal, Goal::AddWanted | Goal::Desecrate)
+    });
     texts
         .iter()
+        .filter(|id| tied.is_none_or(|side| target_kind(item, id).is_none_or(|k| k == side)))
         .map(|id| mod_text_of(item, id))
         .collect()
 }

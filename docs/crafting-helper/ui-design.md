@@ -656,7 +656,9 @@ then:
   come twice); each step shows its instruction (Rust's, naming the
   step's target modifiers, § "Rust-produced copy"), a "Targets" line with
   the target modifiers a hit of the step may place (left out for a step
-  that places none, such as a quality or removal step), a "Uses" line with
+  that places none, such as a quality or removal step; on a slam or a
+  desecration tied to one side, that side's targets alone, after 1.0.7), a
+  "Uses" line with
   the currency and omen names, its odds as sent (`~14% (9000 of 63700
   weight, pre-1.0 weights from poe2db fetched 2026-12-24)`, a reveal's
   estimate `~12% (an estimate: …; rests on the not-established …)` since
