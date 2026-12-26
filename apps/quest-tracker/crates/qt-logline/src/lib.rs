@@ -15,6 +15,8 @@
 //! gives the same result, so the tailer, the engine and the replay CLI can
 //! call it from anywhere.
 
+mod russian;
+
 use std::collections::HashSet;
 use std::fmt;
 use std::sync::OnceLock;
@@ -400,6 +402,9 @@ fn parse_message(message: &str, allow: &Allowlist) -> Option<EventKind> {
         });
     }
     let (speaker, text) = message.split_once(": ")?;
+    if !speaker.is_ascii() && !allow.is_npc(speaker) {
+        return russian::npc(speaker, text, allow);
+    }
     if allow.is_npc(speaker) {
         return Some(EventKind::NpcLine {
             speaker: speaker.to_string(),
@@ -411,6 +416,11 @@ fn parse_message(message: &str, allow: &Allowlist) -> Option<EventKind> {
 
 /// The game's own notices, written after a `: ` with no speaker.
 fn parse_system_message(message: &str) -> Option<EventKind> {
+    if !message.is_ascii() {
+        if let Some(event) = russian::system(message) {
+            return Some(event);
+        }
+    }
     let p = patterns();
     if let Some(c) = p.points.captures(message) {
         let pool = if c.get(2).is_some() {
