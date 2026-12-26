@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "game_version": "1.0.0",
-  "poe2db_fetched": "2026-12-11",
+  "poe2db_fetched": "2026-12-26",
   "source": "https://poe2db.tw/us/Quest",
-  "source_note": "Quest data from poe2db (poe2db.tw; its wiki content is CC BY-NC-SA 3.0); quest names, step text, NPC names and reward text are game text by Grinding Gear Games, quoted under the owner's 2026-10-24 decision. Signals were measured against one player's Client.txt (client 4.3.0 to 4.5.3); the Act 5 and Act 6 areas and signals, and the done gates that stand in for the reward lines the 1.0 client no longer logs, on the same player's log from client 1.0.0 (2026-12-13). The Duelist's and the Shadow's remark texts and the class and ascendancy names are short game text as well, the remark texts read from the game's own text tables (client 1.0.0), since poe2db's pages for those two classes carry none. The find-it tips added in 0.2.0 paraphrase, in our own words, the Visual Cue notes of the community Path of Exile 2 leveling guides for Acts 1 to 3 (https://domistae.github.io/poe2-leveling/poe2_act1_guide.html, https://domistae.github.io/poe2-leveling/poe2_act2_guide.html and https://domistae.github.io/poe2-leveling/poe2_act3_guide.html, fetched 2026-10-30).",
+  "source_note": "Quest data from poe2db (poe2db.tw; its wiki content is CC BY-NC-SA 3.0); quest names, step text, NPC names and reward text are game text by Grinding Gear Games, quoted under the owner's 2026-10-24 decision. Signals were measured against one player's Client.txt (client 4.3.0 to 4.5.3); the Act 5 and Act 6 areas and signals, and the done gates that stand in for the reward lines the 1.0 client no longer logs, on the same player's log from client 1.0.0 (2026-12-13). The Duelist's and the Shadow's remark texts and the class and ascendancy names are short game text as well, the remark texts read from the game's own text tables (client 1.0.0), since poe2db's pages for those two classes carry none. The find-it tips added in 0.2.0 paraphrase, in our own words, the Visual Cue notes of the community Path of Exile 2 leveling guides for Acts 1 to 3 (https://domistae.github.io/poe2-leveling/poe2_act1_guide.html, https://domistae.github.io/poe2-leveling/poe2_act2_guide.html and https://domistae.github.io/poe2-leveling/poe2_act3_guide.html, fetched 2026-10-30). The 2026-12-26 update adds the later act tables on The Trail of Corruption and A Call to Arms. The two Abyss area codes were observed on client 1.0.1.",
   "npcs": [
     "The Bloated Miller",
     "The Rust King",
@@ -661,6 +661,16 @@
     "G6_town": {
       "name": "All That Remains",
       "act": 6,
+      "evidence": "measured"
+    },
+    "Abyss_Intro": {
+      "name": "Lightless Passage",
+      "act": 2,
+      "evidence": "measured"
+    },
+    "Abyss_Hub": {
+      "name": "The Well of Souls",
+      "act": 2,
       "evidence": "measured"
     }
   },
@@ -4031,8 +4041,8 @@
       "giver": null,
       "zones": [
         "G2_5_1",
-        "Lightless Passage",
-        "The Well of Souls"
+        "Abyss_Intro",
+        "Abyss_Hub"
       ],
       "rewards": [
         {
@@ -4059,7 +4069,12 @@
           "id": "step-2",
           "title": "Enter Lightless Passage",
           "text": "Enter Lightless Passage.",
-          "signals": []
+          "signals": [
+            {
+              "kind": "area",
+              "code": "Abyss_Intro"
+            }
+          ]
         },
         {
           "id": "step-3",
@@ -4071,7 +4086,12 @@
           "id": "step-4",
           "title": "Enter the Well of Souls",
           "text": "Enter the Well of Souls.",
-          "signals": []
+          "signals": [
+            {
+              "kind": "area",
+              "code": "Abyss_Hub"
+            }
+          ]
         },
         {
           "id": "step-5",
@@ -4472,6 +4492,641 @@
       "fetched": "2026-12-11",
       "notes": "Done (inferred), a 1.0 workaround: the 1.0 client logs no reward line and the Sisters have no voiced line, so the quest finishes on Jamanra's line in The Spires of Deshar (G2_9_2), \"You are relentless... But that makes you predictable.\" (measured on the owner's 1.0 log, 2026-12-13; before 1.0 the +10% to Lightning Resistance line came 1.4 to 3.6 minutes before it, in 4 of 4 runs). His line is a later event, not the shrine's own: a player who passed the shrine by sees the quest done, and it can show done before the reward is taken. Listed in poe2db's community table of permanent rewards, not as a quest page.",
       "done_inferred": true
+    },
+    {
+      "id": "the-trail-of-corruption-act-2",
+      "name": "The Trail of Corruption",
+      "act": 2,
+      "poe2db_type": "Normal",
+      "giver": "Sekhema Asala",
+      "zones": [
+        "G2_town",
+        "G2_10_1",
+        "G2_10_2",
+        "G2_2",
+        "G2_3",
+        "G2_3a",
+        "G2_4_1",
+        "G2_5_1",
+        "G2_6",
+        "G2_8",
+        "G2_9_1",
+        "G2_9_2",
+        "G2_12_1",
+        "G2_12_2"
+      ],
+      "rewards": [
+        {
+          "category": "story",
+          "text": "Story progress"
+        }
+      ],
+      "worth": "yes",
+      "worth_reason": "Main campaign, Act II.",
+      "steps": [
+        {
+          "id": "step-1",
+          "title": "Speak to the Hooded One",
+          "text": "You have boarded the Ardura Caravan. Speak to the Hooded One for information on what your next move should be.",
+          "signals": []
+        },
+        {
+          "id": "step-2",
+          "title": "Speak to the Sekhema",
+          "text": "The Hooded One believes the Ardura will aid in the pursuit of the Seed of Corruption. Speak with the Sekhema to request their support.",
+          "signals": []
+        },
+        {
+          "id": "step-3",
+          "title": "Consult with Asala",
+          "text": "Consult with Asala to learn more about the Beast.",
+          "signals": []
+        },
+        {
+          "id": "step-4",
+          "title": "Investigate areas of Corruption",
+          "text": "Scouts have reported Corruption in two areas. Use the Desert Map to travel to either in search of the Beast.",
+          "signals": []
+        },
+        {
+          "id": "step-5",
+          "title": "Talk to Asala",
+          "text": "The Halani Gates are unexpectedly closed. Ask Asala what to do next.",
+          "signals": []
+        },
+        {
+          "id": "step-6",
+          "title": "Use the Desert Map to travel to Mawdun Quarry",
+          "text": "Use the Desert Map to travel to Mawdun Quarry in search of the Faridun, who may have closed the Halani Gates.",
+          "signals": [
+            {
+              "kind": "area",
+              "code": "G2_10_1"
+            }
+          ]
+        },
+        {
+          "id": "step-7",
+          "title": "Explore the area",
+          "text": "Explore Mawdun Quarry in your search for the Beast.",
+          "signals": []
+        },
+        {
+          "id": "step-8",
+          "title": "Enter Mawdun Mine",
+          "text": "Enter Mawdun Mine and continue your search for the Beast.",
+          "signals": [
+            {
+              "kind": "area",
+              "code": "G2_10_2"
+            }
+          ]
+        },
+        {
+          "id": "step-9",
+          "title": "Investigate Mawdun Mine",
+          "text": "You have discovered a foundry run by the Faridun, which now seems to be abandoned. Investigate it.",
+          "signals": []
+        },
+        {
+          "id": "step-10",
+          "title": "Defeat Rudja, Dread Engineer",
+          "text": "Destroy Rudja, Dread Engineer.",
+          "signals": []
+        },
+        {
+          "id": "step-11",
+          "title": "Talk to the Defector",
+          "text": "You have found a Faridun defector. Question her.",
+          "signals": []
+        },
+        {
+          "id": "step-12",
+          "title": "Return to the Caravan with the Defector",
+          "text": "Return to town and find Asala at the lead cart to question the Defector about Jamanra, the Risen King's destinations.",
+          "signals": []
+        },
+        {
+          "id": "step-13",
+          "title": "Use the Desert Map to travel to the Halani Gates",
+          "text": "Use the Desert Map to travel to the Halani Gates.",
+          "signals": [
+            {
+              "kind": "area",
+              "code": "G2_3"
+            }
+          ]
+        },
+        {
+          "id": "step-14",
+          "title": "Talk to Risu about the closed Gates",
+          "text": "Return to town and talk to Risu about the locked Halani Gates.",
+          "signals": []
+        },
+        {
+          "id": "step-15",
+          "title": "Talk to Asala about Risu's information",
+          "text": "Talk to Asala about Risu's information.",
+          "signals": []
+        },
+        {
+          "id": "step-16",
+          "title": "Use the Desert Map to travel to Traitor's Passage",
+          "text": "Use the Desert Map to travel to Traitor's Passage.",
+          "signals": [
+            {
+              "kind": "area",
+              "code": "G2_2"
+            }
+          ]
+        },
+        {
+          "id": "step-17",
+          "title": "Ascend Traitor's Passage",
+          "text": "Risu, a defector of the Faridun, has informed you of a way to the top of the gates. Ascend Traitor's Passage to reach them.",
+          "signals": [
+            {
+              "kind": "area",
+              "code": "G2_3a"
+            }
+          ]
+        },
+        {
+          "id": "step-18",
+          "title": "Assist Asala in opening the Gates",
+          "text": "The Ardura Maraketh have run into some trouble. Assist Sekhema Asala in fighting the enemy and opening the Gates.",
+          "signals": []
+        },
+        {
+          "id": "step-19",
+          "title": "Open the second Gate",
+          "text": "The Ardura Maraketh have run into some trouble. Assist Sekhema Asala in fighting the enemy and opening the Gates.",
+          "signals": []
+        },
+        {
+          "id": "step-20",
+          "title": "Open the third Gate",
+          "text": "The Ardura Maraketh have run into some trouble. Assist Sekhema Asala in fighting the enemy and opening the Gates.",
+          "signals": []
+        },
+        {
+          "id": "step-21",
+          "title": "Press on with Asala",
+          "text": "The third Gate mechanism has been destroyed. Fight your way forward.",
+          "signals": [
+            {
+              "kind": "npc",
+              "speaker": "Jamanra, the Risen King",
+              "area": "G2_3"
+            }
+          ]
+        },
+        {
+          "id": "step-22",
+          "title": "Defeat Jamanra, the Risen King",
+          "text": "A Corrupted leader known as Jamanra, the Risen King has united the Faridun and attacked the Maraketh. Help Asala defeat him.",
+          "signals": []
+        },
+        {
+          "id": "step-23",
+          "title": "Return to the Caravan",
+          "text": "You have found a desert sandstorm that is blocking the path forward. Return to the caravan and speak to Zarka to find out how to proceed.",
+          "signals": []
+        },
+        {
+          "id": "step-24",
+          "title": "Speak to Asala",
+          "text": "Zarka has determined that only recreating the Horn of the Vastiri will serve to dispel Jamanra, the Risen King's sandstorm. Speak to Asala to learn about Orbala's footsteps.",
+          "signals": []
+        },
+        {
+          "id": "step-25",
+          "title": "Recreate the Horn of the Vastiri",
+          "text": "Zarka has determined that only recreating the Horn of the Vastiri will serve to dispel Jamanra, the Risen King's sandstorm. Retrace the legendary Orbala's footsteps to make a Horn of your own.",
+          "signals": []
+        },
+        {
+          "id": "step-26",
+          "title": "Take the Horn of the Vastiri",
+          "text": "You have provided everything required to recreate the Horn of the Vastiri. Speak to Zarka to obtain it.",
+          "signals": []
+        },
+        {
+          "id": "step-27",
+          "title": "Use the Desert Map to return to the Sandstorm",
+          "text": "You and Zarka have recreated the Horn of the Vastiri. Use the Desert Map to return to the Sandstorm to dispel it.",
+          "signals": []
+        },
+        {
+          "id": "step-28",
+          "title": "Use the Horn of the Vastiri",
+          "text": "You have returned to the Sandstorm. Use the Horn of the Vastiri to dispel it.",
+          "signals": []
+        },
+        {
+          "id": "step-29",
+          "title": "Speak to Asala",
+          "text": "You have sounded the Horn of the Vastiri and dispelled Jamanra, the Risen King's sandstorm. Speak to Asala.",
+          "signals": []
+        },
+        {
+          "id": "step-30",
+          "title": "Use the Desert Map to travel to Deshar",
+          "text": "The Faridun may already be feeding the Honoured Dead at the Maraketh Burial Spires to the Beast. Use the Desert Map to travel there and confront them.",
+          "signals": [
+            {
+              "kind": "area",
+              "code": "G2_8"
+            }
+          ]
+        },
+        {
+          "id": "step-31",
+          "title": "Ascend Deshar",
+          "text": "The Faridun may already be feeding the Honoured Dead to the Beast. Ascend Deshar and confront them.",
+          "signals": [
+            {
+              "kind": "area",
+              "code": "G2_9_1"
+            }
+          ]
+        },
+        {
+          "id": "step-32",
+          "title": "Travel through the Path of Mourning",
+          "text": "The Faridun may already be feeding the Honoured Dead to the Beast. Travel through the Path of Mourning and confront them.",
+          "signals": [
+            {
+              "kind": "area",
+              "code": "G2_9_2"
+            }
+          ]
+        },
+        {
+          "id": "step-33",
+          "title": "Defeat Jamanra, the Abomination",
+          "text": "The Faridun are atop Deshar. Find their King and confront him.",
+          "signals": []
+        },
+        {
+          "id": "step-34",
+          "title": "Defeat Jamanra, the Abomination",
+          "text": "Defeat Jamanra, the Abomination atop Deshar.",
+          "signals": []
+        },
+        {
+          "id": "step-35",
+          "title": "Defeat Tor Gul, the Defiler",
+          "text": "The Faridun have escaped with the Beast. Defeat Tor Gul, the Defiler, so that you may continue pursuing them.",
+          "signals": []
+        },
+        {
+          "id": "step-36",
+          "title": "Speak to Asala",
+          "text": "The Ardura have finally caught up to the Faridun. Speak to Asala to learn about the final battle.",
+          "signals": []
+        },
+        {
+          "id": "step-37",
+          "title": "Use the Desert Map to travel to the Dreadnought",
+          "text": "Use the Desert Map to travel to the Dreadnought.",
+          "signals": [
+            {
+              "kind": "area",
+              "code": "G2_12"
+            },
+            {
+              "kind": "area",
+              "code": "G2_12_1"
+            }
+          ]
+        },
+        {
+          "id": "step-38",
+          "title": "Fight your way to the Throne",
+          "text": "According to Risu, the Beast is kept in a cage behind Jamanra, the Abomination's throne. Fight your way there.",
+          "signals": [
+            {
+              "kind": "area",
+              "code": "G2_12_2"
+            }
+          ]
+        },
+        {
+          "id": "step-39",
+          "title": "Defeat Jamanra, the Abomination",
+          "text": "Defeat Jamanra, the Abomination in combat.",
+          "signals": []
+        },
+        {
+          "id": "step-40",
+          "title": "Speak to the Hooded One in the Shrine to the Northwest",
+          "text": "The Countess escaped with the Beast once again. Speak to the Hooded One for further clarity on what to do next. He can be found in a shrine to the northwest of the caravan, that you must travel to on foot.",
+          "signals": []
+        },
+        {
+          "id": "step-41",
+          "title": "Head down a ramp northwest of the Caravan's midpoint",
+          "text": "The Countess escaped with the Beast once again. Speak to the Hooded One for further clarity on what to do next. He can be found in a shrine to the northwest of the caravan, that you must travel to on foot.",
+          "signals": []
+        },
+        {
+          "id": "step-42",
+          "title": "Talk to Asala to travel south to the Sandswept Marsh",
+          "text": "The lost empire of the Vaal may hold ancient knowledge that will aid in containing the Beast. Talk to Asala to travel south. The Maraketh will bring you to the Sandswept Marsh.",
+          "signals": []
+        }
+      ],
+      "unlock": [
+        {
+          "kind": "area",
+          "code": "G2_town"
+        }
+      ],
+      "done": [
+        {
+          "kind": "area",
+          "code": "G3_town"
+        },
+        {
+          "kind": "area",
+          "code": "G3_1"
+        }
+      ],
+      "window_closes": [],
+      "detection": "auto",
+      "evidence": "measured",
+      "source_url": "https://poe2db.tw/us/The_Trail_of_Corruption",
+      "fetched": "2026-12-26",
+      "notes": "Act 2 table on the shared page. Done (inferred) on entering Act 3. An objective in the journal names what to do next.",
+      "done_inferred": true
+    },
+    {
+      "id": "a-call-to-arms-act-2",
+      "name": "A Call to Arms",
+      "act": 2,
+      "poe2db_type": "Normal",
+      "giver": "Varric",
+      "zones": [
+        "G2_town"
+      ],
+      "rewards": [
+        {
+          "category": "story",
+          "text": "No reward listed"
+        }
+      ],
+      "worth": "yes",
+      "worth_reason": "Track the campaign with Varric in this act.",
+      "steps": [
+        {
+          "id": "step-1",
+          "title": "Speak to Varric in the Ardura Caravan",
+          "text": "Speak to Varric in the Ardura Caravan.",
+          "signals": []
+        },
+        {
+          "id": "step-2",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-3",
+          "title": "Gather Supplies",
+          "text": "Another battle awaits. Gather Supplies and then speak to Varric to travel to the Bandit Caravan.",
+          "signals": []
+        },
+        {
+          "id": "step-4",
+          "title": "Make your Battle Preparations",
+          "text": "Make your Battle Preparations.",
+          "signals": []
+        },
+        {
+          "id": "step-5",
+          "title": "Defeat the enemy Troops",
+          "text": "Defeat the enemy Troops.",
+          "signals": []
+        },
+        {
+          "id": "step-6",
+          "title": "Defeat the Enemy Commander",
+          "text": "Defeat the Enemy Commander.",
+          "signals": []
+        },
+        {
+          "id": "step-7",
+          "title": "Defeat Drakkan, Faridun Dekhari",
+          "text": "Defeat Drakkan, Faridun Dekhari.",
+          "signals": []
+        },
+        {
+          "id": "step-8",
+          "title": "Speak to Varric in the Ardura Caravan",
+          "text": "Speak to Varric in the Ardura Caravan.",
+          "signals": []
+        },
+        {
+          "id": "step-9",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-10",
+          "title": "Pick up the Bandit Key",
+          "text": "Pick up the Bandit Key.",
+          "signals": []
+        },
+        {
+          "id": "step-11",
+          "title": "Use the Bandit Key",
+          "text": "Use the Bandit Key to loot the Treasury.",
+          "signals": []
+        },
+        {
+          "id": "step-12",
+          "title": "Loot the Treasury",
+          "text": "Loot the Treasury.",
+          "signals": []
+        },
+        {
+          "id": "step-13",
+          "title": "Gather Supplies",
+          "text": "Another battle awaits. Gather Supplies and then speak to Varric to travel to the Fortified Gate.",
+          "signals": []
+        },
+        {
+          "id": "step-14",
+          "title": "Make your Battle Preparations",
+          "text": "Make your Battle Preparations.",
+          "signals": []
+        },
+        {
+          "id": "step-15",
+          "title": "Defeat the enemy Troops",
+          "text": "Defeat the enemy Troops.",
+          "signals": []
+        },
+        {
+          "id": "step-16",
+          "title": "Defeat the Enemy Commander",
+          "text": "Defeat the Enemy Commander.",
+          "signals": []
+        },
+        {
+          "id": "step-17",
+          "title": "Defeat Vornas, the Fell Flame",
+          "text": "Defeat Vornas, the Fell Flame.",
+          "signals": []
+        },
+        {
+          "id": "step-18",
+          "title": "Speak to Varric in the Ardura Caravan",
+          "text": "Speak to Varric in the Ardura Caravan.",
+          "signals": []
+        },
+        {
+          "id": "step-19",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-20",
+          "title": "Pick up the Gate Key",
+          "text": "Pick up the Gate Key.",
+          "signals": []
+        },
+        {
+          "id": "step-21",
+          "title": "Use the Gate Key",
+          "text": "Use the Gate Key to loot the Treasury.",
+          "signals": []
+        },
+        {
+          "id": "step-22",
+          "title": "Loot the Treasury",
+          "text": "Loot the Treasury.",
+          "signals": []
+        },
+        {
+          "id": "step-23",
+          "title": "Gather Supplies",
+          "text": "Another battle awaits. Gather Supplies and then speak to Varric to travel to the Sacred Temple.",
+          "signals": []
+        },
+        {
+          "id": "step-24",
+          "title": "Make your Battle Preparations",
+          "text": "Make your Battle Preparations.",
+          "signals": []
+        },
+        {
+          "id": "step-25",
+          "title": "Defeat the enemy Troops",
+          "text": "Defeat the enemy Troops.",
+          "signals": []
+        },
+        {
+          "id": "step-26",
+          "title": "Defeat the Enemy Commander",
+          "text": "Defeat the Enemy Commander.",
+          "signals": []
+        },
+        {
+          "id": "step-27",
+          "title": "Speak to Varric in the Ardura Caravan",
+          "text": "Speak to Varric in the Ardura Caravan.",
+          "signals": []
+        },
+        {
+          "id": "step-28",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-29",
+          "title": "Loot the Reward Chests",
+          "text": "Loot the Reward Chests.",
+          "signals": []
+        },
+        {
+          "id": "step-30",
+          "title": "Gather Supplies",
+          "text": "Another battle awaits. Gather Supplies and then speak to Varric to travel to the Arid Reservoir.",
+          "signals": []
+        },
+        {
+          "id": "step-31",
+          "title": "Make your Battle Preparations",
+          "text": "Make your Battle Preparations.",
+          "signals": []
+        },
+        {
+          "id": "step-32",
+          "title": "Defeat the enemy Troops",
+          "text": "Defeat the enemy Troops.",
+          "signals": []
+        },
+        {
+          "id": "step-33",
+          "title": "Defeat the Enemy Commander",
+          "text": "Defeat the Enemy Commander.",
+          "signals": []
+        },
+        {
+          "id": "step-34",
+          "title": "Defeat Azmadi, the Faridun Prince",
+          "text": "Defeat Azmadi, the Faridun Prince.",
+          "signals": []
+        },
+        {
+          "id": "step-35",
+          "title": "Quest Complete",
+          "text": "Quest Complete - The sands of the Vastiri shall carry word of your army.",
+          "signals": []
+        },
+        {
+          "id": "step-36",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-37",
+          "title": "Pick up the Reservoir Key",
+          "text": "Pick up the Reservoir Key.",
+          "signals": []
+        },
+        {
+          "id": "step-38",
+          "title": "Use the Reservoir Key",
+          "text": "Use the Reservoir Key to loot the Treasury.",
+          "signals": []
+        },
+        {
+          "id": "step-39",
+          "title": "Loot the Treasury",
+          "text": "Loot the Treasury.",
+          "signals": []
+        }
+      ],
+      "unlock": [
+        {
+          "kind": "area",
+          "code": "G2_town"
+        }
+      ],
+      "done": [],
+      "window_closes": [],
+      "detection": "partial",
+      "evidence": "static",
+      "source_url": "https://poe2db.tw/us/A_Call_to_Arms",
+      "fetched": "2026-12-26",
+      "notes": "Act 2 table on the shared page. Town entry makes this chain available. The log alone cannot tell which expedition Varric offers or confirm its completion."
     },
     {
       "id": "legacy-of-the-vaal",
@@ -5958,6 +6613,147 @@
       "source_url": "https://poe2db.tw/us/Quest",
       "fetched": "2026-12-11",
       "notes": "Done on the passive points line in Aggorat. Listed in poe2db's community table of permanent rewards, not as a quest page."
+    },
+    {
+      "id": "a-call-to-arms-act-3",
+      "name": "A Call to Arms",
+      "act": 3,
+      "poe2db_type": "Normal",
+      "giver": "Varric",
+      "zones": [
+        "G3_town"
+      ],
+      "rewards": [
+        {
+          "category": "story",
+          "text": "No reward listed"
+        }
+      ],
+      "worth": "yes",
+      "worth_reason": "Track the campaign with Varric in this act.",
+      "steps": [
+        {
+          "id": "step-1",
+          "title": "Speak to Varric in the Ziggurat Encampment",
+          "text": "Speak to Varric in the Ziggurat Encampment.",
+          "signals": []
+        },
+        {
+          "id": "step-2",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-3",
+          "title": "Gather Supplies",
+          "text": "Another battle awaits. Gather Supplies and then speak to Varric to travel to the Imperilled Encampment.",
+          "signals": []
+        },
+        {
+          "id": "step-4",
+          "title": "Make your Battle Preparations",
+          "text": "Make your Battle Preparations.",
+          "signals": []
+        },
+        {
+          "id": "step-5",
+          "title": "Defeat the enemy Troops",
+          "text": "Defeat the enemy Troops.",
+          "signals": []
+        },
+        {
+          "id": "step-6",
+          "title": "Speak to Varric in the Ziggurat Encampment",
+          "text": "Speak to Varric in the Ziggurat Encampment.",
+          "signals": []
+        },
+        {
+          "id": "step-7",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-8",
+          "title": "Loot the Reward Chests",
+          "text": "Loot the Reward Chests.",
+          "signals": []
+        },
+        {
+          "id": "step-9",
+          "title": "Gather Supplies",
+          "text": "Another battle awaits. Gather Supplies and then speak to Varric to travel to the Azak Village.",
+          "signals": []
+        },
+        {
+          "id": "step-10",
+          "title": "Make your Battle Preparations",
+          "text": "Make your Battle Preparations.",
+          "signals": []
+        },
+        {
+          "id": "step-11",
+          "title": "Defeat the enemy Troops",
+          "text": "Defeat the enemy Troops.",
+          "signals": []
+        },
+        {
+          "id": "step-12",
+          "title": "Defeat the Enemy Commander",
+          "text": "Defeat the Enemy Commander.",
+          "signals": []
+        },
+        {
+          "id": "step-13",
+          "title": "Defeat the Enemy Commanders",
+          "text": "Defeat Ixlitzi, the Blood Drinker and Jikatzi, the Flesh Tearer.",
+          "signals": []
+        },
+        {
+          "id": "step-14",
+          "title": "Quest Complete",
+          "text": "Quest Complete - The jungle trembles as your army marches on.",
+          "signals": []
+        },
+        {
+          "id": "step-15",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-16",
+          "title": "Pick up the Azak Key",
+          "text": "Pick up the Azak Key.",
+          "signals": []
+        },
+        {
+          "id": "step-17",
+          "title": "Use the Azak Key",
+          "text": "Use the Azak Key to loot the Treasury.",
+          "signals": []
+        },
+        {
+          "id": "step-18",
+          "title": "Loot the Treasury",
+          "text": "Loot the Treasury.",
+          "signals": []
+        }
+      ],
+      "unlock": [
+        {
+          "kind": "area",
+          "code": "G3_town"
+        }
+      ],
+      "done": [],
+      "window_closes": [],
+      "detection": "partial",
+      "evidence": "static",
+      "source_url": "https://poe2db.tw/us/A_Call_to_Arms",
+      "fetched": "2026-12-26",
+      "notes": "Act 3 table on the shared page. Town entry makes this chain available. The log alone cannot tell which expedition Varric offers or confirm its completion."
     },
     {
       "id": "the-runeseeker",
@@ -8829,6 +9625,105 @@
       "done_inferred": true
     },
     {
+      "id": "a-call-to-arms-act-4",
+      "name": "A Call to Arms",
+      "act": 4,
+      "poe2db_type": "Normal",
+      "giver": "Varric",
+      "zones": [
+        "G4_town"
+      ],
+      "rewards": [
+        {
+          "category": "story",
+          "text": "No reward listed"
+        }
+      ],
+      "worth": "yes",
+      "worth_reason": "Track the campaign with Varric in this act.",
+      "steps": [
+        {
+          "id": "step-1",
+          "title": "Speak to Varric in Kingsmarch",
+          "text": "Speak to Varric in Kingsmarch.",
+          "signals": []
+        },
+        {
+          "id": "step-2",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-3",
+          "title": "Gather Supplies",
+          "text": "Another battle awaits. Gather Supplies and then speak to Varric to travel to the Lost Men Ritual Site.",
+          "signals": []
+        },
+        {
+          "id": "step-4",
+          "title": "Make your Battle Preparations",
+          "text": "Make your Battle Preparations.",
+          "signals": []
+        },
+        {
+          "id": "step-5",
+          "title": "Defeat the enemy Troops",
+          "text": "Defeat the enemy Troops.",
+          "signals": []
+        },
+        {
+          "id": "step-6",
+          "title": "Defeat the Enemy Commander",
+          "text": "Defeat the Enemy Commander.",
+          "signals": []
+        },
+        {
+          "id": "step-7",
+          "title": "Defeat Tek Bor Gug, the Bonemancer",
+          "text": "Defeat Tek Bor Gug, the Bonemancer.",
+          "signals": []
+        },
+        {
+          "id": "step-8",
+          "title": "Quest Complete",
+          "text": "Quest Complete - The isles shall know the strength of your army.",
+          "signals": []
+        },
+        {
+          "id": "step-9",
+          "title": "Pick up the Lost Men Key",
+          "text": "Pick up the Lost Men Key.",
+          "signals": []
+        },
+        {
+          "id": "step-10",
+          "title": "Use the Lost Men Key",
+          "text": "Use the Lost Men Key to loot the Treasury.",
+          "signals": []
+        },
+        {
+          "id": "step-11",
+          "title": "Loot the Treasury",
+          "text": "Loot the Treasury.",
+          "signals": []
+        }
+      ],
+      "unlock": [
+        {
+          "kind": "area",
+          "code": "G4_town"
+        }
+      ],
+      "done": [],
+      "window_closes": [],
+      "detection": "partial",
+      "evidence": "static",
+      "source_url": "https://poe2db.tw/us/A_Call_to_Arms",
+      "fetched": "2026-12-26",
+      "notes": "Act 4 table on the shared page. Town entry makes this chain available. The log alone cannot tell which expedition Varric offers or confirm its completion."
+    },
+    {
       "id": "the-siege-of-oriath",
       "name": "The Siege of Oriath",
       "act": 5,
@@ -10621,6 +11516,171 @@
       "source_url": "https://poe2db.tw/us/Trarthan_Gladiator",
       "fetched": "2026-12-11",
       "notes": "No signal established: the owner's 1.0 log shows none for this quest (not observed, 2026-12-13) and poe2db lists no area for it, so tick it by hand. Shown once Siege of Oriath is done, on entering Oriath Harbour."
+    },
+    {
+      "id": "a-call-to-arms-act-5",
+      "name": "A Call to Arms",
+      "act": 5,
+      "poe2db_type": "Normal",
+      "giver": "Varric",
+      "zones": [
+        "G5_town"
+      ],
+      "rewards": [
+        {
+          "category": "story",
+          "text": "No reward listed"
+        }
+      ],
+      "worth": "yes",
+      "worth_reason": "Track the campaign with Varric in this act.",
+      "steps": [
+        {
+          "id": "step-1",
+          "title": "Speak to Varric in The Hideaway",
+          "text": "Speak to Varric in The Hideaway.",
+          "signals": []
+        },
+        {
+          "id": "step-2",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-3",
+          "title": "Gather Supplies",
+          "text": "Another battle awaits. Gather Supplies and then speak to Varric to travel to the Enslavement Quarry.",
+          "signals": []
+        },
+        {
+          "id": "step-4",
+          "title": "Make your Battle Preparations",
+          "text": "Make your Battle Preparations.",
+          "signals": []
+        },
+        {
+          "id": "step-5",
+          "title": "Defeat the enemy Troops",
+          "text": "Defeat the enemy Troops.",
+          "signals": []
+        },
+        {
+          "id": "step-6",
+          "title": "Defeat the Enemy Commander",
+          "text": "Defeat the Enemy Commander.",
+          "signals": []
+        },
+        {
+          "id": "step-7",
+          "title": "Defeat Valen, the Dread Carnifex",
+          "text": "Defeat Valen, the Dread Carnifex.",
+          "signals": []
+        },
+        {
+          "id": "step-8",
+          "title": "Speak to Varric in The Hideaway",
+          "text": "Speak to Varric in The Hideaway.",
+          "signals": []
+        },
+        {
+          "id": "step-9",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-10",
+          "title": "Pick up the Quarry Key",
+          "text": "Pick up the Quarry Key.",
+          "signals": []
+        },
+        {
+          "id": "step-11",
+          "title": "Use the Quarry Key",
+          "text": "Use the Quarry Key to loot the Treasury.",
+          "signals": []
+        },
+        {
+          "id": "step-12",
+          "title": "Loot the Treasury",
+          "text": "Loot the Treasury.",
+          "signals": []
+        },
+        {
+          "id": "step-13",
+          "title": "Gather Supplies",
+          "text": "Another battle awaits. Gather Supplies and then speak to Varric to travel to the Twilight Watchtower.",
+          "signals": []
+        },
+        {
+          "id": "step-14",
+          "title": "Make your Battle Preparations",
+          "text": "Make your Battle Preparations.",
+          "signals": []
+        },
+        {
+          "id": "step-15",
+          "title": "Defeat the enemy Troops",
+          "text": "Defeat the enemy Troops.",
+          "signals": []
+        },
+        {
+          "id": "step-16",
+          "title": "Defeat the Enemy Commander",
+          "text": "Defeat the Enemy Commander.",
+          "signals": []
+        },
+        {
+          "id": "step-17",
+          "title": "Defeat Pruvius, the Unbroken",
+          "text": "Defeat Pruvius, the Unbroken.",
+          "signals": []
+        },
+        {
+          "id": "step-18",
+          "title": "Quest Complete",
+          "text": "Quest Complete - The Order cannot withstand your army's might.",
+          "signals": []
+        },
+        {
+          "id": "step-19",
+          "title": "Speak to Varric",
+          "text": "Speak to Varric.",
+          "signals": []
+        },
+        {
+          "id": "step-20",
+          "title": "Pick up the Watchtower Key",
+          "text": "Pick up the Watchtower Key.",
+          "signals": []
+        },
+        {
+          "id": "step-21",
+          "title": "Use the Watchtower Key",
+          "text": "Use the Watchtower Key to loot the Treasury.",
+          "signals": []
+        },
+        {
+          "id": "step-22",
+          "title": "Loot the Treasury",
+          "text": "Loot the Treasury.",
+          "signals": []
+        }
+      ],
+      "unlock": [
+        {
+          "kind": "area",
+          "code": "G5_town"
+        }
+      ],
+      "done": [],
+      "window_closes": [],
+      "detection": "partial",
+      "evidence": "static",
+      "source_url": "https://poe2db.tw/us/A_Call_to_Arms",
+      "fetched": "2026-12-26",
+      "notes": "Act 5 table on the shared page. Town entry makes this chain available. The log alone cannot tell which expedition Varric offers or confirm its completion."
     },
     {
       "id": "saving-the-sekhema",
