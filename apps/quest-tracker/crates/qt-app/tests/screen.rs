@@ -362,6 +362,19 @@ impl ScreenBackend for FakeBackend {
         Ok(image)
     }
 
+    fn ocr_for_language(&mut self, tag: &'static str) -> Result<OcrReadiness, BackendError> {
+        if tag == "ru-RU" {
+            self.0.record("ocr ru-RU".to_owned());
+            return Ok(if self.0.no_english.load(Ordering::SeqCst) {
+                OcrReadiness::NoEnglish
+            } else {
+                OcrReadiness::Ready { language: tag.to_owned() }
+            });
+        }
+        assert_eq!(tag, "en-US");
+        self.ocr_readiness()
+    }
+
     fn ocr_readiness(&mut self) -> Result<OcrReadiness, BackendError> {
         self.0.record("ocr_readiness".to_string());
         Ok(if self.0.no_english.load(Ordering::SeqCst) {
@@ -723,6 +736,34 @@ fn bar_line_shape(line: &str) -> bool {
 
 // ---------------------------------------------------------------------------
 // Tests.
+
+#[test]
+fn language_only_restarts_an_opted_in_reader_and_can_recover_from_a_missing_pack() {
+    let h = harness(Setup { on: false, ..Setup::default() }, |_| {});
+    h.app.start();
+    let original_status = h.app.get_view().status;
+    h.app.update_settings(&json!({ "language": "ru" })).unwrap();
+    assert!(!h.app.screen_reader_running());
+    assert!(h.screen.calls().is_empty());
+    h.app.update_settings(&json!({ "screen_reading": true })).unwrap();
+    h.wait_diag(&["screen: on (OCR ru-RU)"]);
+    h.app.update_settings(&json!({ "language": "en" })).unwrap();
+    h.wait_diag(&["screen: on (OCR en-US)"]);
+    h.screen.no_english.store(true, Ordering::SeqCst);
+    h.app.update_settings(&json!({ "language": "ru" })).unwrap();
+    h.views.wait_for("missing Russian OCR", |v| {
+        v.status.as_ref().is_some_and(|s| s.text.contains("русский модуль OCR"))
+    });
+    wait_until("reader refused", || !h.app.screen_reader_running());
+    h.screen.no_english.store(false, Ordering::SeqCst);
+    h.app.update_settings(&json!({ "language": "en" })).unwrap();
+    wait_until("English reader recovered", || {
+        h.screen.calls().iter().filter(|c| *c == "ocr_readiness").count() == 2
+    });
+    assert!(h.app.screen_reader_running());
+    assert_eq!(h.app.get_view().status, original_status);
+    assert!(h.app.shutdown(SHUTDOWN_TIMEOUT));
+}
 
 #[test]
 fn screen_reading_off_starts_no_reader_baseline() {
