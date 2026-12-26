@@ -279,6 +279,12 @@ key. NPC text may include grammatical markers before the visible words.
 See the [Russian client log note](quest-tracker/quest-tracker-research.md#russian-client-log)
 for the scope and limits of this observation.
 
+**Quest objectives.** In Act 2, `Abyss_Intro` and `Abyss_Hub` identify
+Lightless Passage and The Well of Souls. A single quest title can refer
+to different chains across acts. A Russian map entry can omit the target
+and numeric supplies visible on the HUD. See the same note for the
+measured screen layout and the limits of completion detection.
+
 ## Game files (Content.ggpk)
 
 Source: [`docs/quest-tracker/quest-tracker-research.md`](quest-tracker/quest-tracker-research.md)
