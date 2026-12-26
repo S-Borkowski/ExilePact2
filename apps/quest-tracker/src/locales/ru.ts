@@ -1,6 +1,8 @@
 // Keys are the original visible text. English stays in the components and
 // serves as the fallback for new labels. Keep placeholders in both versions.
 export const messages: Record<string, string> = {
+  "In-game objectives": "Цели из игры",
+  "The overlay covers the objective list. Move it to the left in edit mode.": "Панель закрывает задания справа. В режиме правки перетащите её влево.",
   "A panel or a name over the boss bar hides it; screen reading counts the bar going only once it shows again.": "Имя или панель перекрывает здоровье босса. Чтобы определить его исчезновение, трекеру нужно ещё раз увидеть полосу здоровья.",
   "Act {act}": "Акт {act}",
   "All": "Все",
@@ -86,7 +88,7 @@ export const messages: Record<string, string> = {
   "Quest Tracker": "Журнал заданий",
   "Quest tracker": "Журнал заданий",
   "Read the screen": "Читать экран",
-  "Reads the game's window for boss bars and quest dialogue. Saves nothing it reads.": "Распознаёт русские имена боссов, реплики и завершение заданий в диалогах. Нужен русский модуль OCR Windows и формат окна 16:9. Снимки не сохраняются.",
+  "Reads the game's window for boss bars and quest dialogue. Saves nothing it reads.": "Распознаёт цели, счётчики, реплики и боссов. Откройте задания на карте текущего акта для сверки выполненных. Нужны русский модуль OCR Windows и окно 16:9. Снимки не сохраняются.",
   "Res": "Сопр.",
   "Reset": "Сбросить",
   "Rewards": "Награды",
