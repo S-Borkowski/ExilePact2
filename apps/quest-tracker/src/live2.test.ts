@@ -336,7 +336,7 @@ describe('the settings frame after Live 2', () => {
     flushSync();
     expect(bridge.calls).toEqual([{ name: 'update_settings', args: { patch: { scale: 'auto' } } }]);
     // No dropdown is left for the scale.
-    expect([...root.querySelectorAll('select')].filter((select) => !select.closest('.theme-choice'))).toEqual([]);
+    expect([...root.querySelectorAll('select')].filter((select) => !select.closest('.theme-choice, .language-choice'))).toEqual([]);
     close();
 
     // Play mode lists the value, with no control.
@@ -368,6 +368,7 @@ describe('the settings frame after Live 2', () => {
       if (mode === 'play') {
         expect([...root.querySelectorAll('dt')].map((d) => d.textContent?.trim())).toEqual([
           'Theme',
+          'Language',
           'Background opacity',
           'Scale',
           'Show skipped quests',

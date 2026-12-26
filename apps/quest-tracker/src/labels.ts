@@ -112,8 +112,8 @@ export function rewardShortLabel(reward: RewardView): string {
 }
 
 /** A row's short reward labels, each once, in the view's order. */
-export function rewardShortText(rewards: RewardView[]): string {
-  return [...new Set(rewards.map(rewardShortLabel))].join(' · ');
+export function rewardShortText(rewards: RewardView[], translate: (s: string) => string = (s) => s): string {
+  return [...new Set(rewards.map((r) => translate(rewardShortLabel(r))))].join(' · ');
 }
 
 /** A row's rewards in the game's full text, for the row's `title`. */

@@ -1,0 +1,58 @@
+import { afterEach, expect, it } from 'vitest';
+import { fakeBridge, fixtureView, renderApp, type Rendered } from './test-support';
+import { viewProblems } from './ipc';
+
+let rendered: Rendered | undefined;
+afterEach(() => rendered?.destroy());
+
+it('switches languages on the next view without remounting or touching other settings', async () => {
+  const en = fixtureView('settings', 'edit');
+  const bridge = fakeBridge(en);
+  rendered = await renderApp(bridge);
+  const { root } = rendered;
+  const chooser = root.querySelector<HTMLSelectElement>('select[data-language]')!;
+  expect(chooser.value).toBe('en');
+  expect(root.textContent).toContain('Background opacity');
+  chooser.value = 'ru';
+  chooser.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(bridge.calls).toEqual([{ name: 'update_settings', args: { patch: { language: 'ru' } } }]);
+  const ru = { ...en, settings: { ...en.settings, language: 'ru' as const } };
+  expect(viewProblems(ru)).toEqual([]);
+  expect(viewProblems({ ...en, settings: { ...en.settings, language: 'xx' } }).length).toBeGreaterThan(0);
+  bridge.pushView(ru);
+  expect(root.querySelector('select[data-language]')).toBe(chooser);
+  expect(chooser.value).toBe('ru');
+  expect(root.textContent).toContain('Непрозрачность фона');
+  expect(root.textContent).toContain('Читать экран');
+  expect(root.textContent).not.toContain('Background opacity');
+  bridge.pushView(en);
+  expect(root.textContent).toContain('Background opacity');
+  expect(chooser.value).toBe('en');
+});
+
+it('translates the visible frames and keeps the original action commands', async () => {
+  const ru = (name: string) => {
+    const view = fixtureView(name, 'edit');
+    view.settings.language = 'ru';
+    return view;
+  };
+  const bridge = fakeBridge(ru('empty-no-log'));
+  rendered = await renderApp(bridge);
+  const { root } = rendered;
+  expect(root.textContent).toContain('Журнал Client.txt не найден');
+  expect(root.textContent).toContain('Открыть настройки');
+  bridge.pushView(ru('character-picker'));
+  expect(root.textContent).toContain('Персонажи');
+  expect(root.querySelector('[aria-label="Закрыть"]')).toBeTruthy();
+  bridge.pushView(ru('panel-campaign'));
+  expect(root.textContent).toContain('Журнал заданий');
+  expect(root.textContent).toContain('Сейчас');
+  expect(root.querySelector('[aria-label="Настройки"]')).toBeTruthy();
+  bridge.pushView(ru('quest-detail'));
+  expect(root.textContent).toContain('Этапы');
+  expect(root.textContent).toContain('Открыть в PoE2DB');
+  expect(root.textContent).toContain('Сбросить');
+  const source = root.querySelector<HTMLButtonElement>('button.link')!;
+  source.click();
+  expect(bridge.calls).toEqual([{ name: 'open_source', args: { questId: ru('quest-detail').detail!.row.id } }]);
+});

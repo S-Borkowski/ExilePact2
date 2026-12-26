@@ -152,11 +152,16 @@ export interface QuestDetail {
   fetched: string;
 }
 
+export const LANGUAGES = ['en', 'ru'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
 export const THEMES = ['exile', 'claude'] as const;
 export type Theme = (typeof THEMES)[number];
 
 export interface Settings {
   theme: Theme;
+  /** Absent in old snapshots and in the default English view. */
+  language?: Language;
   /** The panel background's opacity, 0-1; text, icons, the border and the edit accent stay opaque. */
   opacity: number;
   scale: Scale;
@@ -247,7 +252,7 @@ const list =
     }
     v.forEach((item, i) => inner(item, `${p}[${i}]`, out));
   };
-function record<T>(spec: Spec<T>): Check {
+function record<T>(spec: Spec<T>, optional: readonly (keyof T)[] = []): Check {
   return (v, p, out) => {
     if (!isObject(v)) {
       out.push(`${p}: expected an object`);
@@ -255,6 +260,7 @@ function record<T>(spec: Spec<T>): Check {
     }
     const s = spec as Record<string, Check>;
     for (const key of Object.keys(s)) {
+      if (!(key in v) && optional.includes(key as keyof T)) continue;
       if (!(key in v)) out.push(`${p}.${key}: missing`);
       else s[key](v[key], `${p}.${key}`, out);
     }
@@ -317,6 +323,7 @@ const detail = record<QuestDetail>({
 });
 const settings = record<Settings>({
   theme: oneOf(THEMES),
+  language: oneOf(LANGUAGES),
   opacity: num,
   scale,
   show_skipped: bool,
@@ -325,7 +332,7 @@ const settings = record<Settings>({
   hotkey: str,
   screen_reading: bool,
   check_updates: bool,
-});
+}, ['language']);
 const view = record<View>({
   schema: uint,
   frame: oneOf(FRAMES),
