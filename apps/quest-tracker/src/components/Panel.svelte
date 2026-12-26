@@ -145,7 +145,20 @@
           <ActSection {act} {edit} {send} exile={journal} />
         {/each}
       {:else if view.frame === 'panel-next-up'}
-        {#if view.next_up.length === 0}
+        {#if view.game_goals && view.next_up.length}
+          <section class="game-goals" aria-label={t('In-game objectives')}>
+            <p class="journal-label"><span>{t('In-game objectives')}</span><span>{view.next_up.length}</span></p>
+            {#each view.next_up as row (row.id)}
+              <button type="button" class="live-goal" disabled={!edit}
+                aria-label={[row.name, row.current_step, row.current_tip].filter(Boolean).join(' · ')}
+                onclick={() => send('open_detail', { questId: row.id })}>
+                <span class="objective-name">{row.name}</span>
+                {#if row.current_step}<span class="objective-text">{row.current_step}</span>{/if}
+                {#if row.current_tip}<span class="objective-tip">{row.current_tip}</span>{/if}
+              </button>
+            {/each}
+          </section>
+        {:else if view.next_up.length === 0}
           <p class="note">{t('Nothing available or in progress in this act.')}</p>
         {:else}
           {#each groups as group, i (i)}
@@ -216,6 +229,78 @@
 </div>
 
 <style>
+  .game-goals {
+    margin: 0;
+    text-align: left;
+  }
+  .journal-label {
+    display: flex;
+    justify-content: space-between;
+    color: #cfb680;
+    font-family: var(--font-family);
+    margin: 4px 2px 0;
+    font-weight: 600;
+    letter-spacing: .06em;
+    font-size: 12px;
+  }
+  .game-goals .live-goal {
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 3px 7px 7px;
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid #8f867579;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1.23;
+    opacity: 1;
+    box-shadow: none;
+  }
+  .game-goals .live-goal:last-child {
+    border-bottom: none;
+  }
+  .game-goals .live-goal:enabled {
+    cursor: pointer;
+  }
+  .game-goals .live-goal:enabled:hover, .game-goals .live-goal:focus-visible {
+    background: #9371412e;
+    outline: 1px solid #ac936b;
+    outline-offset: -1px;
+  }
+  .game-goals .live-goal:disabled {
+    opacity: 1;
+    color: inherit;
+    cursor: default;
+    filter: none;
+  }
+  .objective-name {
+    color: #edcf92;
+    font-family: Georgia,'Times New Roman',serif;
+    font-size: 18px;
+    line-height: 1.15;
+  }
+  .objective-text {
+    margin-top: 3px;
+    color: #f1f0ea;
+    font-family: 'Segoe UI',sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .objective-tip {
+    margin-top: 2px;
+    color: #c8d1d3;
+    font-family: 'Segoe UI',sans-serif;
+    font-size: 12px;
+  }
+
   /* The window's height and width inside the overlay's margin, at every
      scale: the overlay is the viewport, which the webview zoom keeps equal
      to the window. */
