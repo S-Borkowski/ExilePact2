@@ -1,0 +1,143 @@
+{
+  "classes": {
+    "Охотница": "Ranger",
+    "Снайпер": "Deadeye",
+    "Следопыт": "Pathfinder",
+    "Копейщица": "Huntress",
+    "Амазонка": "Amazon",
+    "Ходящая среди духов": "Spirit Walker",
+    "Ритуалист": "Ritualist",
+    "Тень": "Shadow",
+    "Убийца": "Assassin",
+    "Лазутчик": "Infiltrator",
+    "Монах": "Monk",
+    "Мастер боевых искусств": "Martial Artist",
+    "Заклинатель стихий": "Invoker",
+    "Служитель Чаюлы": "Acolyte of Chayula",
+    "Ведьма": "Witch",
+    "Инферналист": "Infernalist",
+    "Маг крови": "Blood Mage",
+    "Лич": "Lich",
+    "Лич Бездны": "Abyssal Lich",
+    "Чародейка": "Sorceress",
+    "Ткач бурь": "Stormweaver",
+    "Хрономант": "Chronomancer",
+    "Ученица Варашты": "Disciple of Varashta",
+    "Воин": "Warrior",
+    "Титан": "Titan",
+    "Вестник войны": "Warbringer",
+    "Кузнец Китавы": "Smith of Kitava",
+    "Дуэлянт": "Duelist",
+    "Мастер оружия": "Master at Arms",
+    "Рыцарь": "Knight",
+    "Наёмник": "Mercenary",
+    "Тактик": "Tactician",
+    "Охотник на ведьм": "Witchhunter",
+    "Легионер каменитов": "Gemling Legionnaire",
+    "Друид": "Druid",
+    "Оракул": "Oracle",
+    "Шаман": "Shaman"
+  },
+  "speakers": {
+    "Раздувшийся мельник": "The Bloated Miller",
+    "Ржавый король": "The Rust King",
+    "Азиния, супруга претора": "Asinia, the Praetor's Consort",
+    "Дрейвен, претор Вечных": "Draven, the Eternal Praetor",
+    "Хозяин в Туманах": "The King in the Mists",
+    "Палач": "The Executioner",
+    "Жеонор, порочный волк": "Geonor, the Putrid Wolf",
+    "Делвин": "Delwyn",
+    "Бейра из Гнилой стаи": "Beira of the Rotten Pack",
+    "Азариан, Брошенный сын": "Azarian, the Forsaken Son",
+    "Иктаб, Повелитель смерти": "Iktab, the Deathlord",
+    "Царица угнетателей Кабала": "Kabala, Constrictor Queen",
+    "Царица мерзости": "Queen of Filth",
+    "Королева мерзости": "Queen of Filth",
+    "Кетцули, старший жрец Солнца": "Ketzuli, High Priest of the Sun",
+    "Гадюка Напуаци": "Viper Napuatzi",
+    "Мектул, главный кузнец": "Mektul, the Forgemaster",
+    "Игнагдук, Ведьма из трясин": "Ignagduk, the Bog Witch",
+    "Чёрнозев": "BlackJaw",
+    "Чёрнозев, реликт": "BlackJaw",
+    "Бенедиктус, Первый вестник утопии": "Benedictus, First Herald of Utopia",
+    "Тавакай": "Tavakai",
+    "Тавакаи": "Tavakai",
+    "Крутог, хозяин Рода": "Krutog, Lord of Kin",
+    "Диамора, Песнь смерти": "Diamora, the Song of Death",
+    "Узник": "The Prisoner",
+    "Капитан Хартлин": "Captain Hartlin",
+    "Фрея Хартлин": "Freya Hartlin",
+    "Белый Яма": "Yama The White",
+    "Уна": "Una",
+    "Мортимер": "Mortimer",
+    "Графиня": "The Countess",
+    "Яманра, Восставший Царь": "Jamanra, the Risen King",
+    "Хинекора": "Hinekora",
+    "Глас Императора": "Voice of the Emperor",
+    "Одиг, сержант дозора": "Odyg, the Watch Sergeant",
+    "Тракс, Циклоп Тератны": "Thrax, Cyclops of Trarthus",
+    "Эльвиниен": "Elwynian",
+    "Сангурский служитель": "Sanguar Acolyte",
+    "Армандо, хозяин балагана": "Armando, the Showman",
+    "Безумец": "Deranged Man",
+    "Обезумевший мужчина": "Deranged Man",
+    "Сумасшедший": "Deranged Man",
+    "Рэйф, приветливый": "Rafe, the Pleasant",
+    "Магнус, Молот Спасителя": "Magnus, Gavel of the Saviour",
+    "Люмерий, Спаситель": "Lumerius, the Saviour",
+    "Скрытный": "The Hooded One",
+    "Асала, божественная Сехема": "Asala, the Divine Sekhema",
+    "Тавакаи, Нгакурамакои": "Tavakai, The Ngakuramakoi",
+    "Тавакаи, нгакурамакои": "Tavakai, The Ngakuramakoi",
+    "Ориана, разбитая": "Oriana, the Fractured",
+    "Дориани": "Doryani"
+  },
+  "lines": {
+    "The King in the Mists": {
+      "мывстретимсяснова": "We will meet again..."
+    },
+    "Una": {
+      "чтоздесьпроизошло": "What happened here...?",
+      "яподождуздесьдревняямагиялесазащититменя": "I'll wait here. The old magicks will protect me.",
+      "хорошотеперьостальные": "Good. Now the others!",
+      "стараямагияпопрежнемуснамипутьоткрытпожалуйстапоторопись": "The old magicks still thrive! The way is open. Please, hurry."
+    },
+    "Mortimer": {
+      "отличнаяработапрошувходи": "Well done! Please come inside."
+    },
+    "The Countess": {
+      "выпуститезверянемедленно": "RELEASE THE BEAST! DO IT NOW!"
+    },
+    "Jamanra, the Risen King": {
+      "тыупоренипотомупредсказуем": "You are relentless... But that makes you predictable."
+    },
+    "Hinekora": {
+      "циклжизнипродолжаетсяодинокийпутешественникпродолжаетсвойпуть": "The cycle of life continues. The lone traveller journeys on.",
+      "уморяприпасеномножествосекретовдлятехктоихищет": "The sea holds many secrets for those who seek.",
+      "воинпереродившисьвосстаетизкальдеры": "The warrior emerges from the caldera, born anew.",
+      "предкивидяттебятеберадывнашихзалахмертвых": "The Ancestors see you. You are welcome... in our Halls of the Dead."
+    },
+    "Voice of the Emperor": {
+      "сердцепорождаетсопереживаниеаонопервыйшагкискуплению": "The Heart unlocks compassion. Compassion is the first step toward redemption.",
+      "разумпорождаетсмирениеаонопервыйшагксвободе": "The Mind unlocks humility. Humility is the first step toward freedom."
+    },
+    "Thrax, Cyclops of Trarthus": {
+      "крушиидави": "Smash... and CRUSH!",
+      "теперьтыпознаешьяростьарены": "Now... you shall know the fury of the arena!"
+    },
+    "Elwynian": {
+      "примимоюблагодарность": "You have my thanks.",
+      "отличнаяработа": "Nice work!",
+      "небудемрассказыватьседрусуобэтоймаленькойвылазкеладно": "Let's not tell Cedrus about this little excursion, yeah?"
+    },
+    "The Hooded One": {
+      "хорошотыуспелвовремя": "Good. You made it in time.",
+      "яосвобожуееотойди": "I shall free her. Stand back.",
+      "колдундержится": "The Thaumaturge endures...",
+      "яотвяжуегоотойди": "I will untether him. Stand back.",
+      "онещежив": "He still lives.",
+      "яосвобожуегоотойди": "I will free him. Stand back.",
+      "бремямоегобесконечногоизгнанияимуквновьвозвращаетсякомне": "And so at last... it is done!"
+    }
+  }
+}
