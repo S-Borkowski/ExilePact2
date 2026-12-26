@@ -815,6 +815,21 @@ fn a_targeted_step_says_its_currency_side_and_mods() {
         step_instruction(&desecrate, &item, &ring_targets()),
         format!("Use Omen of Dextral Necromancy, then apply the {bone}; the desecrated modifier will be a suffix, for +#% to Lightning Resistance")
     );
+    // Tied to the suffix side with none bound: the prefix before them is
+    // left out, and each suffix keeps its own text and no side.
+    desecrate.side = Some(Side::Suffix);
+    desecrate.target = None;
+    desecrate.targets = [
+        "prefix-to-maximum-mana",
+        "suffix-to-cold-resistance",
+        "suffix-to-lightning-resistance",
+    ]
+    .map(String::from)
+    .to_vec();
+    assert_eq!(
+        step_instruction(&desecrate, &item, &ring_targets()),
+        format!("Use Omen of Dextral Necromancy, then apply the {bone}; the desecrated modifier will be a suffix, for +#% to Cold Resistance or +#% to Lightning Resistance")
+    );
     // The reveal names what it reveals into.
     let mut reveal = route.steps[3].clone();
     reveal.targets = last;
