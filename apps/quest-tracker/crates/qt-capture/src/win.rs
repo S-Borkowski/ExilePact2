@@ -27,7 +27,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use crate::pixels::{ocr_scale, opaque, resize, scaled_size, union_of_words, unscale_box};
 
-/// The language the OCR reads: the research read every frame in en-US.
+/// The default for English and for callers that do not select a language.
 pub const OCR_LANGUAGE: &str = "en-US";
 
 /// The OCR engine, made once on first use.
@@ -44,7 +44,8 @@ struct Ocr {
 pub struct WindowsBackend {
     overlay: Option<isize>,
     ocr: Option<Ocr>,
-    no_english: bool,
+    unsupported: bool,
+    ocr_language: &'static str,
     apartment: Option<ThreadId>,
 }
 
@@ -197,7 +198,8 @@ impl WindowsBackend {
         WindowsBackend {
             overlay: overlay_hwnd.filter(|&h| h != 0),
             ocr: None,
-            no_english: false,
+            unsupported: false,
+            ocr_language: OCR_LANGUAGE,
             apartment: None,
         }
     }
@@ -214,11 +216,11 @@ impl WindowsBackend {
         Ok(())
     }
 
-    /// The engine, made on first use; `None` when Windows has no English OCR.
+    /// The engine, made on first use; `None` when the requested OCR pack is missing.
     fn engine(&mut self) -> Result<Option<&Ocr>, BackendError> {
         self.ensure_apartment()?;
-        if self.ocr.is_none() && !self.no_english {
-            let language = Language::CreateLanguage(&HSTRING::from(OCR_LANGUAGE))
+        if self.ocr.is_none() && !self.unsupported {
+            let language = Language::CreateLanguage(&HSTRING::from(self.ocr_language))
                 .map_err(|e| failed("Language::CreateLanguage", e))?;
             let supported = OcrEngine::IsLanguageSupported(&language)
                 .map_err(|e| failed("OcrEngine::IsLanguageSupported", e))?;
@@ -232,7 +234,7 @@ impl WindowsBackend {
                     max_dimension,
                 });
             } else {
-                self.no_english = true;
+                self.unsupported = true;
             }
         }
         Ok(self.ocr.as_ref())
@@ -338,10 +340,21 @@ impl ScreenBackend for WindowsBackend {
         Ok(canvas.image())
     }
 
+    fn ocr_for_language(&mut self, tag: &'static str) -> Result<OcrReadiness, BackendError> {
+        if self.ocr_language != tag {
+            self.ensure_apartment()?;
+            self.ocr = None;
+            self.unsupported = false;
+            self.ocr_language = tag;
+        }
+        self.ocr_readiness()
+    }
+
     fn ocr_readiness(&mut self) -> Result<OcrReadiness, BackendError> {
+        let tag = self.ocr_language;
         Ok(match self.engine()? {
             Some(_) => OcrReadiness::Ready {
-                language: OCR_LANGUAGE.to_string(),
+                language: tag.to_string(),
             },
             None => OcrReadiness::NoEnglish,
         })
@@ -349,7 +362,7 @@ impl ScreenBackend for WindowsBackend {
 
     fn ocr(&mut self, image: &Image) -> Result<Vec<PixelLine>, BackendError> {
         let Some(ocr) = self.engine()? else {
-            return Err(BackendError::new("Windows has no English OCR"));
+            return Err(BackendError::new("Windows OCR language pack is missing"));
         };
         let (width, height) = (image.width, image.height);
         if image.bgra.len() != width as usize * height as usize * 4 {
@@ -549,5 +562,31 @@ mod tests {
         })
         .join()
         .expect("the selftest thread");
+    }
+
+    #[test]
+    #[ignore = "uses installed Windows OCR packs and in-memory text only"]
+    fn reselect_ocr_on_the_same_backend() {
+        thread::spawn(|| {
+            let mut backend = WindowsBackend::new(None);
+            for tag in ["en-US", "ru-RU", "en-US"] {
+                let ready = backend.ocr_for_language(tag).unwrap();
+                if ready == OcrReadiness::NoEnglish && tag == "ru-RU" {
+                    eprintln!("ru-RU not installed; checking return to English only");
+                    continue;
+                }
+                assert_eq!(ready, OcrReadiness::Ready { language: tag.into() });
+                let names = match tag {
+                    "ru-RU" => ["Бейра из Гнилой стаи", "ЗАДАНИЕ ВЫПОЛНЕНО"],
+                    _ => ["Beira of the Rotten Pack", "QUEST COMPLETE"],
+                };
+                let lines = backend.ocr(&render(&names)).unwrap();
+                for name in names {
+                    assert!(best(name, &lines).0 >= MATCH_THRESHOLD, "{name}");
+                }
+            }
+        })
+        .join()
+        .unwrap();
     }
 }
