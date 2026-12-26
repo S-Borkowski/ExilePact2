@@ -15,6 +15,7 @@ pub mod area;
 pub mod data;
 pub mod engine;
 pub mod history;
+pub mod journal;
 
 pub use area::{area_from_log, LogArea};
 pub use history::{history_from_log, HistoryIdentity, LogHistory, NoIdentity, RIVERBANK};
