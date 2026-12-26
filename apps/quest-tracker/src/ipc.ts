@@ -185,6 +185,7 @@ export interface View {
   characters: CharacterView[];
   acts: ActView[];
   next_up: QuestRow[];
+  game_goals?: boolean;
   detail: QuestDetail | null;
   settings: Settings;
   available_worth_count: number;
@@ -343,10 +344,11 @@ const view = record<View>({
   characters: list(character),
   acts: list(act),
   next_up: list(questRow),
+  game_goals: bool,
   detail: nullable(detail),
   settings,
   available_worth_count: uint,
-});
+}, ['game_goals']);
 const rowChange = record<RowChange>({
   id: uint,
   kind: oneOf(ROW_CHANGE_KINDS),

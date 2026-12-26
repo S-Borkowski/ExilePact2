@@ -56,3 +56,35 @@ it('translates the visible frames and keeps the original action commands', async
   source.click();
   expect(bridge.calls).toEqual([{ name: 'open_source', args: { questId: ru('quest-detail').detail!.row.id } }]);
 });
+
+it('shows the in-game objective and count, opens its detail only in edit mode and clears the special list', async () => {
+  const view = fixtureView('panel-next-up', 'play');
+  view.settings.language = 'ru';
+  view.settings.screen_reading = true;
+  view.game_goals = true;
+  const goal = {
+    ...view.next_up[0],
+    id: 'a-call-to-arms-act-2',
+    name: 'Призыв к оружию',
+    current_step: 'Припасы · 125/125',
+    current_tip: 'Поговорите с Варриком, чтобы отправиться к Укреплённым воротам.',
+  };
+  view.next_up = [goal];
+  expect(viewProblems(view)).toEqual([]);
+  expect(viewProblems({ ...view, game_goals: 1 }).length).toBeGreaterThan(0);
+  const bridge = fakeBridge(view);
+  rendered = await renderApp(bridge);
+  const { root } = rendered;
+  const button = () => root.querySelector<HTMLButtonElement>('.live-goal')!;
+  expect(root.querySelector('.journal-label')!.textContent).toContain('Цели из игры');
+  expect(button().textContent).toContain('125/125');
+  expect(button().textContent).toContain('Укреплённым воротам');
+  expect(button().disabled).toBe(true);
+  button().click();
+  expect(bridge.calls).toEqual([]);
+  bridge.pushView({ ...view, mode: 'edit' });
+  button().click();
+  expect(bridge.calls).toEqual([{ name: 'open_detail', args: { questId: goal.id } }]);
+  bridge.pushView(fixtureView('panel-next-up', 'play'));
+  expect(root.querySelector('.game-goals')).toBeNull();
+});
