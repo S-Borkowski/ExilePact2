@@ -77,7 +77,7 @@ impl Language {
         }
     }
 
-    pub(crate) fn name(self, quest: &Quest) -> String {
+    pub fn name(self, quest: &Quest) -> String {
         self.quest(quest)["name"]
             .as_str()
             .unwrap_or(&quest.name)
@@ -95,14 +95,14 @@ impl Language {
         }
     }
 
-    pub(crate) fn title(self, quest: &Quest, step: &Step) -> String {
+    pub fn title(self, quest: &Quest, step: &Step) -> String {
         self.step(quest, step)["title"]
             .as_str()
             .unwrap_or(&step.title)
             .to_owned()
     }
 
-    pub(crate) fn body(self, quest: &Quest, step: &Step) -> String {
+    pub fn body(self, quest: &Quest, step: &Step) -> String {
         self.step(quest, step)["text"]
             .as_str()
             .unwrap_or(&step.text)

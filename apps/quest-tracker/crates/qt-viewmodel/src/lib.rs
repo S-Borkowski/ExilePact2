@@ -503,6 +503,9 @@ pub struct View {
     /// The current act's available and in-progress quests, worth-it first;
     /// with "show skipped", the skipped ones tracked as either too.
     pub next_up: Vec<QuestRow>,
+    /// True only when Next up reflects an observed HUD list, in HUD order.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub game_goals: bool,
     pub detail: Option<QuestDetail>,
     pub settings: Settings,
     /// Worth-it quests of the current act available now (the collapsed badge).
@@ -782,8 +785,15 @@ struct Panel {
     available_worth_count: u32,
 }
 
-fn panel(data: &QuestData, states: &[QuestState], settings: &Settings, ui: &UiState) -> Option<Panel> {
-    let act = current_act(data, states)?;
+fn panel(
+    data: &QuestData,
+    states: &[QuestState],
+    settings: &Settings,
+    ui: &UiState,
+    observed_act: Option<u32>,
+) -> Option<Panel> {
+    // A returning player can have later progress than the area being played.
+    let act = observed_act.or_else(|| current_act(data, states))?;
     let in_act: Vec<(&Quest, &QuestState)> = data
         .quests
         .iter()
@@ -893,12 +903,19 @@ pub fn build_view(engine: &Engine, settings: &Settings, ui: &UiState) -> View {
         ),
         (None, None) => (None, Vec::new()),
     };
-    let panel = character
+    let journal = engine
+        .current()
+        .and_then(|name| engine.character(name))
+        .map(|ch| &ch.journal);
+    let live = journal.filter(|j| {
+        settings.screen_reading && lang == Language::Russian && j.in_area(engine.current_area())
+    });
+    let mut panel = character
         .as_ref()
-        .and_then(|_| panel(data, &states, &settings, ui));
+        .and_then(|_| panel(data, &states, &settings, ui, live.map(|j| j.act)));
 
     let mut derived: Vec<StatusLine> = Vec::new();
-    let open_detail = match (&ui.detail, &character) {
+    let mut open_detail = match (&ui.detail, &character) {
         (Some(id), Some(_)) => match data.quests.iter().position(|q| &q.id == id) {
             Some(i) => Some(detail(data, &data.quests[i], &states[i], lang)),
             None => {
@@ -911,6 +928,103 @@ pub fn build_view(engine: &Engine, settings: &Settings, ui: &UiState) -> View {
         },
         _ => None,
     };
+    let mut game_goals = false;
+    if let (Some(p), Some(j)) = (&mut panel, journal) {
+        let annotate = |r: &mut QuestRow| {
+            if r.status == Status::Done && j.completed.contains(&r.id) {
+                r.inferred = false;
+                r.needs_tick = false;
+            }
+            let Some(goal) = live.and_then(|j| j.active.iter().find(|g| g.id == r.id)) else {
+                return;
+            };
+            if r.status != Status::InProgress {
+                return;
+            }
+            // Never put a count or direction on a different, manually selected step.
+            let Some(quest) = data.quest(&r.id) else {
+                return;
+            };
+            let Some(step) = goal
+                .step
+                .as_ref()
+                .and_then(|id| quest.steps.iter().find(|s| &s.id == id))
+            else {
+                if !states
+                    .iter()
+                    .any(|s| s.quest_id == r.id && s.steps.iter().any(|step| step.ticked))
+                {
+                    r.current_step = Some(
+                        if goal.supplies {
+                            "Соберите припасы"
+                        } else {
+                            "Сверьте текущую цель на карте заданий"
+                        }
+                        .into(),
+                    );
+                    r.current_tip = None;
+                }
+                return;
+            };
+            let selected = states
+                .iter()
+                .find(|s| s.quest_id == r.id)
+                .and_then(|state| step_phases(quest, state).1);
+            if selected.map(|i| &quest.steps[i].id) != Some(&step.id) {
+                return;
+            }
+            if goal.supplies {
+                let body = lang.body(quest, step);
+                let to = body
+                    .split_once("отправиться ")
+                    .map(|(_, s)| s.trim_end_matches('.'));
+                if let Some([have, need]) = goal.count {
+                    r.current_step = Some(format!("Припасы · {have}/{need}"));
+                    r.current_tip = Some(match (have == need, to) {
+                        (true, Some(dest)) => {
+                            format!("Поговорите с Варриком, чтобы отправиться {dest}.")
+                        }
+                        (true, None) => "Поговорите с Варриком.".into(),
+                        (false, Some(dest)) => format!("Соберите припасы для похода {dest}."),
+                        (false, None) => "Соберите припасы.".into(),
+                    });
+                } else if let Some(dest) = to {
+                    r.current_tip = Some(format!("Поход {dest}."));
+                }
+            } else if let (Some([have, need]), Some(text)) = (goal.count, &mut r.current_step) {
+                text.push_str(&format!(" · {have}/{need}"));
+            }
+        };
+        for act in &mut p.acts {
+            for r in &mut act.quests {
+                annotate(r);
+            }
+        }
+        if let Some(d) = &mut open_detail {
+            annotate(&mut d.row);
+        }
+        if let Some(active) = live.filter(|_| ui.view_kind == ViewKind::NextUp) {
+            // Intersect with the ordinary filtered rows. A skipped, hidden
+            // or manually completed quest must not reappear through OCR.
+            let rows: Vec<_> = active
+                .active
+                .iter()
+                .filter_map(|g| {
+                    let mut row = p
+                        .next_up
+                        .iter()
+                        .find(|r| r.id == g.id && r.status != Status::Skipped)?
+                        .clone();
+                    annotate(&mut row);
+                    Some(row)
+                })
+                .collect();
+            if !rows.is_empty() {
+                p.next_up = rows;
+                game_goals = true;
+            }
+        }
+    }
     if ui.log == LogState::Missing {
         derived.push(StatusLine::error(
             match lang {
@@ -1015,6 +1129,7 @@ pub fn build_view(engine: &Engine, settings: &Settings, ui: &UiState) -> View {
         characters,
         acts,
         next_up,
+        game_goals,
         detail: open_detail,
         settings,
         available_worth_count,
