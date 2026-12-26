@@ -815,6 +815,21 @@ fn a_targeted_step_says_its_currency_side_and_mods() {
         step_instruction(&desecrate, &item, &ring_targets()),
         format!("Use Omen of Dextral Necromancy, then apply the {bone}; the desecrated modifier will be a suffix, for +#% to Lightning Resistance")
     );
+    // Tied to the suffix side with none bound: the prefix before them is
+    // left out, and each suffix keeps its own text and no side.
+    desecrate.side = Some(Side::Suffix);
+    desecrate.target = None;
+    desecrate.targets = [
+        "prefix-to-maximum-mana",
+        "suffix-to-cold-resistance",
+        "suffix-to-lightning-resistance",
+    ]
+    .map(String::from)
+    .to_vec();
+    assert_eq!(
+        step_instruction(&desecrate, &item, &ring_targets()),
+        format!("Use Omen of Dextral Necromancy, then apply the {bone}; the desecrated modifier will be a suffix, for +#% to Cold Resistance or +#% to Lightning Resistance")
+    );
     // The reveal names what it reveals into.
     let mut reveal = route.steps[3].clone();
     reveal.targets = last;
@@ -2746,4 +2761,74 @@ fn essence_target_route_shows_its_chance() {
     assert!(essence.instruction.contains("Perfect Essence of Ice"), "{}", essence.instruction);
     let uses = route.uses.as_deref().unwrap_or_default();
     assert!(uses.contains("Perfect Essence of Ice"), "{uses}");
+}
+
+/// The owner's gloves (2026-12-26) after the essence and a missed reveal:
+/// one prefix and one suffix slot free.
+const VAAL_MITTS: &str = "Item Class: Gloves
+Rarity: Rare
+Storm Vise
+Vaal Mitts
+--------
+Quality: +20% (augmented)
+Armour: 440 (augmented)
+--------
+Requires: Level 75, 94 Str
+--------
+Item Level: 81
+--------
+{ Prefix Modifier \"Encased\" (Tier: 1) — Armour }
++188(160-190) to Armour
+{ Crafted Prefix Modifier \"Rotund\" (Tier: 3) — Life }
++107(100-119) to maximum Life
+{ Suffix Modifier \"of Dueling\" (Tier: 1) — Attack }
++2 to Level of all Melee Skills
+{ Desecrated Suffix Modifier \"of the Jaguar\" (Tier: 3) — Attribute }
++30(28-30) to Dexterity
+";
+
+/// A slam with Omen of Dextral Exaltation named the missing prefix among
+/// what it is for (the owner, 2026-12-26).
+#[test]
+fn a_slam_tied_to_a_side_names_only_that_sides_targets() {
+    use ch_app::ch_engine::ch_blueprint::{Goal, Side};
+    use ch_app::craft::{step_instruction, step_targets};
+    const ARMOUR: &str = "#% increased Armour";
+    let item = ch_app::ch_item::parse(VAAL_MITTS).unwrap();
+    let list: Vec<Target> = [
+        ("prefix-to-armour", None),
+        ("prefix-to-maximum-life", Some(3)),
+        ("suffix-to-level-of-all-melee-skills", None),
+        ("prefix-increased-armour", None),
+        ("suffix-leech-of-physical-attack-damage-as-life", None),
+        ("suffix-to-fire-resistance", None),
+    ]
+    .iter()
+    .map(|(id, floor)| Target::new(*id, *floor))
+    .collect();
+    let plan = Engine::shipped().unwrap().plan(&item, &list, &[]).unwrap();
+    let mut suffix_slams = 0;
+    for step in plan.routes.iter().flat_map(|r| &r.steps) {
+        if step.goal != Goal::AddWanted || step.target.is_some() {
+            continue;
+        }
+        let shown = step_targets(step, &item);
+        let said = step_instruction(step, &item, &list);
+        match step.side {
+            Some(Side::Suffix) => {
+                suffix_slams += 1;
+                assert_eq!(
+                    shown,
+                    ["Leech #% of Physical Attack Damage as Life", "+#% to Fire Resistance"]
+                );
+                assert!(!said.contains(ARMOUR), "{said}");
+            }
+            Some(Side::Prefix) => {
+                assert_eq!(shown, [ARMOUR]);
+                assert!(!said.contains("Leech"), "{said}");
+            }
+            None => {}
+        }
+    }
+    assert!(suffix_slams > 0);
 }

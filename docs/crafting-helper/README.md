@@ -2013,7 +2013,9 @@ py -3 -m unittest tests.test_app_updates_guard                                  
   ambiguous tier read as unreadable, rarity, the join, the lines
   measured on the screenshots, and a rare belt with a charm slot line, a
   flask implicit and the requirement line as OCR broke it on shot 13,
-  `a_belt_with_charm_slots_and_a_flask_implicit_reads_unchanged`; since
+  `a_belt_with_charm_slots_and_a_flask_implicit_reads_unchanged`; quality
+  and a socket added after the grab,
+  `quality_and_a_socket_added_during_the_craft_are_accounted_for`; since
   0.1.4, over `ch-item`'s constructed crossbow with a hybrid increased
   Physical Damage and Accuracy prefix beside the plain one, a tooltip
   showing the summed line is never read as another item
@@ -2947,6 +2949,12 @@ release already exists, only its assets are replaced.
   and the item reads as unreadable, never as another item; whether the
   game draws that word on the tooltip at all is not established. Why OCR
   broke the word on shot 13 alone is not established either.
+- **Quality or a socket added during the craft** does not stop the watch:
+  after 1.0.7 those lines are accepted even when the item was grabbed
+  without them. In 1.0.7 and before, an item grabbed without quality read
+  as unreadable once it had some. A rune socketed during the craft adds a
+  line the grabbed item does not have, and the watch does not allow for it:
+  grab the item after each step then.
 - **Another item of the same base** with the same modifiers and tiers
   looks like the item being crafted: the watch tells items by base type,
   rarity and explicit modifiers (ids and tiers), not by the values it

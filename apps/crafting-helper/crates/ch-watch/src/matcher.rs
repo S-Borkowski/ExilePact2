@@ -8,7 +8,8 @@
 //! - one of the item's own non-explicit lines: the item class as the
 //!   tooltip names it (`Amulet`; `Amulet: Item Level 12` with Alt held), a
 //!   property, the requirements, the item level, quality or sockets by the
-//!   name before the colon (their values may change); the requirement line
+//!   name before the colon (their values may change, and quality and sockets
+//!   may be new since the grab); the requirement line
 //!   also by what follows its colon, `Level` and attributes with their
 //!   values, whatever OCR made of the word before it; an implicit, rune,
 //!   enchant or corruption line by its template, a piece of a description
@@ -676,12 +677,11 @@ fn own_lines(item: &Item) -> Own {
     if item.item_level.is_some() {
         key("Item Level");
     }
-    if item.quality.is_some() {
-        key("Quality");
-    }
-    if item.sockets.is_some() {
-        key("Sockets");
-    }
+    // Whether or not the item had them when it was grabbed: a player may add
+    // quality or a socket during the craft, neither changes an explicit
+    // modifier, and no modifier's line starts with either word.
+    key("Quality");
+    key("Sockets");
     for p in &item.properties {
         key(&p.name);
     }

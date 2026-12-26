@@ -3631,16 +3631,31 @@ fn places_a_target(goal: Goal) -> bool {
 /// The texts of the target modifiers a hit of `step` may place on `item`,
 /// as the planning list writes them; empty for a step that places none. A
 /// last-resort mark and a forge name the targets that wait for the forge
-/// (`StepView::awaits`).
+/// (`StepView::awaits`). An add or a desecration tied to a side with no
+/// bound target names that side's alone: its modifier lands there, while
+/// `StepView::targets` holds both sides'.
 pub fn step_targets(step: &StepView, item: &Item) -> Vec<String> {
-    let texts = match step.goal {
+    step_target_ids(step, item)
+        .into_iter()
+        .map(|id| mod_text_of(item, id))
+        .collect()
+}
+
+/// The modifier ids [`step_targets`] gives the texts of, in the same order:
+/// what a text is paired with, never `StepView::targets`, which may hold
+/// more.
+fn step_target_ids<'a>(step: &'a StepView, item: &Item) -> Vec<&'a str> {
+    let ids = match step.goal {
         Goal::LastResort | Goal::Forge => &step.awaits,
         goal if places_a_target(goal) => &step.targets,
         _ => return Vec::new(),
     };
-    texts
-        .iter()
-        .map(|id| mod_text_of(item, id))
+    let tied = step.side.filter(|_| {
+        step.target.is_none() && matches!(step.goal, Goal::AddWanted | Goal::Desecrate)
+    });
+    ids.iter()
+        .map(String::as_str)
+        .filter(|id| tied.is_none_or(|side| target_kind(item, id).is_none_or(|k| k == side)))
         .collect()
 }
 
@@ -3765,9 +3780,8 @@ pub fn step_instruction(step: &StepView, item: &Item, wanted: &[Target]) -> Stri
             word_list(&targets, "or")
         ),
         None => {
-            let each: Vec<String> = step
-                .targets
-                .iter()
+            let each: Vec<String> = step_target_ids(step, item)
+                .into_iter()
                 .zip(&targets)
                 .map(|(id, text)| match target_kind(item, id) {
                     Some(kind) => format!("{text} ({})", side_word(kind)),
@@ -4012,14 +4026,12 @@ fn necromancy_instruction(step: &StepView, action: &ChosenAction, item: &Item) -
                 name(Side::Prefix)?,
                 name(Side::Suffix)?
             );
-            let texts = step_targets(step, item);
+            let ids = step_target_ids(step, item);
             for waiting in &action.lord_omens_waiting {
-                let text = step
-                    .targets
+                let text = ids
                     .iter()
-                    .position(|id| *id == waiting.target)
-                    .and_then(|at| texts.get(at).cloned())
-                    .unwrap_or_else(|| waiting.target.clone());
+                    .find(|id| **id == waiting.target)
+                    .map_or_else(|| waiting.target.clone(), |id| mod_text_of(item, id));
                 lead.push_str(&format!(", with {} if it is {text}", waiting.name));
             }
             (lead, None)
@@ -4048,9 +4060,8 @@ fn necromancy_instruction(step: &StepView, action: &ChosenAction, item: &Item) -
     }
     let targets = step_targets(step, item);
     if !targets.is_empty() {
-        let each: Vec<String> = step
-            .targets
-            .iter()
+        let each: Vec<String> = step_target_ids(step, item)
+            .into_iter()
             .zip(&targets)
             .map(|(id, text)| match target_kind(item, id) {
                 Some(kind) if Some(kind) != side => format!("{text} ({})", side_word(kind)),

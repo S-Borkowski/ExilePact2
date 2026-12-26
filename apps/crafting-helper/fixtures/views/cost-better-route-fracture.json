@@ -4,7 +4,7 @@
       "blueprint": "chaos-reroll",
       "history": [
         {
-          "instruction": "Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Fire Resistance or #% increased Evasion Rating",
+          "instruction": "Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Fire Resistance",
           "number": 1,
           "result": "hit",
           "source": "grab",
@@ -663,7 +663,7 @@
     "guide": {
       "instruction": "Perfect Exalted Orb for #% increased Evasion Rating",
       "last": {
-        "instruction": "Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Fire Resistance or #% increased Evasion Rating",
+        "instruction": "Perfect Exalted Orb with Omen of Dextral Exaltation for +#% to Fire Resistance",
         "number": 1,
         "result": "hit",
         "source": "grab",

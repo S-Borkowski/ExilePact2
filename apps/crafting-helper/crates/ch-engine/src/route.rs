@@ -119,7 +119,9 @@ pub struct StepView {
     /// The bound target, when the binding names one.
     pub target: Option<String>,
     /// The targets a hit may produce: the bound one, or every remaining
-    /// one this step can place.
+    /// one of a kind this step places, on either side even where the step
+    /// is tied to one ([`crate::Engine::windfalls`] weighs a landed target
+    /// against them all). What is shown keeps to the step's side.
     pub targets: Vec<String>,
     /// `None` for a manual step with no action.
     pub action: Option<ChosenAction>,
