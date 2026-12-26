@@ -954,14 +954,17 @@ pub fn build_view(engine: &Engine, settings: &Settings, ui: &UiState) -> View {
                     .iter()
                     .any(|s| s.quest_id == r.id && s.steps.iter().any(|step| step.ticked))
                 {
-                    r.current_step = Some(
-                        if goal.supplies {
-                            "Соберите припасы"
-                        } else {
-                            "Сверьте текущую цель на карте заданий"
-                        }
-                        .into(),
-                    );
+                    let shared_title = goal
+                        .title_step
+                        .as_ref()
+                        .and_then(|id| quest.steps.iter().find(|s| &s.id == id))
+                        .map(|s| lang.title(quest, s));
+                    let fallback = if goal.supplies {
+                        "Соберите припасы"
+                    } else {
+                        "Сверьте текущую цель на карте заданий"
+                    };
+                    r.current_step = Some(shared_title.unwrap_or_else(|| fallback.into()));
                     r.current_tip = None;
                 }
                 return;
