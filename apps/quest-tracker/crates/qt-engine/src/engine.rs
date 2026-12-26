@@ -2156,9 +2156,16 @@ impl Engine {
                     .and_then(|id| steps.iter().position(|s| &s.id == id));
                 let tick = steps.iter().rposition(|s| s.ticked);
                 let fired = steps.iter().rposition(|s| s.fired);
-                let active = ch.journal.contains_active(self.current_area(), &q.id);
+                // A shared HUD title does not confirm the previous step.
+                // Let a newer area signal advance the detail in that case.
+                let active_step = ch.journal.in_area(self.current_area())
+                    && ch
+                        .journal
+                        .active
+                        .iter()
+                        .any(|g| g.id == q.id && g.step.is_some());
                 let reached = match journal_next {
-                    Some(next) if active => next.checked_sub(1).max(tick),
+                    Some(next) if active_step => next.checked_sub(1).max(tick),
                     other => other.and_then(|n| n.checked_sub(1)).max(fired).max(tick),
                 };
                 let current_step = reached.map(|i| steps[i].id.clone());

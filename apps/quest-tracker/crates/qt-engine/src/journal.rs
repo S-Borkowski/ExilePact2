@@ -9,6 +9,10 @@ pub struct Goal {
     pub id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub step: Option<String>,
+    /// A catalogue entry used only for its title when several stages
+    /// share the instruction. Never save it or count it as progress.
+    #[serde(skip)]
+    pub title_step: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<[u32; 2]>,
     // Identical titles with several destinations on the map. The HUD
@@ -92,6 +96,15 @@ impl Journal {
                 .is_some_and(|id| !q.steps.iter().any(|s| s.id == *id))
             {
                 continue;
+            }
+            if row.step.is_some()
+                || row.supplies
+                || row
+                    .title_step
+                    .as_ref()
+                    .is_some_and(|id| !q.steps.iter().any(|s| s.id == *id))
+            {
+                row.title_step = None;
             }
             if row.count.is_some_and(|[a, b]| b == 0 || b > 99999 || a > b) {
                 row.count = None;
