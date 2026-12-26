@@ -146,6 +146,7 @@ fn objective(q: &Quest, raw: &str) -> Goal {
     let mut win = None;
     let mut top = 0.;
     let mut runner = 0.;
+    let mut candidates = Vec::with_capacity(q.steps.len());
     for (id, title, body) in &q.steps {
         let mut s = score(&goal, title).max(score(&goal, body));
         if !title.is_empty() && goal.starts_with(title) {
@@ -172,6 +173,7 @@ fn objective(q: &Quest, raw: &str) -> Goal {
                 }
             }
         }
+        candidates.push((s, id, title));
         if s > top {
             runner = top;
             top = s;
@@ -180,12 +182,29 @@ fn objective(q: &Quest, raw: &str) -> Goal {
             runner = s;
         }
     }
-    if top < 0.70 || top - runner < 0.035 {
+    // A repeated instruction can be legible even when its stage is
+    // ambiguous. Require every close match to share the same title and
+    // the text to match that title directly, not just the body or prefix.
+    const MARGIN: f32 = 0.035;
+    let tied = top - runner < MARGIN;
+    let title_step = if tied && !supplies && top >= 0.78 {
+        let mut close = candidates.into_iter().filter(|(s, _, _)| top - s < MARGIN);
+        close.next().and_then(|(_, id, title)| {
+            let shared = title.chars().count() >= 5
+                && score(&goal, title) >= 0.78
+                && close.all(|(_, _, other)| other == title);
+            shared.then(|| id.clone())
+        })
+    } else {
+        None
+    };
+    if top < 0.70 || tied {
         win = None;
     }
     Goal {
         id: q.id.clone(),
         step: win,
+        title_step,
         count,
         supplies,
     }
@@ -524,12 +543,101 @@ mod tests {
         assert!(which(db(), 2, "Другое окно").is_none());
     }
     #[test]
+    fn jamanra_shows_the_shared_title_without_choosing_a_stage() {
+        use qt_engine::{Engine, Status};
+        use qt_viewmodel::{build_view, Settings, UiState};
+        use std::sync::Arc;
+
+        let q = which(db(), 2, "След Порчи").unwrap();
+        let data = QuestData::parse(include_str!("../../../data/quests.json")).unwrap();
+        let mut engine = Engine::new(Arc::new(data));
+        engine
+            .load_character(&serde_json::json!({"name":"Maelis","ownership":"own"}))
+            .unwrap();
+        engine.pin(Some("Maelis")).unwrap();
+        engine.seed_area(Some("G2_9_1"));
+        let observe = |e: &mut Engine, text: &str| {
+            let frame = Reading {
+                act: 2,
+                active: vec![objective(q, text)],
+                ..Default::default()
+            };
+            assert!(e.observe_journal(e.journal_target().unwrap(), &frame));
+        };
+        observe(&mut engine, "Пройдите Путём скорби");
+        engine.feed_line(
+            r#"2026/03/10 19:01:01 13000 abcd1234 [DEBUG Client 17] Generating level 30 area "G2_9_2" with seed 7"#,
+            true,
+        );
+        observe(&mut engine, "Победите Яманру");
+        let settings = Settings {
+            language: Language::Russian,
+            screen_reading: true,
+            ..Default::default()
+        };
+        let view = build_view(&engine, &settings, &UiState::default());
+        assert!(view.game_goals);
+        let row = &view.next_up[0];
+        assert_eq!(row.id, q.id);
+        assert_eq!(row.current_step.as_deref(), Some("Победите Яманру"));
+        assert!(row.current_tip.is_none());
+        // The area confirms reaching step 32. The HUD alone cannot tell
+        // steps 33, 34 and 39 apart or establish a victory.
+        let state = engine.quest_state("Maelis", &q.id).unwrap();
+        assert_eq!(state.status, Status::InProgress);
+        assert_eq!(state.current_step.as_deref(), Some("step-32"));
+        let journal = &engine.character("Maelis").unwrap().journal;
+        assert_eq!(journal.steps[&q.id], "step-32");
+        assert!(journal.active[0].step.is_none());
+        assert!(!journal.completed.contains(&q.id));
+        let saved = engine.character_json("Maelis").unwrap();
+        assert_eq!(saved["journal"]["active"][0]["id"], q.id);
+        assert!(saved["journal"]["active"][0].get("title_step").is_none());
+
+        observe(&mut engine, "Победите Тор Гула Осквернителя");
+        assert_eq!(
+            engine.character("Maelis").unwrap().journal.steps[&q.id],
+            "step-35"
+        );
+    }
+    #[test]
+    fn only_a_close_match_to_the_same_title_can_break_a_display_tie() {
+        let q = which(db(), 2, "След Порчи").unwrap();
+        for raw in ["Победите Яманру!", "Победите Яманрy", "Победите Ямапру"]
+        {
+            let goal = objective(q, raw);
+            assert!(goal.step.is_none());
+            assert!(matches!(
+                goal.title_step.as_deref(),
+                Some("step-33" | "step-34" | "step-39")
+            ));
+        }
+        // Equal scores for two different titles cannot identify a label.
+        let mut pair = Quest {
+            id: "pair".into(),
+            title: "pair".into(),
+            act: 2,
+            steps: vec![
+                ("a".into(), words("Найдите рычаг"), String::new()),
+                ("b".into(), words("Найдите рычаги"), String::new()),
+            ],
+        };
+        let unclear = objective(&pair, "Найдите рычаги №12");
+        assert!(unclear.step.is_none() && unclear.title_step.is_none());
+        pair.steps[1].1 = pair.steps[0].1.clone();
+        let prefix = objective(&pair, "Найдите рычаг в дальнем конце зала");
+        assert!(prefix.step.is_none() && prefix.title_step.is_none());
+        let unknown = objective(q, "Другое окно");
+        assert!(unknown.step.is_none() && unknown.title_step.is_none());
+    }
+    #[test]
     fn destinations_and_counts() {
         let q = which(db(), 2, "Призыв к оружию").unwrap();
         let g=objective(q,"Соберите припасы и затем поговорите с Варриком для отправления к Укреплённым воротам (125/125)");
         assert_eq!(g.step.as_deref(), Some("step-13"));
         assert_eq!(g.count, Some([125, 125]));
-        assert!(objective(q, "Соберите припасы").step.is_none());
+        let supplies = objective(q, "Соберите припасы");
+        assert!(supplies.step.is_none() && supplies.title_step.is_none());
         assert_eq!(counter("задание (49/125)"), Some([49, 125]));
         assert_eq!(counter("еще 200/100"), None);
         assert_eq!(
