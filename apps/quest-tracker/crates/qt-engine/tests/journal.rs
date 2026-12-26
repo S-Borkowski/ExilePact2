@@ -59,6 +59,7 @@ fn active() -> Reading {
                 step: Some("step-13".into()),
                 count: Some([49, 125]),
                 supplies: true,
+                ..Default::default()
             },
         ],
         ..Default::default()
@@ -173,6 +174,20 @@ fn old_frames_cannot_follow_the_character_into_another_instance_or_pin() {
     invalid.active[1].id = "a-call-to-arms-act-3".into();
     assert!(!e.observe_journal(other, &invalid));
     assert!(e.character("Rain").unwrap().journal.empty());
+}
+
+#[test]
+fn a_display_title_must_belong_to_the_quest_and_cannot_override_a_step() {
+    let mut e = signed_in();
+    let mut frame = active();
+    frame.active[0].step = None;
+    frame.active[0].title_step = Some("missing".into());
+    frame.active[1].title_step = Some("step-1".into());
+    assert!(e.observe_journal(e.journal_target().unwrap(), &frame));
+    let journal = &e.character("Maelis").unwrap().journal;
+    assert!(journal.active.iter().all(|g| g.title_step.is_none()));
+    assert!(!journal.steps.contains_key(&frame.active[0].id));
+    assert_eq!(journal.steps[&frame.active[1].id], "step-13");
 }
 
 #[test]
