@@ -1588,6 +1588,31 @@ impl App {
     /// either.
     fn apply_screen_msg(&self, st: &mut State, msg: ScreenMsg, out: &mut Vec<Transition>) {
         let (event, wall_ms, after_death) = match msg {
+            ScreenMsg::Journal {
+                target,
+                reading,
+                pid,
+            } => {
+                if !st.settings.screen_reading
+                    || st.settings.language != qt_viewmodel::Language::Russian
+                    || st.game_pid != Some(pid)
+                    || st.pid_trust != PidTrust::Confirmed
+                {
+                    return;
+                }
+                if st.engine.observe_journal(target, &reading) {
+                    st.dirty = true;
+                    // Do not include the OCR output, area, or the character's identity.
+                    self.diag(&format!(
+                        "journal: {} | {} active | {} complete | {} counters",
+                        if reading.map { "map" } else { "HUD" },
+                        reading.active.len(),
+                        reading.completed.len(),
+                        reading.active.iter().filter(|g| g.count.is_some()).count()
+                    ));
+                }
+                return;
+            }
             ScreenMsg::Status(line) => {
                 st.set_status(Source::Screen, line);
                 return;
@@ -2117,6 +2142,9 @@ impl App {
             }
             if new.log_path != old.log_path {
                 after.retail = true;
+            }
+            if new.language != old.language || new.screen_reading != old.screen_reading {
+                st.engine.suspend_journal();
             }
             if new.screen_reading != old.screen_reading {
                 after.screen = Some(new.screen_reading);

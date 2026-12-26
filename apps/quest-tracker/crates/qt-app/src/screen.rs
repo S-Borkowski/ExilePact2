@@ -8,7 +8,9 @@
 //!   every batch: the screen signals that could fire now, their regions and
 //!   remark texts, and the confirmed game pid. The reader takes the newest
 //!   at each tick with `try_lock` and never waits for it. It captures
-//!   nothing while the demand is empty, the pid unconfirmed, or the game's
+//!   no boss or NPC regions while their demand is empty. An owned character
+//!   in a known act can also request Russian objective rows. No regions are
+//!   read while the pid is unconfirmed or the game's
 //!   window missing, minimized or not in front, and its `idle (<reason>)`
 //!   line names the first of those that held.
 //! - **The overlay check.** Each tick asks the backend for the overlay's
@@ -70,6 +72,7 @@ use qt_screen::{
 use qt_viewmodel::{Language, StatusLine};
 
 use crate::app::{App, Inbound};
+use crate::objectives::{self, Catalogue, StableRows};
 
 /// The longest an idle reader sleeps before it looks at its stop flag and
 /// the demand again.
@@ -118,6 +121,7 @@ pub(crate) type SharedBackend = Arc<Mutex<Box<dyn ScreenBackend>>>;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct DemandSnapshot {
     pub demand: Demand,
+    pub journal_target: Option<(u64, u32)>,
     /// The `<quest>/<step>` pairs the demand reads for, in data order.
     pub steps: Vec<(String, String)>,
     /// The game's pid, once a live line or its window in front confirmed it.
@@ -204,6 +208,11 @@ impl DemandSnapshot {
             }
         }
         DemandSnapshot {
+            journal_target: if language == Language::Russian {
+                engine.journal_target()
+            } else {
+                None
+            },
             demand,
             steps,
             pid,
@@ -215,6 +224,11 @@ impl DemandSnapshot {
 /// What the reader sends the worker, tagged with its generation.
 #[derive(Debug)]
 pub(crate) enum ScreenMsg {
+    Journal {
+        target: (u64, u32),
+        reading: qt_engine::journal::Reading,
+        pid: u32,
+    },
     /// A tracker's event, with the wall-clock time (Unix milliseconds) its
     /// line names: when the bar was last seen, or when the event was seen.
     /// `after_death` is set on a bar's first going after a death the reader
@@ -778,6 +792,10 @@ struct Reader {
     /// death came.
     death_marked: DeathMarks,
     last_read: BTreeMap<Region, Millis>,
+    objectives: Option<Catalogue>,
+    journal: StableRows,
+    journal_at: Option<Millis>,
+    journal_covered: bool,
     minute: Minute,
     minute_start: u64,
     /// The status line last sent.
@@ -805,6 +823,10 @@ pub(crate) fn run_reader(
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0);
     let mut reader = Reader {
+        objectives: (language == Language::Russian).then(|| Catalogue::new(&app.data())),
+        journal: StableRows::default(),
+        journal_at: None,
+        journal_covered: false,
         app,
         generation,
         stop,
@@ -953,6 +975,8 @@ impl Reader {
     /// Forgets every tracker's state: what follows cannot continue what was
     /// read before (the window is gone, or its shape was refused).
     fn reset_trackers(&mut self) {
+        self.journal = StableRows::default();
+        self.journal_at = None;
         self.trackers = Trackers::for_demand(&self.snapshot.demand);
         self.bar_watch = BarWatch::default();
         self.death_marked.clear();
@@ -1047,6 +1071,11 @@ impl Reader {
         if self.aspect.is_none() && self.overlay_off {
             return Some(StatusLine::warn(NO_OVERLAY_STATUS));
         }
+        if self.journal_covered && self.aspect.is_none() {
+            return Some(StatusLine::warn(
+                "The overlay covers the objective list. Move it to the left in edit mode.",
+            ));
+        }
         Self::status_for(
             self.aspect,
             self.capture_failures,
@@ -1095,7 +1124,59 @@ impl Reader {
         Ok(self.next_wait())
     }
 
+    fn read_journal(
+        &mut self,
+        backend: &mut dyn ScreenBackend,
+        pid: u32,
+        window: qt_screen::WindowHandle,
+        client: PixelRect,
+        own: qt_screen::OverlayState,
+        target: (u64, u32),
+    ) -> Result<(), BackendError> {
+        let Some(db) = &self.objectives else {
+            return Ok(());
+        };
+        let band = objectives::band(client);
+        let hud = PixelRect::new(
+            band.left + band.width() * 88 / 543,
+            band.top + band.height() * 273 / 1032,
+            band.right,
+            band.top + band.height() * 956 / 1032,
+        );
+        let overlap = own.visible && own.rect.intersects(&band);
+        self.journal_covered = own.visible && own.rect.intersects(&hud);
+        let now = self.app.clock_ms() as Millis;
+        if self
+            .journal_at
+            .is_some_and(|last| now.saturating_sub(last) < 1150)
+        {
+            return Ok(());
+        }
+        if self.journal_covered || backend.foreground_pid()? != Some(pid) || self.stopped() {
+            self.journal.observe(target, None);
+            return Ok(());
+        }
+        self.journal_at = Some(now);
+        let reading = backend.capture(window, band).ok().and_then(|im| {
+            if self.stopped() || backend.foreground_pid().ok().flatten() != Some(pid) {
+                return None;
+            }
+            objectives::recognize(db, backend, &im, target.1, !overlap)
+        });
+        if backend.foreground_pid()? == Some(pid) && !self.stopped() {
+            if let Some(reading) = self.journal.observe(target, reading) {
+                self.send(ScreenMsg::Journal {
+                    target,
+                    reading,
+                    pid,
+                });
+            }
+        }
+        Ok(())
+    }
+
     fn tick_inner(&mut self, backend: &mut dyn ScreenBackend) -> Result<(), BackendError> {
+        self.journal_covered = false;
         // The game's window, by the confirmed pid.
         let Some(pid) = self.snapshot.pid else {
             self.go_idle("pid unconfirmed");
@@ -1143,14 +1224,23 @@ impl Reader {
             }
             _ => {}
         }
+        let regions = self.trackers.regions();
         let covered: BTreeSet<Region> = Region::ALL
             .into_iter()
+            .filter(|r| self.objectives.is_none() || regions.contains(r))
             .filter(|r| overlay.is_some_and(|o| o.visible && r.covered_by(client, o.rect)))
             .collect();
         self.note_covered(covered);
-        let regions = self.trackers.regions();
+        // Objective text changes even with no NPC or boss cue outstanding.
+        if let (Some(target), Some(own)) = (self.snapshot.journal_target, overlay) {
+            self.read_journal(backend, pid, window, client, own, target)?;
+        }
         if regions.is_empty() {
-            self.go_idle("no demand");
+            self.go_idle(if self.snapshot.journal_target.is_some() {
+                "no boss or NPC demand"
+            } else {
+                "no demand"
+            });
             return Ok(());
         }
         // Paused: nothing is copied or read, the dialogue window's heading

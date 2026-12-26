@@ -48,6 +48,7 @@ pub mod app;
 pub mod cli;
 pub mod diag;
 pub mod discover;
+mod objectives;
 pub mod panels;
 pub mod screen;
 pub mod seed;
