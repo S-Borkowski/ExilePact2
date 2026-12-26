@@ -980,6 +980,12 @@ content can require a manual check. Switching languages restarts only an
 enabled reader. Some rewards, including stat gains and losses, still lack
 confirmed Russian log patterns.
 
+**Ominous Altars (Зловещие алтари).** Only one of the three possible
+closing lines for the King in the Mists has a verified Russian match.
+If the quest stays open after the fight, check the Act I map journal.
+If the game marks it complete and the tracker misses it, tick it by hand
+in edit mode.
+
 The tracker follows `Client.txt` the way `tail -f` would, but without holding
 it open: every 250 ms it checks the file's size and a fingerprint of its
 first kilobyte, and only when something changed does it open the file
@@ -2037,7 +2043,11 @@ where step numbers and short descriptions repeat.
 records the remaining sources and dates. Look up `voice.json` by class,
 `log.json` by canonical speaker (including the English page for paired
 lines), and areas or rewards by the English key. The `classes` entry covers
-both directions of the class lookup. The editorial groups and entries marked
+both directions of the class lookup. The Kaimana entry under speakers
+also covers the Russian dialogue heading and quest giver. For the Hooded
+One, match the event key as well as the words. The Act VI completion cue
+is `HoodedMentor_GV_Beast`. The similar line for `Mentor_A6_BeastPostFight_B1_Wild`
+belongs to a different event. The editorial groups and entries marked
 `kind: translation` use AI-assisted translations of the pinned English
 catalogue. Refresh these records with the locale. The coverage tests check
 the keys, URLs and dates.
