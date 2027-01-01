@@ -16,6 +16,7 @@
 //! call it from anywhere.
 
 mod russian;
+pub use russian::RISU;
 
 use std::collections::HashSet;
 use std::fmt;
@@ -174,9 +175,10 @@ pub enum PartyChange {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum EventKind {
-    /// `***** LOG FILE OPENING *****`: the client started writing (a launch
-    /// can write it two or three times within seconds).
+    /// The client opened a log.
     SessionStart,
+    /// A login connection can happen without the client restarting.
+    LoginServer,
     /// The client's build tag, from the HTTP user agent line.
     ClientVersion { tag: String },
     /// `Generating level <level> area "<code>" with seed <seed>`: one per
@@ -187,6 +189,8 @@ pub enum EventKind {
     AreaName { name: String },
     /// `<speaker>: <text>` with the speaker on the NPC allowlist.
     NpcLine { speaker: String, text: String },
+    /// The prisoner's request or thanks. Never route this as a quest signal.
+    RisuLock { requested: bool },
     /// A speakerless line whose whole text is on the `system_lines` allowlist.
     SystemLine { text: String },
     /// `: <name> (<class>) is now level <level>`, party members included.
@@ -274,6 +278,7 @@ const NOT_AREA_NAMES: [&str; 2] = ["(null)", "(unknown)"];
 
 struct Patterns {
     header: Regex,
+    login: Regex,
     area: Regex,
     scene: Regex,
     act: Regex,
@@ -296,6 +301,9 @@ fn patterns() -> &'static Patterns {
             // `<ms counter> <hex> [<LEVEL> Client <pid>] <message>`; the
             // message may be empty.
             header: re(r"^\d+ (?:[0-9A-Fa-f]+ )?\[([A-Z]+) Client (\d+)\](?: (.*))?$"),
+            login: re(
+                r"^Async connecting to (?:[a-z0-9-]+\.)?login\.pathofexile2\.com:[0-9]{1,5}$",
+            ),
             area: re(r#"^Generating level (\d+) area "([^"]+)" with seed (\d+)$"#),
             scene: re(r"^\[SCENE\] Set Source \[(.*)\]$"),
             act: re(r"^Act \d+$"),
@@ -334,6 +342,14 @@ pub fn parse_line(line: &str, allow: &Allowlist) -> Option<Event> {
     }
     let caps = patterns().header.captures(rest)?;
     let message = caps.get(3).map_or("", |m| m.as_str());
+    // Switching characters can return to login without reopening Client.txt.
+    // A normal instance connection or a chat message is not a boundary.
+    if &caps[1] == "INFO" && patterns().login.is_match(message) {
+        return Some(Event {
+            time,
+            kind: EventKind::LoginServer,
+        });
+    }
     if &caps[1] == "WARN" {
         if let Some(c) = patterns().character_build.captures(message) {
             return Some(Event {
@@ -406,6 +422,9 @@ fn parse_message(message: &str, allow: &Allowlist) -> Option<EventKind> {
         return russian::npc(speaker, text, allow);
     }
     if allow.is_npc(speaker) {
+        if speaker == RISU {
+            return russian::risu(text);
+        }
         return Some(EventKind::NpcLine {
             speaker: speaker.to_string(),
             text: text.to_string(),

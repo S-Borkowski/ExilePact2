@@ -3190,6 +3190,292 @@ fn resume_setup() -> Setup {
     }
 }
 
+const LOGIN: &str = "2026/03/10 19:01:00 4060000 7e2c0001 [INFO Client 7120] Async connecting to ams.login.pathofexile2.com:21263";
+const OTHER_ACT: &str = "2026/03/10 19:01:05 4065000 7e2c0002 [DEBUG Client 7120] Generating level 15 area \"G2_town\" with seed 402";
+
+fn paused_at_login(v: &View) -> bool {
+    v.status
+        .as_ref()
+        .is_some_and(|s| s.text.contains("Tracking paused"))
+}
+
+fn pinned_act_one() -> tempfile::TempDir {
+    let mut hero = stored_character(OWN, 9, json!({}));
+    hero["journal"] = json!({ "act": 1, "steps": { "fixture-beira": "visit" } });
+    store_with_characters(&[hero], Some(OWN))
+}
+
+#[test]
+fn login_after_travel_without_ocr_keeps_the_pinned_characters_progress() {
+    // Last HUD read in Act I. Travel while the app is closed, then log in
+    // again in Act II. Only the town after login unlocks the caravan.
+    let h = harness_in(pinned_act_one(), log_setup(text(&[g1_2_entry()]), true));
+    h.app.start();
+    h.wait_diag(&["catch-up:"]);
+    let log = h.root.join("Client.txt");
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    append(
+        &log,
+        &[
+            OTHER_ACT
+                .replace("G2_town", "G2_1")
+                .replace("19:01:05", "19:05:00"),
+            LOGIN.replace("19:01:00", "19:06:00"),
+            OTHER_ACT.replace("19:01:05", "19:06:05"),
+        ],
+    );
+    let h = harness_in(h._dir, resume_setup());
+    h.app.start();
+    h.wait_diag(&["log: following", "resuming"]);
+    h.wait_diag(&["catch-up:", "area G2_town"]);
+    assert!(
+        !paused_at_login(&h.app.get_view()),
+        "Act I HUD must not override Act II travel"
+    );
+    assert_eq!(shown(&h), Some((OWN.to_string(), 9)));
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    assert_eq!(
+        stored_evidence(&h, OWN)["fixture-caravan"],
+        json!(["unlock/0"])
+    );
+
+    // The routed act must outlive the process, without rewriting the HUD.
+    let offset = fs::metadata(&log).unwrap().len();
+    let h = harness_in(h._dir, resume_setup());
+    h.app.start();
+    h.wait_diag(&[
+        "log: following",
+        &format!("from offset {offset}"),
+        "resuming",
+    ]);
+    append(
+        &log,
+        &[
+            LOGIN.replace("19:01:00", "19:07:00"),
+            OTHER_ACT.replace("19:01:05", "19:07:05"),
+        ],
+    );
+    h.wait_diag(&["area G2_town (level 15)"]);
+    assert!(!paused_at_login(&h.app.get_view()));
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
+#[test]
+fn login_without_log_opening_keeps_an_unpinned_name_until_identified() {
+    let h = harness(Setup::default());
+    h.app
+        .handle_tail_events(events(&own_character_lines(), true));
+    assert_eq!(shown(&h), Some((OWN.to_string(), 9)));
+    assert!(!h.app.get_view().character.unwrap().pinned);
+    h.app
+        .handle_tail_events(events(&[LOGIN.to_string(), g1_2_entry()], false));
+    let view = h.app.get_view();
+    let candidate = view
+        .character
+        .expect("previous character shown while waiting for identity");
+    assert_eq!(candidate.name, OWN);
+    assert!(!candidate.active && !candidate.pinned);
+    assert!(view.status.unwrap().text.contains("Select your character"));
+    assert!(row_changes(&h).is_empty(), "the entry must stay held");
+    let level_up = history_session("19:05", OWN, 10).pop().unwrap();
+    h.app.handle_tail_events(events(&[level_up], false));
+    assert_eq!(shown(&h), Some((OWN.to_string(), 10)));
+    assert!(h.app.get_view().character.unwrap().active);
+    assert_eq!(beira_status(&h), Status::Available);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    assert_eq!(stored_evidence(&h, OWN)[BEIRA], json!(["unlock/0"]));
+}
+
+#[test]
+fn login_pinning_before_switch_does_not_copy_the_previous_characters_act() {
+    let other = "Other_Witch";
+    let mut next = stored_character(other, 7, json!({}));
+    next["last_area_act"] = json!(1);
+    let dir = store_with_characters(&[stored_character(OWN, 42, json!({})), next], Some(OWN));
+    let third = r#"2026/03/10 19:00:55 4055000 7e2c0002 [DEBUG Client 7120] Generating level 33 area "G3_1" with seed 403"#;
+    let h = harness_in(dir, log_setup(format!("{third}\n"), true));
+    h.app.start();
+    h.wait_diag(&["catch-up:", "area G3_1"]);
+    assert_eq!(shown(&h), Some((OWN.to_string(), 42)));
+
+    // Press Pin before leaving the first character's world.
+    h.app.pin_character(Some(other)).unwrap();
+    let log = h.root.join("Client.txt");
+    append(&log, &[LOGIN.to_string(), g1_2_entry()]);
+    h.wait_diag(&["area G1_2 (level 2)"]);
+    assert!(
+        !paused_at_login(&h.app.get_view()),
+        "the first character's Act III must not block Act I"
+    );
+    assert_eq!(shown(&h), Some((other.to_string(), 7)));
+    append(&log, &[cold_reward()[0].replace(OWN, other)]);
+    h.wait_diag(&["quest fixture-beira:", "-> done", "(live)"]);
+    assert_eq!(beira_status(&h), Status::Done);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    assert!(stored_evidence(&h, OWN).get(BEIRA).is_none());
+    assert_eq!(
+        stored_evidence(&h, other)[BEIRA],
+        json!(["done/0", "unlock/0"])
+    );
+}
+
+#[test]
+fn login_picker_confirming_a_conflict_remembers_the_act_for_the_selected_character() {
+    let other = "Other_Witch";
+    let mut first = stored_character(OWN, 42, json!({}));
+    first["last_area_act"] = json!(3);
+    let mut next = stored_character(other, 7, json!({}));
+    next["last_area_act"] = json!(2);
+    let h = harness_in(
+        store_with_characters(&[first, next], Some(OWN)),
+        Setup::default(),
+    );
+    let login = [LOGIN.to_string(), g1_2_entry()];
+    h.app.handle_tail_events(events(&login, true));
+    assert!(paused_at_login(&h.app.get_view()));
+    assert!(!paused_at_login(&h.app.select_character(other).unwrap()));
+    let h = h.rerun(Setup::default());
+    assert_eq!(shown(&h), Some((other.to_string(), 7)));
+    h.app.handle_tail_events(events(&login, false));
+    assert!(!paused_at_login(&h.app.get_view()));
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    assert!(stored_evidence(&h, OWN).get(BEIRA).is_none());
+    assert_eq!(stored_evidence(&h, other)[BEIRA], json!(["unlock/0"]));
+}
+
+#[test]
+fn login_picker_assigns_the_pending_area_only_to_the_selected_character() {
+    let other = "Other_Witch";
+    let mut next = stored_character(other, 7, json!({}));
+    next["last_area_act"] = json!(2);
+    let dir = store_with_characters(&[next], None);
+    let h = harness_in(dir, Setup::default());
+    h.app
+        .handle_tail_events(events(&own_character_lines(), true));
+    h.app
+        .handle_tail_events(events(&[LOGIN.to_string(), g1_2_entry()], false));
+    assert_eq!(shown(&h), Some((OWN.to_string(), 9)));
+    let view = h.app.select_character(other).unwrap();
+    assert!(view.character.unwrap().pinned);
+    assert_eq!(shown(&h), Some((other.to_string(), 7)));
+    assert_eq!(beira_status(&h), Status::Available);
+    // The picker actually routed the pending Act I entry. Do not fall
+    // back to this character's earlier Act II on its next login.
+    h.app
+        .handle_tail_events(events(&[LOGIN.to_string(), g1_2_entry()], false));
+    assert!(!paused_at_login(&h.app.get_view()));
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    assert!(stored_evidence(&h, OWN).get(BEIRA).is_none());
+    assert_eq!(stored_evidence(&h, other)[BEIRA], json!(["unlock/0"]));
+}
+
+#[test]
+fn login_held_entry_survives_restart_and_goes_to_the_actual_character() {
+    let head = text(&own_character_lines());
+    // First run at EOF: the login is the first new line after history seeding.
+    let h = harness(log_setup(head.clone(), false));
+    h.app.start();
+    h.views.wait_for("first player", |v| {
+        v.character.as_ref().is_some_and(|c| c.active)
+    });
+    let log = h.root.join("Client.txt");
+    append(&log, &[LOGIN.to_string(), g1_2_entry()]);
+    h.wait_diag(&["area G1_2 (level 2)"]);
+    let h = h.rerun(resume_setup());
+    assert_eq!(h.stored("position.json").unwrap()["offset"], head.len());
+    h.app.start();
+    h.views.wait_for("waiting again after resuming", |v| {
+        v.character
+            .as_ref()
+            .is_some_and(|c| c.name == OWN && !c.active)
+    });
+    let other = "Other_Witch";
+    append(&log, &[cold_reward()[0].replace(OWN, other)]);
+    h.wait_diag(&["quest fixture-beira:", "-> done", "(live)"]);
+    assert_eq!(h.app.get_view().character.unwrap().name, other);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+    assert!(stored_evidence(&h, OWN).get(BEIRA).is_none());
+    assert_eq!(
+        stored_evidence(&h, other)[BEIRA],
+        json!(["done/0", "unlock/0"])
+    );
+}
+
+#[test]
+fn login_conflict_survives_resume_until_the_picker_confirms_the_pin() {
+    for exit_before_area in [false, true] {
+        let mut lines = vec![LOGIN.to_string()];
+        if !exit_before_area {
+            lines.push(OTHER_ACT.to_string());
+            lines.push(history_session("19:02", "Other", 19).pop().unwrap());
+        }
+        let head = text(&lines);
+        let h = harness_in(pinned_act_one(), log_setup(head.clone(), true));
+        h.app.start();
+        h.wait_diag(&["catch-up:"]);
+        if !exit_before_area {
+            h.views.wait_for("pause on a different act", paused_at_login);
+        }
+        let log = h.root.join("Client.txt");
+        let h = h.rerun(resume_setup());
+        h.app.start();
+        h.wait_diag(&[
+            "log: following",
+            &format!("from offset {}", head.len()),
+            "resuming",
+        ]);
+        h.wait_diag(&["character from log: not read (waiting for login confirmation)"]);
+        if exit_before_area {
+            append(&log, &[OTHER_ACT.to_string()]);
+        }
+        let view = h.views.wait_for("pause after restart", paused_at_login);
+        assert!(view.next_up.is_empty() && !view.game_goals);
+        assert_eq!(view.characters.len(), 1, "no foreign level-up from history");
+
+        // Returning to the expected act cannot identify the player. Neither
+        // the NPC line nor the reward should be replayed on confirmation.
+        append(&log, &mid_zone_lines()[4..]);
+        append(&log, &cold_reward());
+        // A diagnostic after the reward is a barrier for the test clock.
+        append(&log, &[mid_zone_lines()[5].replace("level 2", "level 3")]);
+        h.wait_diag(&["area G1_2 (level 3)"]);
+        h.clock.fetch_add(2_500, Ordering::SeqCst);
+        let offset = fs::metadata(&log).unwrap().len();
+        wait_position(&h, offset);
+        assert!(paused_at_login(&h.app.get_view()));
+        assert!(!paused_at_login(&h.app.select_character(OWN).unwrap()));
+        assert_ne!(beira_status(&h), Status::Done);
+
+        // Selecting even the same pin clears the check at the same offset.
+        let h = h.rerun(resume_setup());
+        h.app.start();
+        h.wait_diag(&["log: following", &format!("from offset {offset}"), "resuming"]);
+        assert!(!paused_at_login(&h.app.get_view()));
+        assert!(stored_evidence(&h, OWN).as_object().unwrap().is_empty());
+        append(&log, &cold_reward());
+        h.wait_diag(&["quest fixture-beira:", "-> done", "(live)"]);
+        assert_eq!(beira_status(&h), Status::Done);
+        assert!(h.app.shutdown(Duration::from_secs(2)));
+    }
+}
+
+#[test]
+fn login_conflict_does_not_follow_a_replaced_log() {
+    let h = harness_in(pinned_act_one(), log_setup(format!("{LOGIN}\n{OTHER_ACT}\n"), true));
+    h.app.start();
+    h.views.wait_for("pause before replacement", paused_at_login);
+    // No session marker in the replacement to clear a stale check for us.
+    let mut replacement = mid_zone_lines().split_off(4);
+    replacement.extend(cold_reward());
+    let h = h.rerun(log_setup(text(&replacement), false));
+    h.app.start();
+    h.wait_diag(&["log: following", "saved position no longer matches"]);
+    h.wait_diag(&["quest fixture-beira:", "-> done", "(catch-up)"]);
+    assert!(!paused_at_login(&h.app.get_view()));
+    assert_eq!(beira_status(&h), Status::Done);
+    assert!(h.app.shutdown(Duration::from_secs(2)));
+}
+
 #[test]
 fn resumed_start_seeds_character_from_history_target() {
     // First run: the whole log, read from the start.

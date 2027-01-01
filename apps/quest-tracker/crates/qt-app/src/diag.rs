@@ -53,7 +53,7 @@ pub fn token(name: &str) -> String {
 /// a transition or a character decision instead).
 pub fn event(ev: &Event) -> Option<String> {
     match &ev.kind {
-        EventKind::SessionStart => Some("session start".to_string()),
+        EventKind::SessionStart | EventKind::LoginServer => Some("session start".to_string()),
         EventKind::ClientVersion { tag } => Some(format!("client version {tag}")),
         EventKind::AreaEntered { code, level, .. } => {
             Some(format!("area {code} (level {level})"))

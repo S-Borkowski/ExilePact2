@@ -5,7 +5,7 @@
 //! app, or a first start at the end of a log) never reads that line, so the
 //! shell reads the lines before the tailer's start position and seeds the
 //! engine with [`area_from_log`]'s answer ([`crate::Engine::seed_area`]).
-//! A session marker after the last area line means the game restarted since,
+//! A session marker after the last area line means a new session started,
 //! so the area is unknown, exactly as [`crate::Engine::end_session`] treats
 //! it when the marker is read live.
 
@@ -19,7 +19,7 @@ pub enum LogArea {
     Area(String),
     /// No area line among the lines read.
     NoAreaLine,
-    /// A session marker (`LOG FILE OPENING`) follows the last area line.
+    /// A log opening or login connection follows the last area line.
     MarkerAfter,
 }
 
@@ -47,7 +47,9 @@ where
     for line in lines {
         match parse_line(line.as_ref(), &allow).map(|ev| ev.kind) {
             Some(EventKind::AreaEntered { code, .. }) => found = LogArea::Area(code),
-            Some(EventKind::SessionStart) if found != LogArea::NoAreaLine => {
+            Some(EventKind::SessionStart | EventKind::LoginServer)
+                if found != LogArea::NoAreaLine =>
+            {
                 found = LogArea::MarkerAfter
             }
             _ => {}

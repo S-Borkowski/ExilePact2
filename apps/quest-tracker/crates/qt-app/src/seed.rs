@@ -98,7 +98,7 @@ where
     let mut awaiting = false;
     for l in lines {
         match parse_line(l.as_ref(), &allow).map(|ev| ev.kind) {
-            Some(EventKind::SessionStart) => awaiting = true,
+            Some(EventKind::SessionStart | EventKind::LoginServer) => awaiting = true,
             Some(EventKind::AreaEntered { .. }) => awaiting = false,
             _ => {}
         }

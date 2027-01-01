@@ -13,6 +13,12 @@ pub struct Goal {
     /// share the instruction. Never save it or count it as progress.
     #[serde(skip)]
     pub title_step: Option<String>,
+    /// Display context for an unreadable instruction in this visit only.
+    /// Neither field establishes a step or goes into a saved character.
+    #[serde(skip)]
+    pub last_step: Option<String>,
+    #[serde(skip)]
+    pub visit_area: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<[u32; 2]>,
     // Identical titles with several destinations on the map. The HUD
@@ -109,12 +115,43 @@ impl Journal {
             if row.count.is_some_and(|[a, b]| b == 0 || b > 99999 || a > b) {
                 row.count = None;
             }
+            row.last_step = None;
+            if row.visit_area.as_ref().is_some_and(|code| {
+                row.step.is_some()
+                    || row.title_step.is_some()
+                    || row.supplies
+                    || row.count.is_some()
+                    || Some(code.as_str()) == area
+                    || !q.zones.contains(code)
+                    || !data.areas.get(code).is_some_and(|a| a.act == frame.act)
+            }) {
+                row.visit_area = None;
+            }
             let prev = next.active.iter().find(|e| e.id == row.id);
             if let Some(prev) = prev {
+                if next.live
+                    && next.act == frame.act
+                    && row.step.is_none()
+                    && row.title_step.is_none()
+                    && row.count.is_none()
+                    && row.visit_area.is_none()
+                {
+                    if frame.map && row.supplies && prev.visit_area.is_some() {
+                        // Scrolling the map shortens a HUD return trip to
+                        // "Collect supplies". A fresh HUD or count wins.
+                        row = prev.clone();
+                    } else if !row.supplies {
+                        row.last_step = prev.step.clone().or_else(|| prev.last_step.clone());
+                    }
+                }
                 if row.step.is_none() && frame.map && row.supplies && prev.supplies {
                     row.step = prev.step.clone();
                 }
-                if row.step == prev.step && row.count.is_none() && frame.map {
+                if row.step == prev.step
+                    && row.visit_area == prev.visit_area
+                    && row.count.is_none()
+                    && frame.map
+                {
                     row.count = prev.count;
                 }
             }
@@ -130,9 +167,9 @@ impl Journal {
         }
         if !goals.is_empty() && (!frame.map || frame.top) {
             next.act = frame.act;
-            // A map view is a scrollable subset. Preserve any other HUD rows
-            // not explicitly shown as complete.
-            if frame.map && self.act == frame.act {
+            // A map view is a scrollable subset. Preserve other live rows
+            // from this visit, never a suspended list from an earlier one.
+            if frame.map && next.live && self.act == frame.act {
                 for g in &next.active {
                     if !goals.iter().any(|r| r.id == g.id) {
                         goals.push(g.clone());

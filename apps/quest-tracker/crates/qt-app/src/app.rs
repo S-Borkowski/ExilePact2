@@ -487,12 +487,12 @@ struct State {
     /// A session marker was read and no area line after it yet: no
     /// character is in an area this session ([`waiting_for_area`]).
     awaiting_area: bool,
-    /// While a relog window is open, the position at the start of the line
-    /// that opened it: what is saved instead of [`State::position`], so a
-    /// relaunch reads the entry again and decides it. `None` when that start
-    /// is not known (the first line of a tailer that began at the end of the
-    /// log, or of another file): nothing newer than the position on disk is
-    /// saved then.
+    /// The follower's starting offset, then the end of the previous line.
+    /// The very first line after a mid-log start can itself be a login.
+    next_line_start: Option<u64>,
+    /// While a Riverbank entry or an unpinned login awaits identification,
+    /// save the position before its line. A relaunch reconstructs the hold
+    /// from the log, without storing a name or events.
     relog_entry: Option<Position>,
     /// Which screen reader's events count: raised each time one is started
     /// or stopped, so what a stopped one queued is dropped.
@@ -592,14 +592,28 @@ impl State {
         }
     }
 
+    fn holding_entry(&self) -> bool {
+        self.engine.relog_window_open() || self.engine.login_candidate().is_some()
+    }
+
     /// The log position to save: the end of the last line handled, except
-    /// while a relog window is open (see [`State::relog_entry`]).
+    /// while an entry is undecided (see [`State::relog_entry`]).
     fn position_to_save(&self) -> Option<&Position> {
-        if self.engine.relog_window_open() {
+        if self.holding_entry() {
             self.relog_entry.as_ref()
         } else {
             self.position.as_ref()
         }
+    }
+
+    /// The cursor can be past the login marker. Save its unresolved check
+    /// in the same write, including when the picker changes only the check.
+    fn position_json(&self) -> Option<Value> {
+        let mut value = serde_json::to_value(self.position_to_save()?).ok()?;
+        if let Some(check) = self.engine.login_check() {
+            value["login_check"] = json!(check);
+        }
+        Some(value)
     }
 }
 
@@ -902,7 +916,13 @@ impl App {
             }
             let _ = engine.take_character_notes();
             if let Some(v) = load(&mut store_note, "the log position", s.load_position()) {
+                let check = v
+                    .get("login_check")
+                    .and_then(|c| serde_json::from_value(c.clone()).ok());
                 position = serde_json::from_value::<Position>(v).ok();
+                if position.is_some() {
+                    engine.restore_login_check(check);
+                }
             }
         }
         if let Some(n) = store_note {
@@ -961,6 +981,7 @@ impl App {
             pid_trust: PidTrust::Stale,
             visibility: Visibility::Shown,
             awaiting_area: false,
+            next_line_start: None,
             relog_entry: None,
             screen_gen: 0,
             screen_area_ms: None,
@@ -983,10 +1004,7 @@ impl App {
                     state.saved_chars.insert(c.name, v);
                 }
             }
-            state.saved_position = state
-                .position
-                .as_ref()
-                .and_then(|p| serde_json::to_value(p).ok());
+            state.saved_position = state.position_json();
         }
         for (source, line) in statuses {
             state.set_status(source, Some(line));
@@ -1437,12 +1455,14 @@ impl App {
                         }
                         st.game_pid = Some(pid);
                     }
-                    let window_was_open = st.engine.relog_window_open();
+                    let was_holding = st.holding_entry();
                     if let Some(ev) = parsed {
                         // Live or caught up alike: a marker starts the wait
                         // for a character in an area, an area line ends it.
                         match ev.kind {
-                            EventKind::SessionStart => st.awaiting_area = true,
+                            EventKind::SessionStart | EventKind::LoginServer => {
+                                st.awaiting_area = true
+                            }
                             EventKind::AreaEntered { .. } => st.awaiting_area = false,
                             _ => {}
                         }
@@ -1488,19 +1508,21 @@ impl App {
                         transitions.extend(ts);
                     }
                     let end = line.position(&path);
-                    if !window_was_open && st.engine.relog_window_open() {
-                        // This line opened a relog window: it starts where
-                        // the line before it, of the same file, ended.
-                        st.relog_entry = st.position.clone().filter(|p| {
-                            p.path == end.path
-                                && p.fingerprint == end.fingerprint
-                                && p.offset < end.offset
-                        });
+                    let start = st.next_line_start.replace(end.offset);
+                    if !was_holding && st.holding_entry() {
+                        st.relog_entry =
+                            start
+                                .filter(|&offset| offset < end.offset)
+                                .map(|offset| Position {
+                                    offset,
+                                    ..end.clone()
+                                });
                     }
                     st.position = Some(end);
                     st.dirty = true;
                 }
                 TailEvent::Following { offset, reason } => {
+                    st.next_line_start = Some(offset);
                     if st.ui.log == LogState::Missing {
                         st.ui.log = LogState::Waiting;
                         st.set_status(
@@ -2084,8 +2106,8 @@ impl App {
         })
     }
 
-    /// `select_character`: the picker's choice. The character is pinned (it
-    /// gets every event until unpinned) and the picker closes.
+    /// `select_character`: the picker's choice. The character is pinned,
+    /// any login check ends and the picker closes.
     pub fn select_character(&self, name: &str) -> Result<View, String> {
         self.command("select_character", |app, st| {
             app.pin(st, Some(name))?;
@@ -2705,7 +2727,15 @@ impl App {
     fn seed_from_log(&self, path: &std::path::Path, start: Option<qt_tailer::StartAt>) {
         // A new tailer: whether a session waits for an area is what this
         // log says, never what an earlier one did.
-        self.lock().awaiting_area = false;
+        {
+            let mut st = self.lock();
+            st.awaiting_area = false;
+            // A different or replaced log, or a replay from zero, cannot
+            // inherit a check belonging to the old cursor.
+            if start.is_none_or(|s| s.reason != Reason::Resumed) {
+                st.engine.restore_login_check(None);
+            }
+        }
         let start = match start {
             Some(start) if start.offset > 0 => start,
             Some(start) => {
@@ -2733,7 +2763,11 @@ impl App {
                 st.awaiting_area = found.awaiting_area;
                 self.diag(&diag::seeded_area(&found.area, start.offset));
                 let mid_log = matches!(start.reason, Reason::AtEnd | Reason::Resumed);
-                if mid_log && st.engine.new_character_open() {
+                if mid_log && st.engine.login_check().is_some() {
+                    // A history seed must not apply a level-up that was
+                    // discarded during the pause or identify a prior session.
+                    self.diag("character from log: not read (waiting for login confirmation)");
+                } else if mid_log && st.engine.new_character_open() {
                     // The panel shows the pinned, else the active, else the
                     // open new character: a seed would hide the new one the
                     // store reopened. (At a path change the old session's
@@ -2803,10 +2837,10 @@ impl App {
                 st.saved_settings = Some(settings.clone());
                 writes.push((Write::Settings, settings));
             }
-            // Inside a relog window, the start of its entry line: a relaunch
+            // Inside a hold, the start of its entry line: a relaunch
             // then reads the entry again and decides it (events are
             // idempotent, so re-reading changes nothing else).
-            if let Some(pos) = st.position_to_save().and_then(|p| serde_json::to_value(p).ok()) {
+            if let Some(pos) = st.position_json() {
                 if st.saved_position.as_ref() != Some(&pos) {
                     st.saved_position = Some(pos.clone());
                     writes.push((Write::Position, pos));

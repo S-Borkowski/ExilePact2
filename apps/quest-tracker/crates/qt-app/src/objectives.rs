@@ -59,6 +59,8 @@ struct Quest {
     title: String,
     act: u32,
     steps: Vec<(String, String, String)>,
+    hud: Option<(String, String)>,
+    supply_zones: Vec<(String, String)>,
 }
 /// Build once for this reader from the same version-checked translations
 /// as the panel, so a stale ID cannot match a retitled step.
@@ -74,6 +76,23 @@ impl Catalogue {
                     id: q.id.clone(),
                     title: words(&ru.name(q)),
                     act: q.act,
+                    hud: q.steps.iter().find_map(|s| {
+                        let (_, title) = ru.hud_instruction(q, s)?;
+                        Some((s.id.clone(), words(title)))
+                    }),
+                    supply_zones: if q.steps.iter().any(|s| ru.title(q, s) == "Соберите припасы")
+                    {
+                        q.zones
+                            .iter()
+                            .filter_map(|code| {
+                                let area = data.areas.get(code).filter(|a| a.act == q.act)?;
+                                let name = words(&ru.area_name(&area.name));
+                                (!name.is_empty()).then(|| (code.clone(), name))
+                            })
+                            .collect()
+                    } else {
+                        Vec::new()
+                    },
                     steps: q
                         .steps
                         .iter()
@@ -140,6 +159,23 @@ fn objective(q: &Quest, raw: &str) -> Goal {
         raw
     };
     let goal = words(cleaned);
+    // Only accept a whole travel instruction with one possible destination
+    // from this quest and act. Never pass raw OCR text to the overlay.
+    if let Some(place) = goal
+        .strip_prefix("посетитеобласть")
+        .filter(|_| count.is_none())
+    {
+        let mut matches = q.supply_zones.iter().filter(|(_, name)| {
+            name == place || (place.chars().count() >= 8 && score(place, name) >= 0.88)
+        });
+        if let (Some((code, _)), None) = (matches.next(), matches.next()) {
+            return Goal {
+                id: q.id.clone(),
+                visit_area: Some(code.clone()),
+                ..Default::default()
+            };
+        }
+    }
     let supplies = goal.contains("припас")
         || goal.contains("прпас")
         || (count.is_some() && goal.contains("варрик"));
@@ -149,6 +185,19 @@ fn objective(q: &Quest, raw: &str) -> Goal {
     let mut candidates = Vec::with_capacity(q.steps.len());
     for (id, title, body) in &q.steps {
         let mut s = score(&goal, title).max(score(&goal, body));
+        if let Some((_, alternative)) = q.hud.as_ref().filter(|(step, _)| step == id) {
+            if count.is_some() || supplies || goal.starts_with("не") || goal.contains("неуничтож")
+            {
+                continue;
+            }
+            let hud = score(&goal, alternative);
+            if hud >= 0.89 {
+                s = s.max(hud);
+            } else if s < 0.85 {
+                // The target's name alone can resemble the short heading.
+                continue;
+            }
+        }
         if !title.is_empty() && goal.starts_with(title) {
             s = s.max(0.89);
         }
@@ -207,6 +256,7 @@ fn objective(q: &Quest, raw: &str) -> Goal {
         title_step,
         count,
         supplies,
+        ..Default::default()
     }
 }
 fn crop(im: &Image, rect: PixelRect, binary: bool) -> Image {
@@ -615,6 +665,8 @@ mod tests {
         // Equal scores for two different titles cannot identify a label.
         let mut pair = Quest {
             id: "pair".into(),
+            hud: None,
+            supply_zones: Vec::new(),
             title: "pair".into(),
             act: 2,
             steps: vec![
@@ -630,6 +682,152 @@ mod tests {
         let unknown = objective(q, "Другое окно");
         assert!(unknown.step.is_none() && unknown.title_step.is_none());
     }
+    #[test]
+    fn act_two_hud_and_map_use_different_words_for_the_same_step() {
+        let passage = which(db(), 2, "Плата за проезд").unwrap();
+        let trail = which(db(), 2, "След Порчи").unwrap();
+        for (q, text, step) in [
+            (
+                passage,
+                "Найдите гиеновых рейдеров и уничтожьте их",
+                "step-3",
+            ),
+            (
+                passage,
+                "е Найдите гиеновых рейдерoв и\nуничтожьте их",
+                "step-3",
+            ),
+            (passage, "Победите гиеновых рейдеров", "step-3"),
+            (passage, "Победите Бурголома", "step-4"),
+            (trail, "Осмотрите Каменоломню Маудун", "step-7"),
+            (trail, "е Ocмoтрите Каменоломню\nМаудун", "step-7"),
+            (trail, "Осмотрите область", "step-7"),
+            (
+                trail,
+                "Осмотрите Каменоломню Маудун в поисках Зверя.",
+                "step-7",
+            ),
+            (trail, "Войдите в Шахту Маудун", "step-8"),
+            (trail, "Обследуйте Шахту Маудун", "step-9"),
+            (trail, "Победите Руджу", "step-10"),
+        ] {
+            assert_eq!(objective(q, text).step.as_deref(), Some(step), "{text}");
+        }
+        for text in [
+            "Найдите гиеновых рейдеров",
+            "гиеновых рейдеров",
+            "Найдите гиеновых рейдеров и не уничтожьте их",
+            "Найдите гиеновых рейдеров и уничтожьте их (1/2)",
+        ] {
+            assert_ne!(
+                objective(passage, text).step.as_deref(),
+                Some("step-3"),
+                "{text}"
+            );
+        }
+        for text in [
+            "Осмотрите Каменоломню",
+            "Не осмотрите Каменоломню Маудун",
+            "Осмотрите Каменоломню Маудун (1/2)",
+            "Осмотрите Шахту Маудун",
+        ] {
+            assert_ne!(
+                objective(trail, text).step.as_deref(),
+                Some("step-7"),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn scrolling_the_map_keeps_a_specific_supply_destination_until_new_evidence() {
+        use qt_viewmodel::{build_view, Settings, UiState};
+        let data = QuestData::parse(include_str!("../../../data/quests.json")).unwrap();
+        let mut engine = qt_engine::Engine::new(data.into());
+        engine
+            .load_character(&serde_json::json!({"name":"Maelis","ownership":"own"}))
+            .unwrap();
+        engine.pin(Some("Maelis")).unwrap();
+        engine.seed_area(Some("G1_14"));
+        let target = engine.journal_target().unwrap();
+        let q = which(db(), 1, "Призыв к оружию").unwrap();
+        let destination = "Посетите область: Лагерь Клирфелл";
+        for unrelated in [
+            "Посетите область: Караван Ардура",
+            "Вернитесь в Лагерь Клирфелл",
+            "Посетите область: Лагерь Клирфелл (1/2)",
+        ] {
+            assert!(objective(q, unrelated).visit_area.is_none());
+        }
+        let prefs = Settings {
+            screen_reading: true,
+            language: Language::Russian,
+            only_worth_it: false,
+            ..Default::default()
+        };
+        let instruction = |e: &qt_engine::Engine| {
+            build_view(e, &prefs, &UiState::default())
+                .next_up
+                .into_iter()
+                .find(|row| row.id == q.id)
+                .unwrap()
+                .current_step
+                .unwrap()
+        };
+        let hud = Reading {
+            act: 1,
+            active: vec![objective(q, destination)],
+            ..Default::default()
+        };
+        assert!(engine.observe_journal(target, &hud));
+        assert_eq!(instruction(&engine), destination);
+        let mut map = Reading {
+            act: 1,
+            map: true,
+            top: true,
+            active: vec![objective(q, "Соберите припасы")],
+            ..Default::default()
+        };
+        for (top, done) in [
+            (true, "reaching-clearfell"),
+            (false, "the-trail-of-corruption"),
+        ] {
+            map.top = top;
+            map.completed = [done.into()].into();
+            assert!(engine.observe_journal(target, &map));
+            assert!(engine
+                .character("Maelis")
+                .unwrap()
+                .journal
+                .completed
+                .contains(done));
+            assert_eq!(instruction(&engine), destination);
+        }
+        map.active[0].count = Some([74, 75]);
+        assert!(engine.observe_journal(target, &map));
+        assert_ne!(instruction(&engine), destination);
+        assert_eq!(
+            engine.character("Maelis").unwrap().journal.active[0].count,
+            Some([74, 75])
+        );
+        assert!(engine.observe_journal(target, &hud));
+        map.active[0].count = None;
+        map.map = false;
+        assert!(engine.observe_journal(target, &map));
+        assert_ne!(instruction(&engine), destination);
+        assert!(engine.observe_journal(target, &hud));
+        engine.suspend_journal();
+        map.map = true;
+        map.top = true;
+        let fresh = engine.journal_target().unwrap();
+        assert!(engine.observe_journal(fresh, &map));
+        assert_ne!(instruction(&engine), destination);
+        assert!(engine.observe_journal(fresh, &hud));
+        engine.seed_area(Some("G1_town"));
+        assert!(engine.observe_journal(engine.journal_target().unwrap(), &map));
+        assert_ne!(instruction(&engine), destination);
+    }
+
     #[test]
     fn destinations_and_counts() {
         let q = which(db(), 2, "Призыв к оружию").unwrap();

@@ -7,6 +7,24 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+pub const RISU: &str = "Рису, фаридунка-отступница";
+
+pub(super) fn risu(text: &str) -> Option<EventKind> {
+    // Calls for help during combat are not requests to break the lock.
+    let line = text
+        .strip_prefix("<<set:F>><<set:S>><<set:FS>>")
+        .unwrap_or(text)
+        .trim();
+    let requested = match line {
+        "Скорее, сбей замок!" | "Пожалуйста! Вытащи меня отсюда!" => {
+            true
+        }
+        "Да благословят тебя ветры!" => false,
+        _ => return None,
+    };
+    Some(EventKind::RisuLock { requested })
+}
+
 #[derive(Deserialize)]
 struct Aliases {
     classes: HashMap<String, String>,

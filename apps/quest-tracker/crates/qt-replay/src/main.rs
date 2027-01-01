@@ -802,7 +802,7 @@ fn scan(args: &Args, data: &QuestData, out: &mut impl Write) -> Result<(), Failu
         let Some(ev) = parse_line(&line.text, &allow) else {
             return;
         };
-        if let EventKind::SessionStart = ev.kind {
+        if let EventKind::SessionStart | EventKind::LoginServer = ev.kind {
             current = None;
             return;
         }

@@ -24,7 +24,7 @@ pub use data::{
     Reward, RewardCategory, ScreenWhat, Signal, Status, Step, Worth, DONE_STEP_ID, SCHEMA, TIP_MAX_CHARS,
 };
 pub use engine::{
-    CharacterInfo, CharacterNote, CharacterState, Engine, EngineError, Overrides, Ownership,
+    CharacterInfo, CharacterNote, CharacterState, Engine, EngineError, LoginCheck, Overrides, Ownership,
     QuestAction, QuestState, ScreenDemand, ScreenEvent, ScreenOutcome, ScreenResult, SeedChoice,
     SeedRule, StepState, Transition,
 };

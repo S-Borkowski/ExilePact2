@@ -102,6 +102,29 @@ impl Language {
             .to_owned()
     }
 
+    /// The game can shorten the instruction on the map. Keep the HUD
+    /// alternatives tied to the same checked catalogue entries as titles.
+    pub fn hud_instruction(
+        self,
+        quest: &Quest,
+        step: &Step,
+    ) -> Option<(&'static str, &'static str)> {
+        self.step(quest, step)["title"].as_str()?;
+        match (quest.id.as_str(), step.id.as_str()) {
+            ("earning-passage", "step-3") => {
+                Some(("G2_1", "Найдите гиеновых рейдеров и уничтожьте их"))
+            }
+            ("the-trail-of-corruption-act-2", "step-7") => {
+                Some(("G2_10_1", "Осмотрите Каменоломню Маудун"))
+            }
+            _ => None,
+        }
+    }
+
+    pub fn area_name(self, original: &str) -> String {
+        self.label("areas", original)
+    }
+
     pub fn body(self, quest: &Quest, step: &Step) -> String {
         self.step(quest, step)["text"]
             .as_str()

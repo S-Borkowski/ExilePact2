@@ -1,7 +1,6 @@
 //! Who the log before a tailer's start says is playing.
 //!
-//! No line marking logging in or character select has been observed in the
-//! client's log (research doc, "Character detection"), so a tailer that
+//! A login connection does not identify the character, so a tailer that
 //! starts mid-log learns the character from no line it reads until the next
 //! level-up. The shell reads the lines before
 //! the start position (the same window it reads the area from) and asks
@@ -111,7 +110,7 @@ where
         };
         let cur = sessions.last_mut().expect("never empty");
         match ev.kind {
-            EventKind::SessionStart => sessions.push(Session::default()),
+            EventKind::SessionStart | EventKind::LoginServer => sessions.push(Session::default()),
             EventKind::AreaEntered { code, .. } => cur.newest_area = Some(code),
             EventKind::LevelUp { name, class, level } => {
                 cur.named.push(Named::LevelUp { name, class, level })

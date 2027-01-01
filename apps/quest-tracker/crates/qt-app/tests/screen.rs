@@ -192,6 +192,7 @@ enum Frame {
 /// What the fake backend does and what it was asked, shared with the test.
 struct ScreenLog {
     calls: Mutex<Vec<String>>,
+    objective: Mutex<(&'static str, &'static str)>,
     scripts: Mutex<BTreeMap<Area, VecDeque<Frame>>>,
     no_english: AtomicBool,
     overlay: Mutex<Option<OverlayState>>,
@@ -220,6 +221,10 @@ impl ScreenLog {
     fn new(clock: Arc<AtomicU64>) -> ScreenLog {
         ScreenLog {
             calls: Mutex::default(),
+            objective: Mutex::new((
+                "След Порчи",
+                "Откройте карту пустыни и отправляйтесь в Дешар",
+            )),
             scripts: Mutex::default(),
             no_english: AtomicBool::new(false),
             overlay: Mutex::new(Some(OverlayState {
@@ -403,12 +408,10 @@ impl ScreenBackend for FakeBackend {
         let region = self.0.pending.lock().unwrap().take().expect("a copy first");
         self.0.record(format!("ocr {}", region.name()));
         if region == Area::Objectives {
+            let (title, instruction) = *self.0.objective.lock().unwrap();
             return Ok(vec![
-                PixelLine::new("След Порчи", PixelRect::new(320, 25, 449, 45)),
-                PixelLine::new(
-                    "Откройте карту пустыни и отправляйтесь в Дешар",
-                    PixelRect::new(42, 64, 449, 83),
-                ),
+                PixelLine::new(title, PixelRect::new(320, 25, 449, 45)),
+                PixelLine::new(instruction, PixelRect::new(42, 64, 449, 83)),
                 PixelLine::new(SENTINEL, PixelRect::new(120, 280, 246, 296)),
             ]);
         }
@@ -1256,6 +1259,87 @@ fn russian_objectives_require_opt_in_foreground_and_an_unobstructed_list() {
     assert!(!serde_json::to_string(&view).unwrap().contains(SENTINEL));
     let en = h.app.update_settings(&json!({"language":"en"})).unwrap();
     assert!(!en.game_goals);
+    assert!(h.app.shutdown(SHUTDOWN_TIMEOUT));
+}
+
+#[test]
+fn russian_hud_and_risu_dialogue_reach_the_overlay_through_the_reader() {
+    let h = harness(
+        Setup {
+            on: false,
+            shipped: true,
+            ..Setup::default()
+        },
+        |s| {
+            s.overlay.lock().unwrap().as_mut().unwrap().rect = PixelRect::new(60, 200, 360, 810);
+        },
+    );
+    h.app.start();
+    h.feed(&in_the_riverbank());
+    h.app.select_character(OWN).unwrap();
+    let trip = "Посетите область: Лагерь Клирфелл";
+    *h.screen.objective.lock().unwrap() = ("Призыв к оружию", trip);
+    h.feed(&[area("19:00:50", "G1_14")]);
+    h.app
+        .update_settings(&json!({"language":"ru", "screen_reading":true}))
+        .unwrap();
+    let shown = |text: &str| {
+        h.views.wait_for(text, |v| {
+            v.game_goals
+                && v.next_up
+                    .iter()
+                    .any(|r| r.current_step.as_deref() == Some(text))
+        });
+    };
+    shown(trip);
+    let raiders = "Найдите гиеновых рейдеров и уничтожьте их";
+    h.feed(&[area("19:01:00", "G2_1")]);
+    *h.screen.objective.lock().unwrap() = ("Плата за проезд", raiders);
+    shown(raiders);
+    for (code, instruction) in [
+        (Some("G2_10_1"), "Осмотрите Каменоломню Маудун"),
+        (None, "Войдите в Шахту Маудун"),
+        (Some("G2_10_2"), "Обследуйте Шахту Маудун"),
+        (None, "Победите Руджу"),
+    ] {
+        if let Some(code) = code {
+            h.feed(&[area("19:02:00", code)]);
+        }
+        *h.screen.objective.lock().unwrap() = ("След Порчи", instruction);
+        shown(instruction);
+        if code == Some("G2_10_1") {
+            *h.screen.objective.lock().unwrap() = ("След Порчи", "Нечитаемая строка");
+            h.views.wait_for("last confirmed quarry instruction", |v| {
+                v.next_up.iter().any(|r| {
+                    r.current_step.as_deref() == Some(instruction)
+                        && r.current_tip.as_deref() == Some("Последняя распознанная цель")
+                })
+            });
+        }
+    }
+    h.feed(&[line(
+        "19:03:00",
+        "Рису, фаридунка-отступница: <<set:F>><<set:S>><<set:FS>>Скорее, сбей замок!",
+    )]);
+    shown("Сбейте замок и освободите Рису");
+    assert!(!h.diag_text().contains("Скорее, сбей замок!"));
+    h.feed(&[
+        line(
+            "19:04:00",
+            "Async connecting to ams.login.pathofexile2.com:21263",
+        ),
+        area("19:04:05", "G1_town"),
+    ]);
+    let paused = h.views.wait_for("pin conflict", |v| {
+        v.status
+            .as_ref()
+            .is_some_and(|s| s.text.contains("приостановлена"))
+    });
+    assert!(!paused.game_goals && paused.next_up.is_empty());
+    let resumed = h.app.select_character(OWN).unwrap();
+    assert!(resumed
+        .status
+        .is_none_or(|s| !s.text.contains("приостановлена")));
     assert!(h.app.shutdown(SHUTDOWN_TIMEOUT));
 }
 
